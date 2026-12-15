@@ -1,4 +1,5 @@
-@import url("/home/yukkkk1/.cache/wal/colors.css");
+/* Pywal palette (GTK 4.24+ resolves :root/var() and paths relative to this file) */
+@import url("../../.cache/wal/colors.css");
 
 /* ==========================================================================
    SwayNC Theme: Minimalist Frosted Monolith & Adaptive Contrast Glass
@@ -53,7 +54,7 @@ blankwindow {
 .widget-title > label {
   font-size: 15px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--foreground, #ffffff);
   letter-spacing: 0.8px;
   text-transform: uppercase;
 }
@@ -71,7 +72,7 @@ blankwindow {
 .widget-title > button:hover {
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.20);
+  border-color: var(--color4, rgba(255, 255, 255, 0.20));
 }
 
 /* ==========================================================================
@@ -88,23 +89,26 @@ blankwindow {
 .widget-dnd > label {
   font-size: 13px;
   font-weight: 600;
-  color: #e0e6ed;
+  color: var(--foreground, #e0e6ed);
 }
 
 .widget-dnd > switch {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--color1, rgba(255, 255, 255, 0.14));
   border-radius: 12px;
   border: none;
+  /* Inset ring keeps the switch geometry identical to the border-less original */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
   min-width: 40px;
   min-height: 22px;
 }
 
 .widget-dnd > switch:checked {
-  background: rgba(255, 255, 255, 0.40); /* Calm neutral highlight */
+  background: var(--color4, rgba(255, 255, 255, 0.40)); /* Pywal accent: DnD engaged */
+  box-shadow: inset 0 0 0 1px var(--color4, rgba(255, 255, 255, 0.40));
 }
 
 .widget-dnd > switch slider {
-  background: #ffffff;
+  background: var(--foreground, #ffffff);
   border-radius: 10px;
   min-width: 16px;
   min-height: 16px;
