@@ -93,11 +93,6 @@
             "keyColor": "yellow"
         },
         {
-            "type": "battery",
-            "key": "   Battery  ",
-            "keyColor": "yellow"
-        },
-        {
             "type": "custom",
             "format": "{$1}",
             "outputColor": "separator"

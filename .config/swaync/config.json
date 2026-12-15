@@ -6,7 +6,7 @@
   "control-center-layer": "overlay",
   "layer-shell": true,
   "cssPriority": "user",
-  "control-center-margin-top": 12,
+  "control-center-margin-top": 58,
   "control-center-margin-bottom": 12,
   "control-center-margin-right": 14,
   "control-center-margin-left": 0,

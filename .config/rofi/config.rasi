@@ -23,12 +23,12 @@ configuration {
 /*****----- Global Properties -----*****/
 * {
     font:                        "FiraCode Nerd Font 10";
-    background:                  #101010;
-    background-alt:              #252525;
+    background:                  rgba(8, 10, 14, 0.90);
+    background-alt:              rgba(255, 255, 255, 0.05);
     foreground:                  #FFFFFF;
-    selected:                    #505050;
-    active:                      #909090;
-    urgent:                      #707070;
+    selected:                    rgba(255, 255, 255, 0.14);
+    active:                      rgba(255, 255, 255, 0.22);
+    urgent:                      #a05042;
 }
 
 /*****----- Main Window -----*****/
@@ -44,7 +44,9 @@ window {
 
     /* properties for all widgets */
     enabled:                     true;
-    border-radius:               15px;
+    border-radius:               18px;
+    border:                      1px;
+    border-color:                rgba(255, 255, 255, 0.08);
     cursor:                      "default";
     background-color:            @background;
 }
@@ -84,7 +86,7 @@ inputbar {
     spacing:                     10px;
     padding:                     15px;
     border-radius:               10px;
-    background-color:            @background-alt;
+    background-color:            rgba(255, 255, 255, 0.05);
     text-color:                  @foreground;
     children:                    [ "textbox-prompt-colon", "entry" ];
 }
@@ -116,7 +118,7 @@ mode-switcher{
 button {
     padding:                     15px;
     border-radius:               10px;
-    background-color:            @background-alt;
+    background-color:            rgba(255, 255, 255, 0.05);
     text-color:                  inherit;
     cursor:                      pointer;
 }
@@ -179,7 +181,7 @@ element selected.urgent {
     text-color:                  @foreground;
 }
 element selected.active {
-    background-color:            @urgent;
+    background-color:            @selected;
     text-color:                  @foreground;
 }
 element-icon {
