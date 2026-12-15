@@ -19,9 +19,8 @@ hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("~/.config/hypr/scripts/wallpaper_selector_pv.sh"))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd('zsh -i -c "fuckingvesktop"'))
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd('zsh -i -c "hayase-ani"'))
 
-hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("y4p daemon"))
+hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("quickshell"))
 
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + F4", hl.dsp.exit())
@@ -63,6 +62,18 @@ hl.bind(mainMod .. " + M", hl.dsp.layout("swapwithmaster"))
 -- Example special workspace (scratchpad)
 hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
+
+hl.bind(mainMod .. " + C",         hl.dsp.workspace.toggle_special("game"))
+hl.bind(mainMod .. " + SHIFT + C", hl.dsp.window.move({ workspace = "special:game" }))
+
+hl.bind(mainMod .. " + A",         hl.dsp.workspace.toggle_special("music"))
+hl.bind(mainMod .. " + SHIFT + A", hl.dsp.window.move({ workspace = "special:music" }))
+
+hl.bind(mainMod .. " + H",         hl.dsp.workspace.toggle_special("log"))
+hl.bind(mainMod .. " + SHIFT + H", hl.dsp.window.move({ workspace = "special:log" }))
+
+hl.bind(mainMod .. " + N",         hl.dsp.workspace.toggle_special("note"))
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.window.move({ workspace = "special:note" }))
 
 -- Group / Ungroup the current window
 hl.bind(mainMod .. " + G",          hl.dsp.group.toggle())
