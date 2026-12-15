@@ -300,6 +300,26 @@ hl.layer_rule({
     no_anim      = true,
 })
 
+-- Quickshell System Telemetry Panel Blur (ArchLogo top-left panel)
+hl.layer_rule({
+    name         = "quickshell-telemetry-blur",
+    match        = { namespace = "^(quickshell-telemetry)$" },
+    blur         = true,
+    ignore_alpha = 0.2,
+    xray         = false,
+    no_anim      = true,
+})
+
+-- Quickshell Control Center Panel Blur (MainMenu top-center panel)
+hl.layer_rule({
+    name         = "quickshell-control-blur",
+    match        = { namespace = "^(quickshell-control)$" },
+    blur         = true,
+    ignore_alpha = 0.2,
+    xray         = false,
+    no_anim      = true,
+})
+
 -- 2. Quickshell TopBar Islands Blur (Floating bar pill blur)
 -- ignore_alpha 0.5 prevents transparent padding/gaps between islands from blurring
 hl.layer_rule({
