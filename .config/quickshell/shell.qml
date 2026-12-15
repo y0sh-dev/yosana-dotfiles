@@ -18,14 +18,22 @@ ShellRoot {
         
         timeText: TimeService.shortTime
         onArchClicked: {
-            console.log("Arch Logo clicked")
+            telemetryPanel.isOpen = !telemetryPanel.isOpen
+            if (telemetryPanel.isOpen) {
+                powerMenu.isOpen = false
+            }
         }
         onMenuClicked: {
-            console.log("Main Menu / Control Shortcut clicked")
+            controlCenterPanel.isOpen = !controlCenterPanel.isOpen
+            if (controlCenterPanel.isOpen) {
+                calendarPopup.isOpen = false
+                powerMenu.isOpen = false
+            }
         }
         onClockClicked: {
             calendarPopup.isOpen = !calendarPopup.isOpen
             if (calendarPopup.isOpen) {
+                controlCenterPanel.isOpen = false
                 powerMenu.isOpen = false
             }
         }
@@ -44,12 +52,22 @@ ShellRoot {
         onPowerClicked: {
             powerMenu.isOpen = !powerMenu.isOpen
             if (powerMenu.isOpen) {
-                // PowerMenu closes all telemetry panels
+                // PowerMenu closes all telemetry and control panels
+                telemetryPanel.isOpen = false
+                controlCenterPanel.isOpen = false
                 calendarPopup.isOpen = false
                 audioPanel.isOpen = false
                 networkPanel.isOpen = false
             }
         }
+    }
+
+    SystemTelemetryPanel {
+        id: telemetryPanel
+    }
+
+    ControlCenterPanel {
+        id: controlCenterPanel
     }
 
     CalendarPopup {
