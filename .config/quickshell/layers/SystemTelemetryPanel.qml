@@ -507,9 +507,8 @@ PanelWindow {
         anchors.bottom: parent.bottom
         height: telemetryRoot.panelHeight
         radius: Math.round(Theme.radiusPanel * Theme.uiScale)
-        color: Theme.panelBg
-        border.color: Theme.panelBorder
-        border.width: 1
+        color: Theme.panelBgSoft
+        border.width: 0
 
         opacity: telemetryRoot.isOpen ? 1.0 : 0.0
         transform: Translate {

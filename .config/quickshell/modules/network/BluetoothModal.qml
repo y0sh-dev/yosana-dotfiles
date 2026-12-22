@@ -144,7 +144,7 @@ Flickable {
                     Text {
                         text: BluetoothService.connectedCount + " / " + BluetoothService.devices.length + " LINKED"
                         color: Theme.subtextDim
-                        font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.bold: true
                         font.letterSpacing: 1.0
                         font.family: Theme.fontFamily
@@ -217,14 +217,14 @@ Flickable {
                                     Text {
                                         text: modelData.mac
                                         color: Theme.subtextDim
-                                        font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
+                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                         font.family: Theme.fontFamily
                                     }
                                     Text {
                                         visible: modelData.type !== "generic"
                                         text: "· " + (modelData.type || "generic").toUpperCase()
                                         color: Theme.subtextDim
-                                        font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
+                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                         font.letterSpacing: 0.8
                                         font.family: Theme.fontFamily
                                     }
@@ -232,7 +232,7 @@ Flickable {
                                         visible: modelData.trusted === true
                                         text: "· TRUSTED"
                                         color: Theme.subtextDim
-                                        font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
+                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                         font.letterSpacing: 0.8
                                         font.family: Theme.fontFamily
                                     }
@@ -262,7 +262,7 @@ Flickable {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: (modelData.battery !== null && modelData.battery !== undefined ? modelData.battery : "--") + "%"
                                     color: Theme.subtextDim
-                                    font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                     font.bold: true
                                     font.family: Theme.fontFamily
                                 }
@@ -280,7 +280,7 @@ Flickable {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: (modelData.rssi || 0) + " dBm"
                                     color: Theme.subtextDim
-                                    font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                     font.family: Theme.fontFamily
                                 }
                             }
@@ -329,7 +329,7 @@ Flickable {
                               ? "PROBING AIRWAVE…"
                               : (BluetoothService.newBeacons.length + " BEACONS")
                         color: Theme.subtextDim
-                        font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.bold: true
                         font.letterSpacing: 1.0
                         font.family: Theme.fontFamily
@@ -395,7 +395,7 @@ Flickable {
                                 Text {
                                     text: modelData.mac + (modelData.rssi !== null && modelData.rssi !== undefined ? ("  ·  " + modelData.rssi + " dBm") : "")
                                     color: Theme.subtextDim
-                                    font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                     font.family: Theme.fontFamily
                                 }
                             }

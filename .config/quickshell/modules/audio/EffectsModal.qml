@@ -514,7 +514,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         text: parent.parent.parent.isActive ? "BYPASS" : "OFF"
                         color: parent.parent.parent.isActive ? Theme.bgDark : Theme.subtextDim
-                        font.pixelSize: Theme.fontMicro
+                        font.pixelSize: Theme.fontCaption
                         font.bold: true
                         font.letterSpacing: 0.8
                         font.family: Theme.fontFamily
