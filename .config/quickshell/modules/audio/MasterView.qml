@@ -15,6 +15,8 @@ ColumnLayout {
     property bool overdriveUnlocked: false
     property bool isPanelOpen: true
     property bool eeAvailable: false
+    property var runningStreamIds: ({})
+    property bool hasRunningState: false
 
     signal selectOutputRequested()
     signal selectInputRequested()
@@ -148,6 +150,7 @@ ColumnLayout {
                 return false;
             }
         }
+        if (masterViewRoot.hasRunningState && !masterViewRoot.runningStreamIds[n.id]) return false;
         return true;
     }
 

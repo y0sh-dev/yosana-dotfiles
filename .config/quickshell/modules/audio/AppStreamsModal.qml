@@ -10,6 +10,8 @@ ColumnLayout {
     id: appStreamsRoot
 
     signal backClicked()
+    property var runningStreamIds: ({})
+    property bool hasRunningState: false
 
     spacing: Math.round(14 * Theme.uiScale)
 
@@ -28,6 +30,7 @@ ColumnLayout {
                 return false;
             }
         }
+        if (appStreamsRoot.hasRunningState && !appStreamsRoot.runningStreamIds[n.id]) return false;
         return true;
     }
 
