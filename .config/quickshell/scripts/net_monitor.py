@@ -184,6 +184,214 @@ def get_rtt(gateway):
             pass
     return "-- ms"
 
+SERVICE_UNITS = (
+    ("unbound", "unbound"),
+    ("iwd", "iwd"),
+    ("networkd", "systemd-networkd"),
+    ("nftables", "nftables"),
+    ("tailscaled", "tailscaled"),
+)
+
+
+def default_cake():
+    return {
+        "active": False,
+        "mode": "",
+        "bandwidth": "",
+        "rtt": "",
+        "overhead": "",
+        "dropped": 0,
+        "overlimits": 0,
+        "memUsed": "",
+        "memMax": "",
+        "tiers": [],
+    }
+
+
+def default_services():
+    return {key: "unknown" for key, _ in SERVICE_UNITS}
+
+
+def get_services():
+    services = default_services()
+    for key, unit in SERVICE_UNITS:
+        try:
+            if key == "nftables":
+                res = subprocess.run(
+                    ["systemctl", "show", unit, "-p", "Type,ActiveState,Result,ExecMainStatus"],
+                    capture_output=True, text=True, timeout=1.0
+                )
+                props = {}
+                for line in (res.stdout or "").splitlines():
+                    if "=" in line:
+                        prop, value = line.split("=", 1)
+                        props[prop.strip()] = value.strip()
+                active_state = props.get("ActiveState", "")
+                service_type = props.get("Type", "")
+                result = props.get("Result", "")
+                exec_status = props.get("ExecMainStatus", "")
+                if active_state == "active":
+                    services[key] = "active"
+                elif service_type == "oneshot" and result == "success" and exec_status == "0":
+                    services[key] = "loaded"
+                elif result not in ("", "success") or exec_status not in ("", "0"):
+                    services[key] = "failed"
+                else:
+                    services[key] = "inactive"
+                continue
+            res = subprocess.run(["systemctl", "is-active", unit],
+                                 capture_output=True, text=True, timeout=1.0)
+            lines = (res.stdout or "").strip().splitlines()
+            if lines and lines[0].strip():
+                services[key] = lines[0].strip()
+            elif res.returncode == 0:
+                services[key] = "active"
+        except Exception:
+            pass
+    return services
+
+
+def get_nameservers():
+    nameservers = []
+    try:
+        with open("/etc/resolv.conf") as f:
+            for line in f:
+                m = re.match(r"^\s*nameserver\s+(\S+)", line)
+                if m:
+                    nameservers.append(m.group(1))
+    except Exception:
+        pass
+    return nameservers
+
+
+def get_networkctl_links():
+    links = []
+    try:
+        res = subprocess.run(["networkctl", "list", "--no-legend"],
+                             capture_output=True, text=True, timeout=1.5)
+        for line in (res.stdout or "").splitlines():
+            parts = line.split()
+            if len(parts) < 5:
+                continue
+            # Columns: index, name, type, oper, setup
+            name = parts[1]
+            if name == "lo":
+                continue
+            links.append({
+                "name": name,
+                "type": parts[2],
+                "oper": parts[3],
+                "setup": parts[4],
+            })
+    except Exception:
+        pass
+    return links
+
+
+def rate_to_kbps(value):
+    try:
+        m = re.match(r"\s*([0-9.]+)\s*([KMG]?)(?:bit|bps)", value, re.IGNORECASE)
+        if not m:
+            return 0.0
+        num = float(m.group(1))
+        unit = m.group(2).upper()
+        factor = {"": 1.0, "K": 1.0, "M": 1000.0, "G": 1000000.0}.get(unit, 1.0)
+        return num * factor
+    except Exception:
+        return 0.0
+
+
+def get_cake(iface):
+    cake = default_cake()
+    if not iface:
+        return cake
+    try:
+        out = subprocess.run(["tc", "-s", "qdisc", "show", "dev", iface],
+                             capture_output=True, text=True, timeout=1.5).stdout
+        if "qdisc cake" not in out:
+            return cake
+        cake["active"] = True
+
+        m = re.search(r"\b(diffserv\d*)\b", out)
+        if m:
+            cake["mode"] = m.group(1)
+
+        m = re.search(r"\bbandwidth\s+(\S+)", out)
+        if m:
+            cake["bandwidth"] = m.group(1)
+
+        m = re.search(r"\brtt\s+(\S+)", out)
+        if m:
+            cake["rtt"] = m.group(1)
+
+        m = re.search(r"\boverhead\s+(\S+)", out)
+        if m:
+            cake["overhead"] = m.group(1)
+
+        m = re.search(r"\bdropped\s+(\d+)", out)
+        if m:
+            cake["dropped"] = int(m.group(1))
+
+        m = re.search(r"\boverlimits\s+(\d+)", out)
+        if m:
+            cake["overlimits"] = int(m.group(1))
+
+        m = re.search(r"memory used:\s*(\S+)\s+of\s+(\S+)", out)
+        if m:
+            cake["memUsed"] = m.group(1)
+            cake["memMax"] = m.group(2)
+
+        lines = out.splitlines()
+        for i, line in enumerate(lines):
+            if not re.match(r"^\s*thresh\s+", line):
+                continue
+            values = line.split()[1:]
+            header = ""
+            for j in range(i - 1, -1, -1):
+                if lines[j].strip():
+                    header = lines[j].strip()
+                    break
+            names = re.split(r"\s{2,}", header) if header else []
+            if len(names) == len(values):
+                for name, thresh in zip(names, values):
+                    cake["tiers"].append({
+                        "name": name.strip(),
+                        "thresh": thresh.strip(),
+                        "kbps": rate_to_kbps(thresh),
+                    })
+            break
+    except Exception:
+        return default_cake()
+    return cake
+
+
+def get_system_snapshot(iface):
+    """Collect non-hot-path system telemetry; never raises."""
+    snapshot = {
+        "services": default_services(),
+        "nameservers": [],
+        "networkctl": [],
+        "cake": default_cake(),
+    }
+    try:
+        snapshot["services"] = get_services()
+    except Exception:
+        pass
+    try:
+        snapshot["nameservers"] = get_nameservers()
+    except Exception:
+        pass
+    try:
+        snapshot["networkctl"] = get_networkctl_links()
+    except Exception:
+        pass
+    try:
+        snapshot["cake"] = get_cake(iface)
+    except Exception:
+        pass
+    return snapshot
+
+
 def get_tailscale_status():
     ts_active = False
     ts_ip = "100.84.12.3"
@@ -205,6 +413,12 @@ def main():
     loop = 0
     cached_rtt = "-- ms"
     gateway = ""
+    snapshot = {
+        "services": default_services(),
+        "nameservers": [],
+        "networkctl": [],
+        "cake": default_cake(),
+    }
 
     while True:
         try:
@@ -220,6 +434,7 @@ def main():
                 if not gateway or loop % 20 == 0:
                     gateway = get_gateway()
                 cached_rtt = get_rtt(gateway)
+                snapshot = get_system_snapshot(iface)
             loop += 1
 
             if is_wired:
@@ -254,7 +469,12 @@ def main():
                 "rxBps": rx_bps,
                 "rtt": cached_rtt,
                 "tailscaleActive": ts_active,
-                "tailscaleIp": ts_ip
+                "tailscaleIp": ts_ip,
+                "gateway": gateway,
+                "services": snapshot["services"],
+                "nameservers": snapshot["nameservers"],
+                "networkctl": snapshot["networkctl"],
+                "cake": snapshot["cake"],
             }
 
             print(json.dumps(state), flush=True)
