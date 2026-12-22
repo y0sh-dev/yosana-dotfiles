@@ -70,7 +70,7 @@ ColumnLayout {
                 Text {
                     text: "‹"
                     color: backMouse.containsMouse ? Theme.accent : Theme.fg
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontSubtitle
                     font.bold: true
                     font.family: Theme.fontFamily
                     verticalAlignment: Text.AlignVCenter
@@ -80,7 +80,7 @@ ColumnLayout {
                 Text {
                     text: "Back"
                     color: backMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fontBody
                     font.bold: true
                     font.family: Theme.fontFamily
                     verticalAlignment: Text.AlignVCenter
@@ -102,7 +102,7 @@ ColumnLayout {
         Text {
             text: "APPLICATION STREAMS"
             color: Theme.fg
-            font.pixelSize: 13
+            font.pixelSize: Theme.fontBody
             font.bold: true
             font.letterSpacing: 1.2
             font.family: Theme.fontFamily
@@ -170,7 +170,7 @@ ColumnLayout {
                             Text {
                                 text: "󰎆"
                                 color: streamMuted ? Theme.subtextDim : Theme.accent
-                                font.pixelSize: 16
+                                font.pixelSize: Theme.fontSubtitle
                                 font.family: Theme.fontFamily
                             }
 
@@ -178,7 +178,7 @@ ColumnLayout {
                             Text {
                                 text: appName
                                 color: Theme.fg
-                                font.pixelSize: 15
+                                font.pixelSize: Theme.fontSubtitle
                                 font.bold: true
                                 font.family: Theme.fontFamily
                                 elide: Text.ElideRight
@@ -189,7 +189,7 @@ ColumnLayout {
                             Text {
                                 text: Math.round(streamVol * 100) + "%"
                                 color: streamMuted ? Theme.urgent : Theme.fgSoft
-                                font.pixelSize: 15
+                                font.pixelSize: Theme.fontSubtitle
                                 font.bold: true
                                 font.family: Theme.fontFamily
                             }
@@ -207,7 +207,7 @@ ColumnLayout {
                                     anchors.centerIn: parent
                                     text: streamMuted ? "󰖁" : "󰕾"
                                     color: streamMuted ? Theme.bgDark : (appMuteMouse.containsMouse ? Theme.accent : Theme.fgSoft)
-                                    font.pixelSize: 14
+                                    font.pixelSize: Theme.fontBody
                                     font.family: Theme.fontFamily
                                 }
 
@@ -266,7 +266,7 @@ ColumnLayout {
                     Text {
                         text: "No active application audio streams"
                         color: Theme.subtextDim
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fontBody
                         font.family: Theme.fontFamily
                         Layout.alignment: Qt.AlignHCenter
                     }

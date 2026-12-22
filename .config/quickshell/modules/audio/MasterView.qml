@@ -146,13 +146,13 @@ ColumnLayout {
             Text {
                 text: "󰓃"
                 color: Theme.accent
-                font.pixelSize: 16
+                font.pixelSize: Theme.fontSubtitle
                 font.family: Theme.fontFamily
             }
             Text {
                 text: "AUDIO CONTROLLER"
                 color: Theme.fgSoft
-                font.pixelSize: 12
+                font.pixelSize: Theme.fontCaption
                 font.bold: true
                 font.letterSpacing: 1.2
                 font.family: Theme.fontFamily
@@ -181,14 +181,14 @@ ColumnLayout {
                 Text {
                     text: "󰘳"
                     color: masterViewRoot.activeStreamsCount > 0 ? Theme.accent : Theme.subtextDim
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fontBody
                     font.family: Theme.fontFamily
                 }
 
                 Text {
                     text: "Apps (" + masterViewRoot.activeStreamsCount + ")"
                     color: appBtnMouse.containsMouse ? Theme.fg : Theme.fgSoft
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fontCaption
                     font.bold: true
                     font.family: Theme.fontFamily
                 }
@@ -223,14 +223,14 @@ ColumnLayout {
                 Text {
                     text: "󰓃"
                     color: eqMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fontBody
                     font.family: Theme.fontFamily
                 }
 
                 Text {
                     text: "Equalizer"
                     color: eqMouse.containsMouse ? Theme.fg : Theme.fgSoft
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fontCaption
                     font.bold: true
                     font.family: Theme.fontFamily
                 }
@@ -283,7 +283,7 @@ ColumnLayout {
                     Text {
                         text: "OUTPUT"
                         color: Theme.subtextDim
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fontCaption
                         font.bold: true
                         font.letterSpacing: 1.1
                         font.family: Theme.fontFamily
@@ -314,14 +314,14 @@ ColumnLayout {
                         Text {
                             text: "󰋋"
                             color: devPillMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fontBody
                             font.family: Theme.fontFamily
                         }
 
                         Text {
                             text: outName
                             color: devPillMouse.containsMouse ? Theme.fg : Theme.fgSoft
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fontBody
                             font.bold: true
                             font.family: Theme.fontFamily
                             elide: Text.ElideRight
@@ -331,7 +331,7 @@ ColumnLayout {
                         Text {
                             text: "›"
                             color: devPillMouse.containsMouse ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: 15
+                            font.pixelSize: Theme.fontSubtitle
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -365,7 +365,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         text: outMuted ? "󰖁" : (masterViewRoot.overdriveUnlocked ? "󰕾⚡" : "󰕾")
                         color: outMuted ? Theme.bgDark : (masterViewRoot.overdriveUnlocked ? Theme.warning : (volIconMouse.containsMouse ? Theme.accent : Theme.fg))
-                        font.pixelSize: 18
+                        font.pixelSize: Theme.fontTitle
                         font.family: Theme.fontFamily
                     }
 
@@ -396,7 +396,7 @@ ColumnLayout {
                 Text {
                     text: Math.round(outVolume * 100) + "%"
                     color: outVolume > 1.0 ? Theme.warning : (outMuted ? Theme.urgent : Theme.fg)
-                    font.pixelSize: 18
+                    font.pixelSize: Theme.fontTitle
                     font.bold: true
                     font.family: Theme.fontFamily
                 }
@@ -407,7 +407,7 @@ ColumnLayout {
                     visible: masterViewRoot.overdriveUnlocked
                     text: "OVERDRIVE 200%"
                     color: Theme.warning
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fontCaption
                     font.bold: true
                     font.letterSpacing: 0.8
                     font.family: Theme.fontFamily
@@ -438,14 +438,14 @@ ColumnLayout {
                         Text {
                             text: "󰓃"
                             color: parent.parent.isEqActive ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fontBody
                             font.family: Theme.fontFamily
                         }
 
                         Text {
                             text: parent.parent.isEqActive ? "My-EasyEQ" : "Flat (Raw)"
                             color: parent.parent.isEqActive ? Theme.fg : Theme.fgSoft
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fontCaption
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -520,7 +520,7 @@ ColumnLayout {
                     Text {
                         text: "INPUT"
                         color: Theme.subtextDim
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fontCaption
                         font.bold: true
                         font.letterSpacing: 1.1
                         font.family: Theme.fontFamily
@@ -551,14 +551,14 @@ ColumnLayout {
                         Text {
                             text: "󰍬"
                             color: micPillMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fontBody
                             font.family: Theme.fontFamily
                         }
 
                         Text {
                             text: inName
                             color: micPillMouse.containsMouse ? Theme.fg : Theme.fgSoft
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fontBody
                             font.bold: true
                             font.family: Theme.fontFamily
                             elide: Text.ElideRight
@@ -568,7 +568,7 @@ ColumnLayout {
                         Text {
                             text: "›"
                             color: micPillMouse.containsMouse ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: 15
+                            font.pixelSize: Theme.fontSubtitle
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -602,7 +602,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         text: inMuted ? "󰍭" : "󰍬"
                         color: inMuted ? Theme.bgDark : (micIconMouse.containsMouse ? Theme.accent : Theme.fg)
-                        font.pixelSize: 18
+                        font.pixelSize: Theme.fontTitle
                         font.family: Theme.fontFamily
                     }
 
@@ -628,7 +628,7 @@ ColumnLayout {
                 Text {
                     text: Math.round(inVolume * 100) + "%"
                     color: inMuted ? Theme.urgent : Theme.fg
-                    font.pixelSize: 18
+                    font.pixelSize: Theme.fontTitle
                     font.bold: true
                     font.family: Theme.fontFamily
                 }
@@ -638,7 +638,7 @@ ColumnLayout {
                     visible: !inMuted && micPeakMonitor.peak > 0.04
                     text: "● LIVE"
                     color: micPeakMonitor.peak > 0.88 ? Theme.urgent : (micPeakMonitor.peak > 0.68 ? Theme.warning : Theme.accent)
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fontCaption
                     font.bold: true
                     font.letterSpacing: 0.8
                     font.family: Theme.fontFamily
@@ -672,14 +672,14 @@ ColumnLayout {
                         Text {
                             text: parent.parent.isCleanActive ? "󰍬" : "󰍭"
                             color: parent.parent.isCleanActive ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fontBody
                             font.family: Theme.fontFamily
                         }
 
                         Text {
                             text: parent.parent.isCleanActive ? "Noise Clean" : "Raw Mic"
                             color: parent.parent.isCleanActive ? Theme.fg : Theme.fgSoft
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fontCaption
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -734,7 +734,7 @@ ColumnLayout {
                   ? "⚡ OVERDRIVE ACTIVE (200% MAX) • DBL-CLICK ICON TO LOCK"
                   : "󰓅 PipeWire 48kHz / 512 (~10.6ms) • Wannamaker-3"
             color: masterViewRoot.overdriveUnlocked ? Theme.warning : Theme.subtextDim
-            font.pixelSize: 12
+            font.pixelSize: Theme.fontCaption
             font.bold: masterViewRoot.overdriveUnlocked
             font.family: Theme.fontFamily
         }

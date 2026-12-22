@@ -32,7 +32,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "Select an action or press shortcut key"
                 color: Theme.subtextDim
-                font.pixelSize: Math.round(13 * Theme.uiScale)
+                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                 font.family: Theme.fontFamily
             }
         }
@@ -88,7 +88,7 @@ Item {
                             Text {
                                 text: modelData.label
                                 color: tileMouse.containsMouse ? modelData.color : Theme.fgSoft
-                                font.pixelSize: Math.round(15 * Theme.uiScale)
+                                font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                                 font.bold: true
                                 font.family: Theme.fontFamily
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -97,7 +97,7 @@ Item {
                             Text {
                                 text: "(" + modelData.key + ")"
                                 color: tileMouse.containsMouse ? modelData.color : Theme.subtextDim
-                                font.pixelSize: Math.round(13 * Theme.uiScale)
+                                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                 font.bold: true
                                 font.family: Theme.fontFamily
                                 opacity: 0.85
@@ -135,7 +135,7 @@ Item {
                 Text {
                     text: "Cancel"
                     color: cancelGridMouse.containsMouse ? Theme.accent : Theme.subtextDim
-                    font.pixelSize: Math.round(14 * Theme.uiScale)
+                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                     font.bold: true
                     font.family: Theme.fontFamily
                     anchors.verticalCenter: parent.verticalCenter
@@ -145,7 +145,7 @@ Item {
                 Text {
                     text: "(ESC)"
                     color: Theme.subtextDim
-                    font.pixelSize: Math.round(12 * Theme.uiScale)
+                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                     font.family: Theme.fontFamily
                     anchors.verticalCenter: parent.verticalCenter
                     opacity: 0.7

@@ -127,7 +127,7 @@ ColumnLayout {
                 Text {
                     text: "‹"
                     color: backMouse.containsMouse ? Theme.accent : Theme.fg
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontSubtitle
                     font.bold: true
                     font.family: Theme.fontFamily
                     verticalAlignment: Text.AlignVCenter
@@ -137,7 +137,7 @@ ColumnLayout {
                 Text {
                     text: "Back"
                     color: backMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fontBody
                     font.bold: true
                     font.family: Theme.fontFamily
                     verticalAlignment: Text.AlignVCenter
@@ -159,7 +159,7 @@ ColumnLayout {
         Text {
             text: "DSP & EFFECTS"
             color: Theme.fg
-            font.pixelSize: 13
+            font.pixelSize: Theme.fontBody
             font.bold: true
             font.letterSpacing: 1.2
             font.family: Theme.fontFamily
@@ -187,14 +187,14 @@ ColumnLayout {
                 Text {
                     text: "󰓃"
                     color: openAppMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fontBody
                     font.family: Theme.fontFamily
                 }
 
                 Text {
                     text: "Open App ↗"
                     color: openAppMouse.containsMouse ? Theme.fg : Theme.fgSoft
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fontCaption
                     font.bold: true
                     font.family: Theme.fontFamily
                 }
@@ -256,7 +256,7 @@ ColumnLayout {
         Text {
             text: "ROUTING & UTILITIES"
             color: Theme.subtextDim
-            font.pixelSize: 12
+            font.pixelSize: Theme.fontCaption
             font.bold: true
             font.letterSpacing: 1.1
             font.family: Theme.fontFamily
@@ -291,14 +291,14 @@ ColumnLayout {
                 Text {
                     text: "󰍬"
                     color: parent.parent.isActive ? Theme.accent : Theme.subtextDim
-                    font.pixelSize: 18
+                    font.pixelSize: Theme.fontTitle
                     font.family: Theme.fontFamily
                 }
 
                 Text {
                     text: "Mic Clean (RNNoise)"
                     color: parent.parent.isActive ? Theme.fg : Theme.fgSoft
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontSubtitle
                     font.bold: true
                     font.family: Theme.fontFamily
                     Layout.fillWidth: true
@@ -316,7 +316,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         text: parent.parent.parent.isActive ? "ON" : "OFF"
                         color: parent.parent.parent.isActive ? Theme.bgDark : Theme.subtextDim
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fontCaption
                         font.bold: true
                         font.letterSpacing: 0.8
                         font.family: Theme.fontFamily
@@ -361,14 +361,14 @@ ColumnLayout {
                 Text {
                     text: "󰋋"
                     color: parent.parent.isActive ? Theme.accent : Theme.subtextDim
-                    font.pixelSize: 18
+                    font.pixelSize: Theme.fontTitle
                     font.family: Theme.fontFamily
                 }
 
                 Text {
                     text: "Sidetone (Mic Monitoring)"
                     color: parent.parent.isActive ? Theme.fg : Theme.fgSoft
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontSubtitle
                     font.bold: true
                     font.family: Theme.fontFamily
                     Layout.fillWidth: true
@@ -386,7 +386,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         text: parent.parent.parent.isActive ? "ON" : "OFF"
                         color: parent.parent.parent.isActive ? Theme.bgDark : Theme.subtextDim
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fontCaption
                         font.bold: true
                         font.letterSpacing: 0.8
                         font.family: Theme.fontFamily
@@ -425,14 +425,14 @@ ColumnLayout {
                 Text {
                     text: "󰘳"
                     color: parent.parent.isActive ? Theme.warning : Theme.subtextDim
-                    font.pixelSize: 18
+                    font.pixelSize: Theme.fontTitle
                     font.family: Theme.fontFamily
                 }
 
                 Text {
                     text: "Audio Sharing (Desktop to Mic)"
                     color: parent.parent.isActive ? Theme.warning : Theme.fgSoft
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontSubtitle
                     font.bold: true
                     font.family: Theme.fontFamily
                     Layout.fillWidth: true
@@ -450,7 +450,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         text: parent.parent.parent.isActive ? "ON" : "OFF"
                         color: parent.parent.parent.isActive ? Theme.bgDark : Theme.subtextDim
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fontCaption
                         font.bold: true
                         font.letterSpacing: 0.8
                         font.family: Theme.fontFamily
@@ -489,14 +489,14 @@ ColumnLayout {
                 Text {
                     text: "󰓃"
                     color: parent.parent.isActive ? Theme.urgent : Theme.subtextDim
-                    font.pixelSize: 18
+                    font.pixelSize: Theme.fontTitle
                     font.family: Theme.fontFamily
                 }
 
                 Text {
                     text: "Master DSP Bypass"
                     color: parent.parent.isActive ? Theme.urgent : Theme.fgSoft
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontSubtitle
                     font.bold: true
                     font.family: Theme.fontFamily
                     Layout.fillWidth: true
@@ -514,7 +514,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         text: parent.parent.parent.isActive ? "BYPASS" : "OFF"
                         color: parent.parent.parent.isActive ? Theme.bgDark : Theme.subtextDim
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fontMicro
                         font.bold: true
                         font.letterSpacing: 0.8
                         font.family: Theme.fontFamily
@@ -549,7 +549,7 @@ ColumnLayout {
         Text {
             text: "INPUT PRESETS (MIC)"
             color: Theme.subtextDim
-            font.pixelSize: 12
+            font.pixelSize: Theme.fontCaption
             font.bold: true
             font.letterSpacing: 1.1
             font.family: Theme.fontFamily
@@ -584,14 +584,14 @@ ColumnLayout {
                 Text {
                     text: parent.parent.isSelected ? "󰄲" : "󰄱"
                     color: parent.parent.isSelected ? Theme.accent : Theme.subtextDim
-                    font.pixelSize: 18
+                    font.pixelSize: Theme.fontTitle
                     font.family: Theme.fontFamily
                 }
 
                 Text {
                     text: "Voice Clean (80Hz Cut + RNNoise)"
                     color: parent.parent.isSelected ? Theme.fg : Theme.fgSoft
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontSubtitle
                     font.bold: parent.parent.isSelected
                     font.family: Theme.fontFamily
                     elide: Text.ElideRight
@@ -612,7 +612,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         text: "ACTIVE"
                         color: Theme.accent
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fontCaption
                         font.bold: true
                         font.letterSpacing: 1.0
                         font.family: Theme.fontFamily
@@ -651,14 +651,14 @@ ColumnLayout {
                 Text {
                     text: parent.parent.isSelected ? "󰄲" : "󰄱"
                     color: parent.parent.isSelected ? Theme.accent : Theme.subtextDim
-                    font.pixelSize: 18
+                    font.pixelSize: Theme.fontTitle
                     font.family: Theme.fontFamily
                 }
 
                 Text {
                     text: "Raw Studio (Direct Passthrough)"
                     color: parent.parent.isSelected ? Theme.fg : Theme.fgSoft
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontSubtitle
                     font.bold: parent.parent.isSelected
                     font.family: Theme.fontFamily
                     elide: Text.ElideRight
@@ -679,7 +679,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         text: "ACTIVE"
                         color: Theme.accent
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fontCaption
                         font.bold: true
                         font.letterSpacing: 1.0
                         font.family: Theme.fontFamily
@@ -714,7 +714,7 @@ ColumnLayout {
         Text {
             text: "OUTPUT PRESETS (HEADPHONES)"
             color: Theme.subtextDim
-            font.pixelSize: 12
+            font.pixelSize: Theme.fontCaption
             font.bold: true
             font.letterSpacing: 1.1
             font.family: Theme.fontFamily
@@ -749,14 +749,14 @@ ColumnLayout {
                 Text {
                     text: parent.parent.isSelected ? "󰄲" : "󰄱"
                     color: parent.parent.isSelected ? Theme.accent : Theme.subtextDim
-                    font.pixelSize: 18
+                    font.pixelSize: Theme.fontTitle
                     font.family: Theme.fontFamily
                 }
 
                 Text {
                     text: "My-EasyEQ_2+Black (Current Active)"
                     color: parent.parent.isSelected ? Theme.fg : Theme.fgSoft
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontSubtitle
                     font.bold: parent.parent.isSelected
                     font.family: Theme.fontFamily
                     elide: Text.ElideRight
@@ -777,7 +777,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         text: "ACTIVE"
                         color: Theme.accent
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fontCaption
                         font.bold: true
                         font.letterSpacing: 1.0
                         font.family: Theme.fontFamily
@@ -816,14 +816,14 @@ ColumnLayout {
                 Text {
                     text: parent.parent.isSelected ? "󰄲" : "󰄱"
                     color: parent.parent.isSelected ? Theme.accent : Theme.subtextDim
-                    font.pixelSize: 18
+                    font.pixelSize: Theme.fontTitle
                     font.family: Theme.fontFamily
                 }
 
                 Text {
                     text: "Flat / Neutral Reference"
                     color: parent.parent.isSelected ? Theme.fg : Theme.fgSoft
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontSubtitle
                     font.bold: parent.parent.isSelected
                     font.family: Theme.fontFamily
                     elide: Text.ElideRight
@@ -844,7 +844,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         text: "ACTIVE"
                         color: Theme.accent
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fontCaption
                         font.bold: true
                         font.letterSpacing: 1.0
                         font.family: Theme.fontFamily
