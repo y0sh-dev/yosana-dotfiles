@@ -20,29 +20,94 @@ ColumnLayout {
         if (tStr.indexOf("InStream") !== -1 || tStr.indexOf("Source") !== -1) return false;
         var props = n.properties || {};
         if (props["media.class"] === "Stream/Input/Audio") return false;
+        // Exclude clearly inactive node states when the runtime exposes one.
+        // Keep the node if state is unavailable so active audio is never hidden.
+        if (n.state !== undefined && n.state !== null) {
+            var stateStr = String(n.state).toLowerCase();
+            if (stateStr === "idle" || stateStr === "suspended" || stateStr === "error" || stateStr === "creating") {
+                return false;
+            }
+        }
         return true;
     }
 
-    // Deduplicated list of active application streams (one card per app)
-    readonly property var uniqueStreams: {
+    // Grouped list of active application streams (one card per app, all nodes retained)
+    readonly property var streamGroups: {
         var rawList = Pipewire.nodes.values.filter(appStreamsRoot.isPlaybackStream);
-        var appMap = {};
-        var result = [];
+        var groupMap = {};
+        var groups = [];
         for (var i = 0; i < rawList.length; i++) {
             var node = rawList[i];
             var props = node.properties || {};
             var appKey = props["application.name"] || props["application.process.binary"] || node.description || node.name || ("app_" + node.id);
-            if (!appMap[appKey]) {
-                appMap[appKey] = true;
-                result.push(node);
+            var grp = groupMap[appKey];
+            if (!grp) {
+                grp = {
+                    key: appKey,
+                    name: props["application.name"] || node.description || node.name || appKey,
+                    nodes: []
+                };
+                groupMap[appKey] = grp;
+                groups.push(grp);
             }
+            grp.nodes.push(node);
         }
-        return result;
+        for (var j = 0; j < groups.length; j++) {
+            var group = groups[j];
+            var volSum = 0.0;
+            var volCount = 0;
+            var allMuted = group.nodes.length > 0;
+            for (var k = 0; k < group.nodes.length; k++) {
+                var nd = group.nodes[k];
+                if (nd.audio) {
+                    if (nd.audio.volume !== undefined) {
+                        volSum += nd.audio.volume;
+                        volCount++;
+                    }
+                    if (!nd.audio.muted) allMuted = false;
+                } else {
+                    allMuted = false;
+                }
+            }
+            group.primaryNode = group.nodes[0];
+            group.volume = volCount > 0 ? volSum / volCount : 0.0;
+            group.muted = allMuted;
+        }
+        return groups;
     }
 
-    // Top-level tracker to bind all candidate stream nodes
+    readonly property var allTrackedNodes: {
+        var out = [];
+        var groups = appStreamsRoot.streamGroups;
+        for (var i = 0; i < groups.length; i++) {
+            var nodes = groups[i].nodes;
+            for (var j = 0; j < nodes.length; j++) {
+                out.push(nodes[j]);
+            }
+        }
+        return out;
+    }
+
+    // Top-level tracker to bind all grouped stream nodes
     PwObjectTracker {
-        objects: appStreamsRoot.uniqueStreams
+        objects: appStreamsRoot.allTrackedNodes
+    }
+
+    function setGroupVolume(group, val) {
+        if (!group || !group.nodes) return;
+        for (var i = 0; i < group.nodes.length; i++) {
+            var n = group.nodes[i];
+            if (n && n.audio) n.audio.volume = val;
+        }
+    }
+
+    function toggleGroupMuted(group) {
+        if (!group || !group.nodes) return;
+        var nextMuted = !group.muted;
+        for (var i = 0; i < group.nodes.length; i++) {
+            var n = group.nodes[i];
+            if (n && n.audio) n.audio.muted = nextMuted;
+        }
     }
 
     // =========================================================================
@@ -139,7 +204,7 @@ ColumnLayout {
             spacing: 10
 
             Repeater {
-                model: appStreamsRoot.uniqueStreams
+                model: appStreamsRoot.streamGroups
 
                 delegate: Rectangle {
                     required property var modelData
@@ -150,12 +215,9 @@ ColumnLayout {
                     border.color: Theme.border
                     border.width: 1
 
-                    readonly property real streamVol: modelData.audio ? modelData.audio.volume : 0.0
-                    readonly property bool streamMuted: modelData.audio ? modelData.audio.muted : false
-                    readonly property string appName: {
-                        var p = modelData.properties || {};
-                        return p["application.name"] || modelData.description || modelData.name || ("App #" + modelData.id);
-                    }
+                    readonly property real streamVol: modelData.volume
+                    readonly property bool streamMuted: modelData.muted
+                    readonly property string appName: modelData.name
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -217,9 +279,7 @@ ColumnLayout {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        if (modelData.audio) {
-                                            modelData.audio.muted = !modelData.audio.muted;
-                                        }
+                                        appStreamsRoot.toggleGroupMuted(modelData);
                                     }
                                 }
                             }
@@ -232,9 +292,7 @@ ColumnLayout {
                             value: streamVol
                             isMuted: streamMuted
                             onMoved: (val) => {
-                                if (modelData.audio) {
-                                    modelData.audio.volume = val;
-                                }
+                                appStreamsRoot.setGroupVolume(modelData, val);
                             }
                         }
                     }
@@ -243,7 +301,7 @@ ColumnLayout {
 
             // Empty state
             Rectangle {
-                visible: appStreamsRoot.uniqueStreams.length === 0
+                visible: appStreamsRoot.streamGroups.length === 0
                 Layout.fillWidth: true
                 implicitHeight: 90
                 radius: 12
