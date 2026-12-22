@@ -118,7 +118,7 @@ PanelWindow {
                     Text {
                         text: "NETWORK TERMINAL"
                         color: Theme.subtextDim
-                        font.pixelSize: Math.round(10 * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                         font.bold: true
                         font.letterSpacing: 1.8
                         font.family: Theme.fontFamily
@@ -152,7 +152,7 @@ PanelWindow {
                                 color: railItem.isActive
                                        ? Theme.fgSoft
                                        : (railMouse.containsMouse ? Theme.subtext : Theme.subtextDim)
-                                font.pixelSize: Math.round(11 * Theme.uiScale)
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.bold: true
                                 font.letterSpacing: 1.2
                                 font.family: Theme.fontFamily

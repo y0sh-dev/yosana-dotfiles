@@ -116,14 +116,14 @@ PanelWindow {
                     text: "󱗼"
                     color: Theme.accent
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(16 * Theme.uiScale)
+                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                 }
 
                 Text {
                     text: controlRoot.editMode ? "CUSTOMIZE MODULES" : "CONTROL CENTER"
                     color: Theme.fg
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(12 * Theme.uiScale)
+                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                     font.weight: Font.Bold
                     font.letterSpacing: 1.4
                 }
@@ -146,7 +146,7 @@ PanelWindow {
                         text: "● REC"
                         color: Theme.urgent
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(10 * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                         font.weight: Font.Bold
                     }
                 }
@@ -168,7 +168,7 @@ PanelWindow {
                         text: controlRoot.editMode ? "󰄬 DONE" : "󰒓 EDIT"
                         color: controlRoot.editMode ? Theme.fg : Theme.subtext
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(10 * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                         font.weight: Font.Bold
                         font.letterSpacing: 0.8
                     }
@@ -239,7 +239,7 @@ PanelWindow {
                                     text: modelData.title
                                     color: active ? Theme.fgSoft : Theme.fg
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(12 * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -249,7 +249,7 @@ PanelWindow {
                                     text: ControlCenterService.subtitleFor(modelData.id)
                                     color: active ? stateAccent : Theme.subtextDim
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(10 * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                                     elide: Text.ElideRight
                                 }
                             }
@@ -309,7 +309,7 @@ PanelWindow {
                                     text: "✓"
                                     color: "#000000"
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(12 * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                     font.weight: Font.Bold
                                 }
                             }
@@ -318,7 +318,7 @@ PanelWindow {
                                 text: modelData.icon
                                 color: checked ? Theme.fg : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(15 * Theme.uiScale)
+                                font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                             }
 
                             Text {
@@ -326,7 +326,7 @@ PanelWindow {
                                 text: modelData.title
                                 color: checked ? Theme.fgSoft : Theme.subtext
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(11 * Theme.uiScale)
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
