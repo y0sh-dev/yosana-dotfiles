@@ -107,6 +107,22 @@ QtObject {
     property int clockFontSize: 20
     property string fontFamily: "FiraCode Nerd Font"
 
+    // Spacing Scale (Design Axis Baseline)
+    readonly property int spaceXS: 4
+    readonly property int spaceSM: 8
+    readonly property int spaceMD: 12
+    readonly property int spaceLG: 16
+    readonly property int spaceXL: 20
+    readonly property int space2XL: 24
+    readonly property int space3XL: 32
+
+    // Typography Scale (Baseline: 1440p; scale by uiScale in popup panels)
+    readonly property int fontMicro: 10
+    readonly property int fontCaption: 12
+    readonly property int fontBody: 14
+    readonly property int fontSubtitle: 16
+    readonly property int fontTitle: 18
+
     // Grid Dip sequence timer:
     // 1) Trigger signal received -> isGridDip = true (instant drop in 120ms)
     // 2) 120ms later (at full darkness) -> execute fresh cat command
