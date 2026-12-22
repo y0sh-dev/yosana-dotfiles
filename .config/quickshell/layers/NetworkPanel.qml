@@ -117,7 +117,7 @@ PanelWindow {
                     Text {
                         text: "NETWORK TERMINAL"
                         color: Theme.subtextDim
-                        font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.bold: true
                         font.letterSpacing: 1.8
                         font.family: Theme.fontFamily

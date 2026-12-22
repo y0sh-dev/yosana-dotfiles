@@ -53,7 +53,7 @@ Rectangle {
         Text {
             text: pill.label
             color: pill.accent ? Theme.accent : (pill.hovered ? Theme.fg : Theme.fgSoft)
-            font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
+            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
             font.bold: true
             font.letterSpacing: 0.8
             font.family: Theme.fontFamily

@@ -17,7 +17,7 @@ QtObject {
     }
 
     // Dedicated trigger file touched immediately when wallpaper workflow completes
-    readonly property string homeDir: (Quickshell.env("HOME") || "/home/yukkkk1")
+    readonly property string homeDir: (Quickshell.env("HOME") || "")
     property string triggerPath: homeDir + "/.cache/wal_quickshell_reload"
     property string walPath: homeDir + "/.cache/wal/colors.json"
 

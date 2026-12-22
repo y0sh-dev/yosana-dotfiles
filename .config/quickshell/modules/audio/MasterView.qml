@@ -14,6 +14,9 @@ ColumnLayout {
     property var defaultSource: null
     property bool overdriveUnlocked: false
     property bool isPanelOpen: true
+    property bool eeAvailable: false
+    property var runningStreamIds: ({})
+    property bool hasRunningState: false
 
     signal selectOutputRequested()
     signal selectInputRequested()
@@ -43,6 +46,7 @@ ColumnLayout {
     }
 
     function toggleOutputPreset() {
+        if (!masterViewRoot.eeAvailable) return;
         if (activeOutputPreset === "My-EasyEQ_2+Black") {
             activeOutputPreset = "Flat";
             Quickshell.execDetached(["easyeffects", "-l", "Flat"]);
@@ -53,12 +57,27 @@ ColumnLayout {
     }
 
     function toggleInputPreset() {
+        if (!masterViewRoot.eeAvailable) return;
         if (activeInputPreset === "Voice_Clean") {
             activeInputPreset = "Voice_Raw";
             Quickshell.execDetached(["easyeffects", "-l", "Voice_Raw"]);
         } else {
             activeInputPreset = "Voice_Clean";
             Quickshell.execDetached(["easyeffects", "-l", "Voice_Clean"]);
+        }
+    }
+
+    Process {
+        id: eeCheckProc
+        command: ["sh", "-c", "command -v easyeffects >/dev/null 2>&1 && echo 1 || echo 0"]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                masterViewRoot.eeAvailable = (data || "").toString().trim() === "1";
+                if (masterViewRoot.eeAvailable && masterViewRoot.visible && !dspStatusProc.running) {
+                    dspStatusProc.running = true;
+                }
+            }
         }
     }
 
@@ -83,14 +102,14 @@ ColumnLayout {
     }
 
     onVisibleChanged: {
-        if (visible && !dspStatusProc.running) {
+        if (visible && masterViewRoot.eeAvailable && !dspStatusProc.running) {
             dspStatusProc.running = true;
         }
     }
 
     Component.onCompleted: {
-        if (!dspStatusProc.running) {
-            dspStatusProc.running = true;
+        if (!eeCheckProc.running) {
+            eeCheckProc.running = true;
         }
     }
 
@@ -123,47 +142,101 @@ ColumnLayout {
         if (tStr.indexOf("InStream") !== -1 || tStr.indexOf("Source") !== -1) return false;
         var props = n.properties || {};
         if (props["media.class"] === "Stream/Input/Audio") return false;
+        // Exclude clearly inactive node states when the runtime exposes one.
+        // Keep the node if state is unavailable so active audio is never hidden.
+        if (n.state !== undefined && n.state !== null) {
+            var stateStr = String(n.state).toLowerCase();
+            if (stateStr === "idle" || stateStr === "suspended" || stateStr === "error" || stateStr === "creating") {
+                return false;
+            }
+        }
+        if (masterViewRoot.hasRunningState && !masterViewRoot.runningStreamIds[n.id]) return false;
         return true;
     }
 
-    // Active unique application count: deduplicates multi-stream apps (Discord WebRTC, multi-tab browsers)
-    readonly property int activeStreamsCount: {
+    // Grouped playback application streams (all nodes per app retained for control)
+    readonly property var appStreamGroups: {
         var rawList = Pipewire.nodes.values.filter(masterViewRoot.isPlaybackStream);
-        var appMap = {};
-        var count = 0;
+        var groupMap = {};
+        var groups = [];
         for (var i = 0; i < rawList.length; i++) {
             var node = rawList[i];
             var props = node.properties || {};
             var appKey = props["application.name"] || props["application.process.binary"] || node.description || node.name || ("app_" + node.id);
-            if (!appMap[appKey]) {
-                appMap[appKey] = true;
-                count++;
+            var grp = groupMap[appKey];
+            if (!grp) {
+                grp = {
+                    key: appKey,
+                    name: props["application.name"] || node.description || node.name || appKey,
+                    nodes: []
+                };
+                groupMap[appKey] = grp;
+                groups.push(grp);
             }
+            grp.nodes.push(node);
         }
-        return count;
+        for (var j = 0; j < groups.length; j++) {
+            var group = groups[j];
+            var volSum = 0.0;
+            var volCount = 0;
+            var allMuted = group.nodes.length > 0;
+            for (var k = 0; k < group.nodes.length; k++) {
+                var nd = group.nodes[k];
+                if (nd.audio) {
+                    if (nd.audio.volume !== undefined) {
+                        volSum += nd.audio.volume;
+                        volCount++;
+                    }
+                    if (!nd.audio.muted) allMuted = false;
+                } else {
+                    allMuted = false;
+                }
+            }
+            group.primaryNode = group.nodes[0];
+            group.volume = volCount > 0 ? volSum / volCount : 0.0;
+            group.muted = allMuted;
+        }
+        return groups;
     }
 
-    // First two unique playback streams for the OUTPUT hero inline preview
-    readonly property var previewStreams: {
-        var rawList = Pipewire.nodes.values.filter(masterViewRoot.isPlaybackStream);
-        var seen = {};
-        var result = [];
-        for (var i = 0; i < rawList.length; i++) {
-            var node = rawList[i];
-            var props = node.properties || {};
-            var appKey = props["application.name"] || props["application.process.binary"] || node.description || node.name || ("app_" + node.id);
-            if (!seen[appKey]) {
-                seen[appKey] = true;
-                result.push({
-                    node: node,
-                    name: props["application.name"] || node.description || node.name || appKey,
-                    volume: node.audio && node.audio.volume !== undefined ? node.audio.volume : 0.0,
-                    muted: node.audio ? !!node.audio.muted : false
-                });
+    readonly property var allTrackedNodes: {
+        var out = [];
+        var groups = masterViewRoot.appStreamGroups;
+        for (var i = 0; i < groups.length; i++) {
+            var nodes = groups[i].nodes;
+            for (var j = 0; j < nodes.length; j++) {
+                out.push(nodes[j]);
             }
         }
-        return result.slice(0, 2);
+        return out;
     }
+
+    PwObjectTracker {
+        objects: masterViewRoot.allTrackedNodes
+    }
+
+    function setGroupVolume(group, val) {
+        if (!group || !group.nodes) return;
+        for (var i = 0; i < group.nodes.length; i++) {
+            var n = group.nodes[i];
+            if (n && n.audio) n.audio.volume = val;
+        }
+    }
+
+    function toggleGroupMuted(group) {
+        if (!group || !group.nodes) return;
+        var nextMuted = !group.muted;
+        for (var i = 0; i < group.nodes.length; i++) {
+            var n = group.nodes[i];
+            if (n && n.audio) n.audio.muted = nextMuted;
+        }
+    }
+
+    // Active unique application count: groups multi-stream apps (Discord WebRTC, multi-tab browsers, games)
+    readonly property int activeStreamsCount: appStreamGroups.length
+
+    // First two unique playback application groups for the OUTPUT hero inline preview
+    readonly property var previewStreams: appStreamGroups.slice(0, 2)
 
     // =========================================================================
     // Quiet Header Bar: Status Dot + Title + Text Actions
@@ -312,6 +385,7 @@ ColumnLayout {
                 // Quiet Output DSP Preset Toggle (Right-click opens EasyEffects)
                 Item {
                     id: outDspAction
+                    visible: masterViewRoot.eeAvailable
                     Layout.alignment: Qt.AlignVCenter
                     readonly property bool isActive: masterViewRoot.activeOutputPreset === "My-EasyEQ_2+Black"
                     implicitWidth: outDspLabel.implicitWidth
@@ -540,8 +614,8 @@ ColumnLayout {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: (streamRow.modelData.node.audio && streamRow.modelData.node.audio.muted) ? "󰖁" : "󰕾"
-                                color: (streamRow.modelData.node.audio && streamRow.modelData.node.audio.muted)
+                                text: streamRow.modelData.muted ? "󰖁" : "󰕾"
+                                color: streamRow.modelData.muted
                                        ? Theme.urgent
                                        : (streamMuteMouse.containsMouse ? Theme.accent : Theme.subtextDim)
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
@@ -555,9 +629,7 @@ ColumnLayout {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    if (streamRow.modelData.node && streamRow.modelData.node.audio) {
-                                        streamRow.modelData.node.audio.muted = !streamRow.modelData.node.audio.muted;
-                                    }
+                                    masterViewRoot.toggleGroupMuted(streamRow.modelData);
                                 }
                             }
                         }
@@ -581,9 +653,9 @@ ColumnLayout {
                                     anchors.left: parent.left
                                     anchors.top: parent.top
                                     anchors.bottom: parent.bottom
-                                    width: parent.width * Math.max(0.0, Math.min(1.0, streamRow.modelData.node.audio ? streamRow.modelData.node.audio.volume : 0.0))
+                                    width: parent.width * Math.max(0.0, Math.min(1.0, streamRow.modelData.volume))
                                     radius: height / 2
-                                    color: (streamRow.modelData.node.audio && streamRow.modelData.node.audio.muted)
+                                    color: streamRow.modelData.muted
                                            ? Theme.urgent
                                            : Theme.accent
                                     border.width: 0
@@ -597,9 +669,7 @@ ColumnLayout {
                                 cursorShape: Qt.PointingHandCursor
                                 function setStreamVolume(mouseX) {
                                     var ratio = Math.max(0.0, Math.min(1.0, mouseX / Math.max(1, width)));
-                                    if (streamRow.modelData.node && streamRow.modelData.node.audio) {
-                                        streamRow.modelData.node.audio.volume = ratio;
-                                    }
+                                    masterViewRoot.setGroupVolume(streamRow.modelData, ratio);
                                 }
                                 onPressed: (mouse) => setStreamVolume(mouse.x)
                                 onPositionChanged: (mouse) => {
@@ -612,7 +682,7 @@ ColumnLayout {
                             Layout.alignment: Qt.AlignVCenter
                             Layout.preferredWidth: Math.round(40 * Theme.uiScale)
                             horizontalAlignment: Text.AlignRight
-                            text: Math.round((streamRow.modelData.node.audio ? streamRow.modelData.node.audio.volume : 0.0) * 100) + "%"
+                            text: Math.round(streamRow.modelData.volume * 100) + "%"
                             color: Theme.subtextDim
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.bold: true
@@ -697,6 +767,7 @@ ColumnLayout {
                 // Quiet Input DSP Preset Toggle (Right-click opens EasyEffects)
                 Item {
                     id: inDspAction
+                    visible: masterViewRoot.eeAvailable
                     Layout.alignment: Qt.AlignVCenter
                     readonly property bool isActive: masterViewRoot.activeInputPreset === "Voice_Clean"
                     implicitWidth: inDspLabel.implicitWidth

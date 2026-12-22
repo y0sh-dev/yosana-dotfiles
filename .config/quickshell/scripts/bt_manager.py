@@ -25,10 +25,15 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 
 MAC_RE = re.compile(r"[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}")
+
+
+def has_bluetoothctl():
+    return bool(shutil.which("bluetoothctl"))
 
 
 def run(args, timeout=8.0):
@@ -134,6 +139,16 @@ def device_obj(mac, name=""):
 
 
 def status_payload():
+    if not has_bluetoothctl():
+        return {
+            "available": False,
+            "powered": False,
+            "discoverable": False,
+            "discovering": False,
+            "controllerName": "",
+            "controllerMac": "",
+            "devices": [],
+        }
     s = show()
     paired = list_devices("Paired")
     connected = list_devices("Connected")
@@ -146,6 +161,7 @@ def status_payload():
         devices.append(device_obj(mac, name))
     devices.sort(key=lambda d: (not d["connected"], not d["paired"], d["name"].lower()))
     return {
+        "available": True,
         "powered": s["powered"],
         "discoverable": s["discoverable"],
         "discovering": s["discovering"],
@@ -156,14 +172,16 @@ def status_payload():
 
 
 def scan_payload(seconds=7):
+    if not has_bluetoothctl():
+        return {"available": False, "powered": False, "devices": []}
     s = show()
     if not s["powered"]:
-        return {"powered": False, "devices": []}
+        return {"available": True, "powered": False, "devices": []}
 
     # Preferred: bluetoothctl's own timed scan. Fallback: coreutils timeout.
     run(["bluetoothctl", "--timeout", str(seconds), "scan", "on"], timeout=seconds + 8)
     all_devs = list_devices()
-    if not all_devs:
+    if not all_devs and shutil.which("timeout"):
         run(["timeout", str(seconds), "bluetoothctl", "scan", "on"], timeout=seconds + 6)
         all_devs = list_devices()
 
@@ -171,7 +189,7 @@ def scan_payload(seconds=7):
     for mac, name in all_devs:
         out.append(device_obj(mac, name))
     out.sort(key=lambda d: (not d["connected"], not d["paired"], -(d["rssi"] or -999)))
-    return {"powered": True, "devices": out}
+    return {"available": True, "powered": True, "devices": out}
 
 
 def main():
@@ -187,14 +205,23 @@ def main():
         sec = int(argv[1]) if len(argv) > 1 and argv[1].isdigit() else 7
         print(json.dumps(scan_payload(sec)))
     elif cmd == "power" and len(argv) > 1:
+        if not has_bluetoothctl():
+            print(json.dumps({"ok": False, "error": "bluetoothctl not found"}))
+            return
         run(["bluetoothctl", "power", argv[1]])
         print(json.dumps({"ok": True}))
     elif cmd in ("connect", "disconnect", "pair", "trust", "remove") and len(argv) > 1:
+        if not has_bluetoothctl():
+            print(json.dumps({"ok": False, "error": "bluetoothctl not found"}))
+            return
         run(["bluetoothctl", cmd, argv[1]], timeout=14)
         if cmd == "pair":
             run(["bluetoothctl", "trust", argv[1]], timeout=6)
         print(json.dumps({"ok": True}))
     elif cmd == "adopt" and len(argv) > 1:
+        if not has_bluetoothctl():
+            print(json.dumps({"ok": False, "error": "bluetoothctl not found"}))
+            return
         mac = argv[1]
         run(["bluetoothctl", "pair", mac], timeout=22)
         run(["bluetoothctl", "trust", mac], timeout=6)

@@ -59,7 +59,7 @@ Flickable {
             //        anchors.centerIn: parent
             //        spacing: 5
             //        Text { text: "‹"; color: Theme.accent; font.pixelSize: Theme.fontSubtitle; font.bold: true; font.family: Theme.fontFamily }
-            //        Text { text: "BACK"; color: Theme.fgSoft; font.pixelSize: Theme.fontMicro; font.bold: true; font.letterSpacing: 0.8; font.family: Theme.fontFamily }
+            //        Text { text: "BACK"; color: Theme.fgSoft; font.pixelSize: Theme.fontCaption; font.bold: true; font.letterSpacing: 0.8; font.family: Theme.fontFamily }
             //    }
             //    MouseArea {
             //        id: backMouse
@@ -227,7 +227,7 @@ Flickable {
                                         anchors.centerIn: parent
                                         text: "KNOWN"
                                         color: Theme.accent
-                                        font.pixelSize: Theme.fontMicro
+                                        font.pixelSize: Theme.fontCaption
                                         font.bold: true
                                         font.letterSpacing: 0.8
                                         font.family: Theme.fontFamily
@@ -316,7 +316,7 @@ Flickable {
                                 Text {
                                     text: "PASSPHRASE · " + (modelData.ssid || "")
                                     color: Theme.subtextDim
-                                    font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                     font.bold: true
                                     font.letterSpacing: 1.0
                                     font.family: Theme.fontFamily
@@ -365,7 +365,7 @@ Flickable {
                         Text {
                             text: "FORGET NETWORK"
                             color: forgetMouse.containsMouse ? Theme.urgent : Theme.subtextDim
-                            font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.bold: true
                             font.letterSpacing: 0.8
                             font.family: Theme.fontFamily

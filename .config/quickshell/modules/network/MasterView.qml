@@ -37,11 +37,23 @@ Flickable {
 
     readonly property var services: NetworkService.services || ({})
     readonly property var cakeData: NetworkService.cakeInfo || ({})
+    readonly property var dnsInfo: NetworkService.dnsInfo || ({ backend: "none", state: "inactive" })
+    readonly property var firewallInfo: NetworkService.firewallInfo || ({ backend: "none", state: "inactive" })
 
     readonly property string unboundState: uplinkRoot.services.unbound || "—"
     readonly property string nftState: uplinkRoot.services.nftables || "—"
+    readonly property bool dnsDetected: !!uplinkRoot.dnsInfo.backend
+                                        && uplinkRoot.dnsInfo.backend !== "none"
+    readonly property bool firewallDetected: !!uplinkRoot.firewallInfo.backend
+                                             && uplinkRoot.firewallInfo.backend !== "none"
     readonly property bool unboundActive: uplinkRoot.unboundState === "active"
     readonly property bool nftActive: uplinkRoot.nftState === "loaded" || uplinkRoot.nftState === "active"
+    readonly property bool dnsActive: uplinkRoot.dnsDetected
+                                      ? (uplinkRoot.dnsInfo.state === "active" || uplinkRoot.dnsInfo.state === "loaded")
+                                      : uplinkRoot.unboundActive
+    readonly property bool firewallActive: uplinkRoot.firewallDetected
+                                           ? (uplinkRoot.firewallInfo.state === "active" || uplinkRoot.firewallInfo.state === "loaded")
+                                           : uplinkRoot.nftActive
     readonly property bool cakeActive: !!uplinkRoot.cakeData.active
     readonly property bool gatewayActive: NetworkService.isConnected
                                           && NetworkService.gateway !== ""
@@ -52,7 +64,24 @@ Flickable {
                                          ? "ACTIVE"
                                          : uplinkRoot.unboundState.toUpperCase()
     readonly property string nftStatus: uplinkRoot.nftState.toUpperCase()
-    readonly property string nftSubtitle: uplinkRoot.nftState === "loaded" ? "oneshot · kernel" : "netfilter"
+    readonly property string dnsTitle: (uplinkRoot.dnsInfo.backend === "none" || !uplinkRoot.dnsInfo.backend
+                                        ? "DNS"
+                                        : uplinkRoot.dnsInfo.backend).toUpperCase()
+    readonly property string dnsStatus: uplinkRoot.dnsDetected
+                                        ? (uplinkRoot.dnsInfo.state || "—").toUpperCase()
+                                        : uplinkRoot.unboundStatus
+    readonly property string firewallTitle: (uplinkRoot.firewallInfo.backend === "none" || !uplinkRoot.firewallInfo.backend
+                                             ? "FIREWALL"
+                                             : uplinkRoot.firewallInfo.backend).toUpperCase()
+    readonly property string firewallStatus: uplinkRoot.firewallDetected
+                                             ? (uplinkRoot.firewallInfo.state || "—").toUpperCase()
+                                             : uplinkRoot.nftStatus
+    readonly property string firewallState: uplinkRoot.firewallDetected
+                                           ? (uplinkRoot.firewallInfo.state || "")
+                                           : uplinkRoot.nftState
+    readonly property string firewallSubtitle: uplinkRoot.firewallState === "loaded"
+                                               ? "oneshot · kernel"
+                                               : (uplinkRoot.firewallDetected ? "firewall" : "not detected")
     readonly property string nameserverText: {
         const ns = NetworkService.nameservers;
         return (ns && ns.length > 0) ? ns.join(" · ") : "—";
@@ -518,13 +547,13 @@ Flickable {
                             implicitWidth: Math.round(6 * Theme.uiScale)
                             implicitHeight: Math.round(6 * Theme.uiScale)
                             radius: width / 2
-                            color: uplinkRoot.unboundActive ? Theme.accent : Theme.subtextDim
+                            color: uplinkRoot.dnsActive ? Theme.accent : Theme.subtextDim
                             border.width: 0
                             Behavior on color { ColorAnimation { duration: 180 } }
                         }
 
                         Text {
-                            text: "UNBOUND"
+                            text: uplinkRoot.dnsTitle
                             color: Theme.subtextDim
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.bold: true
@@ -538,8 +567,8 @@ Flickable {
 
                     Text {
                         Layout.fillWidth: true
-                        text: uplinkRoot.unboundStatus
-                        color: uplinkRoot.unboundActive ? Theme.accent : Theme.fgSoft
+                        text: uplinkRoot.dnsStatus
+                        color: uplinkRoot.dnsActive ? Theme.accent : Theme.fgSoft
                         font.pixelSize: Math.round(Theme.fontTitle * Theme.uiScale)
                         font.bold: true
                         font.family: Theme.fontFamily
@@ -584,13 +613,13 @@ Flickable {
                             implicitWidth: Math.round(6 * Theme.uiScale)
                             implicitHeight: Math.round(6 * Theme.uiScale)
                             radius: width / 2
-                            color: uplinkRoot.nftActive ? Theme.accent : Theme.subtextDim
+                            color: uplinkRoot.firewallActive ? Theme.accent : Theme.subtextDim
                             border.width: 0
                             Behavior on color { ColorAnimation { duration: 180 } }
                         }
 
                         Text {
-                            text: "NFTABLES"
+                            text: uplinkRoot.firewallTitle
                             color: Theme.subtextDim
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.bold: true
@@ -604,8 +633,8 @@ Flickable {
 
                     Text {
                         Layout.fillWidth: true
-                        text: uplinkRoot.nftStatus
-                        color: uplinkRoot.nftActive ? Theme.accent : Theme.fgSoft
+                        text: uplinkRoot.firewallStatus
+                        color: uplinkRoot.firewallActive ? Theme.accent : Theme.fgSoft
                         font.pixelSize: Math.round(Theme.fontTitle * Theme.uiScale)
                         font.bold: true
                         font.family: Theme.fontFamily
@@ -614,7 +643,7 @@ Flickable {
 
                     Text {
                         Layout.fillWidth: true
-                        text: uplinkRoot.nftSubtitle
+                        text: uplinkRoot.firewallSubtitle || ""
                         color: Theme.subtextDim
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.family: Theme.fontFamily
@@ -943,7 +972,7 @@ Flickable {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "No CAKE qdisc on " + (NetworkService.iface || "—")
+                        text: "QDISC · " + (uplinkRoot.cakeData.qdisc || "none").toUpperCase()
                         color: Theme.subtextDim
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.family: Theme.fontFamily

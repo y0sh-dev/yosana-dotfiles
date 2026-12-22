@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import "../services"
@@ -12,6 +13,45 @@ PanelWindow {
     property bool isOpen: false
     property string currentPage: "master" // "master" | "outputSinks" | "inputSources" | "appStreams" | "effects"
     property bool overdriveUnlocked: false // Safety lock for >100% volume
+    property var runningStreamIds: ({})
+    property bool hasRunningState: false
+
+    // Poll PipeWire stream states only while the panel is open to filter idle/stopped streams.
+    Process {
+        id: streamStateProc
+        command: ["python3", "-c", "import json,shutil,subprocess; p=shutil.which('pw-dump'); data=json.loads(subprocess.check_output(['pw-dump'],text=True,timeout=2)) if p else None; print(json.dumps({'ok': True, 'ids': [o['id'] for o in data if ((o.get('info') or {}).get('props') or {}).get('media.class')=='Stream/Output/Audio' and (o.get('info') or {}).get('state')=='running']}) if data is not None else json.dumps({'ok': False, 'ids': []}))"]
+        stdout: StdioCollector {
+            onDataChanged: {
+                var txt = (data || "").toString().trim();
+                if (!txt) return;
+                try {
+                    var parsed = JSON.parse(txt);
+                    if (!parsed || parsed.ok !== true || !Array.isArray(parsed.ids)) {
+                        audioPanelRoot.runningStreamIds = ({});
+                        audioPanelRoot.hasRunningState = false;
+                        return;
+                    }
+                    var map = {};
+                    for (var i = 0; i < parsed.ids.length; i++) {
+                        map[parsed.ids[i]] = true;
+                    }
+                    audioPanelRoot.runningStreamIds = map;
+                    audioPanelRoot.hasRunningState = true;
+                } catch (e) {
+                    // Fail-open while output is incomplete or malformed.
+                }
+            }
+        }
+    }
+
+    Timer {
+        id: streamStateTimer
+        interval: 1800
+        repeat: true
+        running: audioPanelRoot.isOpen
+        triggeredOnStart: true
+        onTriggered: if (!streamStateProc.running) streamStateProc.running = true
+    }
 
     onIsOpenChanged: {
         if (!isOpen) {
@@ -105,6 +145,8 @@ PanelWindow {
                 defaultSource: audioPanelRoot.defaultSource
                 overdriveUnlocked: audioPanelRoot.overdriveUnlocked
                 isPanelOpen: audioPanelRoot.isOpen
+                runningStreamIds: audioPanelRoot.runningStreamIds
+                hasRunningState: audioPanelRoot.hasRunningState
 
                 onSelectOutputRequested: audioPanelRoot.currentPage = "outputSinks"
                 onSelectInputRequested: audioPanelRoot.currentPage = "inputSources"
@@ -141,6 +183,8 @@ PanelWindow {
             AppStreamsModal {
                 anchors.fill: parent
                 visible: audioPanelRoot.currentPage === "appStreams"
+                runningStreamIds: audioPanelRoot.runningStreamIds
+                hasRunningState: audioPanelRoot.hasRunningState
                 onBackClicked: audioPanelRoot.currentPage = "master"
             }
 

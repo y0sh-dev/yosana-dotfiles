@@ -34,10 +34,14 @@ QtObject {
     property string cakeStatus: "Laminar · 0 drops"
     property string gateway: "—"
     property var services: ({})
+    property var dnsInfo: ({ backend: "none", state: "inactive" })
+    property var firewallInfo: ({ backend: "none", state: "inactive" })
+    property var netStackInfo: ({ backend: "none", state: "inactive" })
     property var nameservers: []
     property var networkctlLinks: []
     property var cakeInfo: ({
         active: false,
+        qdisc: "",
         mode: "",
         bandwidth: "",
         rtt: "",
@@ -109,6 +113,9 @@ QtObject {
                     if (obj.tailscaleIp !== undefined) networkService.tailscaleIp = obj.tailscaleIp;
                     if (obj.gateway !== undefined) networkService.gateway = obj.gateway;
                     if (obj.services !== undefined) networkService.services = obj.services;
+                    if (obj.dns !== undefined) networkService.dnsInfo = obj.dns;
+                    if (obj.firewall !== undefined) networkService.firewallInfo = obj.firewall;
+                    if (obj.netStack !== undefined) networkService.netStackInfo = obj.netStack;
                     if (obj.nameservers !== undefined) networkService.nameservers = obj.nameservers;
                     if (obj.networkctl !== undefined) networkService.networkctlLinks = obj.networkctl;
                     if (obj.cake !== undefined) networkService.cakeInfo = obj.cake;
