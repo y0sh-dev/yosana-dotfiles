@@ -32,7 +32,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: confirmViewRoot.pendingAction ? confirmViewRoot.pendingAction.desc : ""
                 color: Theme.subtextDim
-                font.pixelSize: Math.round(14 * Theme.uiScale)
+                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                 font.family: Theme.fontFamily
             }
         }
@@ -91,8 +91,8 @@ Item {
 
                         Text {
                             text: "Cancel"
-                            color: cancelBtnMouse.containsMouse ? Theme.accent : "#ffffff"
-                            font.pixelSize: Math.round(16 * Theme.uiScale)
+                            color: cancelBtnMouse.containsMouse ? Theme.accent : Theme.fgSoft
+                            font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
@@ -101,7 +101,7 @@ Item {
                         Text {
                             text: "(ESC)"
                             color: Theme.subtextDim
-                            font.pixelSize: Math.round(13 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
@@ -143,9 +143,9 @@ Item {
 
                         Text {
                             text: confirmViewRoot.pendingAction ? confirmViewRoot.pendingAction.label : "Confirm"
-                            // High contrast pure white text normally, sharp black on solid hover
-                            color: confirmBtnMouse.containsMouse ? "#000000" : "#ffffff"
-                            font.pixelSize: Math.round(16 * Theme.uiScale)
+                            // High contrast soft white text normally, sharp black on solid hover
+                            color: confirmBtnMouse.containsMouse ? "#000000" : Theme.fgSoft
+                            font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
@@ -153,8 +153,8 @@ Item {
 
                         Text {
                             text: confirmViewRoot.pendingAction ? ("(" + confirmViewRoot.pendingAction.key + " / ↵)") : "(↵)"
-                            color: confirmBtnMouse.containsMouse ? "#000000" : "#ffffff"
-                            font.pixelSize: Math.round(13 * Theme.uiScale)
+                            color: confirmBtnMouse.containsMouse ? "#000000" : Theme.fgSoft
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
@@ -182,7 +182,7 @@ Item {
                 ? ("esc to cancel  •  " + confirmViewRoot.pendingAction.key.toLowerCase() + " or enter to confirm")
                 : "esc to cancel  •  enter to confirm"
             color: Theme.subtextDim
-            font.pixelSize: Math.round(12 * Theme.uiScale)
+            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
             font.family: Theme.fontFamily
             opacity: 0.65
         }

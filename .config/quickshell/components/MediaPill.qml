@@ -217,7 +217,7 @@ Item {
                 Text {
                     text: mediaRoot.isPlaying ? "󰎈" : "󰏤"
                     color: Theme.accent
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.fontSubtitle
                     font.family: Theme.fontFamily
                     anchors.verticalCenter: parent.verticalCenter
 
@@ -228,7 +228,7 @@ Item {
                 Text {
                     text: mediaRoot.displayTitle
                     color: Theme.fg
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.fontBody
                     font.bold: true
                     font.family: Theme.fontFamily
                     elide: Text.ElideRight
@@ -248,7 +248,7 @@ Item {
                 Text {
                     text: "󰋋"
                     color: Theme.accent
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.fontSubtitle
                     font.family: Theme.fontFamily
                     anchors.verticalCenter: parent.verticalCenter
 
@@ -262,7 +262,7 @@ Item {
                     text: "Listening"
                     color: Theme.fg
                     opacity: 0.72
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.fontBody
                     font.bold: true
                     font.family: Theme.fontFamily
                     anchors.verticalCenter: parent.verticalCenter
@@ -272,7 +272,7 @@ Item {
                     model: 3
                     delegate: Text {
                         text: "•"
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fontBody
                         color: Theme.fg
                         anchors.verticalCenter: parent.verticalCenter
                         opacity: (0.30 + 0.60 * Math.max(0, Math.sin(mediaRoot.animPhase * 2 + index * 0.9))) * 0.72
@@ -281,7 +281,7 @@ Item {
 
                 Text {
                     text: "🎶"
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontSubtitle
                     anchors.verticalCenter: parent.verticalCenter
                     transform: [
                         Translate { y: Math.sin(mediaRoot.animPhase) * 1.8 },
@@ -400,7 +400,7 @@ Item {
                         anchors.centerIn: parent
                         text: "󰒮"
                         color: prevMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                        font.pixelSize: 15
+                        font.pixelSize: Theme.fontSubtitle
                         font.family: Theme.fontFamily
                     }
 
@@ -433,7 +433,7 @@ Item {
                         anchors.centerIn: parent
                         text: mediaRoot.isPlaying ? "󰏤" : "󰐊"
                         color: playMouse.containsMouse ? Theme.bgDark : Theme.accent
-                        font.pixelSize: 16
+                        font.pixelSize: Theme.fontSubtitle
                         font.family: Theme.fontFamily
                     }
 
@@ -464,7 +464,7 @@ Item {
                         anchors.centerIn: parent
                         text: "󰒭"
                         color: nextMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                        font.pixelSize: 15
+                        font.pixelSize: Theme.fontSubtitle
                         font.family: Theme.fontFamily
                     }
 
@@ -514,7 +514,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
-                color: "#12131b"
+                color: Theme.surface
             }
 
             Image {
@@ -537,7 +537,7 @@ Item {
                 visible: !artImage.visible
                 text: "󰎈"
                 color: Theme.accent
-                font.pixelSize: 18
+                font.pixelSize: Theme.fontTitle
                 font.family: Theme.fontFamily
             }
         }

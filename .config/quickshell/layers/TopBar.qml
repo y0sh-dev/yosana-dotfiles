@@ -148,7 +148,7 @@ PanelWindow {
             Text {
                 anchors.centerIn: parent
                 text: "󱗼"
-                font.pixelSize: 19
+                font.pixelSize: Theme.clockFontSize
                 font.family: Theme.fontFamily
                 color: menuMouse.containsMouse ? Theme.accent : Theme.fg
                 Behavior on color { ColorAnimation { duration: Theme.animDuration; easing.type: Theme.animEasing } }

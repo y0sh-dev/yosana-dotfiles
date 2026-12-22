@@ -58,8 +58,8 @@ Flickable {
             //    Row {
             //        anchors.centerIn: parent
             //        spacing: 5
-            //        Text { text: "‹"; color: Theme.accent; font.pixelSize: 15; font.bold: true; font.family: Theme.fontFamily }
-            //        Text { text: "BACK"; color: Theme.fgSoft; font.pixelSize: 10; font.bold: true; font.letterSpacing: 0.8; font.family: Theme.fontFamily }
+            //        Text { text: "‹"; color: Theme.accent; font.pixelSize: Theme.fontSubtitle; font.bold: true; font.family: Theme.fontFamily }
+            //        Text { text: "BACK"; color: Theme.fgSoft; font.pixelSize: Theme.fontMicro; font.bold: true; font.letterSpacing: 0.8; font.family: Theme.fontFamily }
             //    }
             //    MouseArea {
             //        id: backMouse
@@ -87,7 +87,7 @@ Flickable {
                     Text {
                         text: "‹"
                         color: backMouse.containsMouse ? Theme.accent : Theme.fg
-                        font.pixelSize: 15
+                        font.pixelSize: Theme.fontSubtitle
                         font.bold: true
                         font.family: Theme.fontFamily
                         verticalAlignment: Text.AlignVCenter
@@ -97,7 +97,7 @@ Flickable {
                     Text {
                         text: "Back"
                         color: backMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fontBody
                         font.bold: true
                         font.family: Theme.fontFamily
                         verticalAlignment: Text.AlignVCenter
@@ -140,7 +140,7 @@ Flickable {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: NetworkService.isScanning ? "Probing the airwaves…" : "No transmitters detected"
                     color: Theme.subtextDim
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fontBody
                     font.family: Theme.fontFamily
                 }
             }
@@ -210,7 +210,7 @@ Flickable {
                                 Text {
                                     text: modelData.ssid || "Hidden Network"
                                     color: connected ? Theme.fg : Theme.fgSoft
-                                    font.pixelSize: Math.round(15 * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                                     font.bold: true
                                     font.family: Theme.fontFamily
                                     elide: Text.ElideRight
@@ -227,7 +227,7 @@ Flickable {
                                         anchors.centerIn: parent
                                         text: "KNOWN"
                                         color: Theme.accent
-                                        font.pixelSize: 9
+                                        font.pixelSize: Theme.fontMicro
                                         font.bold: true
                                         font.letterSpacing: 0.8
                                         font.family: Theme.fontFamily
@@ -240,14 +240,14 @@ Flickable {
                                 Text {
                                     text: (modelData.band || "5GHz") + " · " + (modelData.security || "WPA2")
                                     color: Theme.subtextDim
-                                    font.pixelSize: Math.round(11 * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                     font.family: Theme.fontFamily
                                 }
                                 Text {
                                     visible: modelData.signal !== undefined
                                     text: "· " + (modelData.signal || "") + " dBm"
                                     color: Theme.subtextDim
-                                    font.pixelSize: Math.round(11 * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                     font.family: Theme.fontFamily
                                 }
                             }
@@ -306,7 +306,7 @@ Flickable {
                             Text {
                                 text: "󰌾"
                                 color: Theme.accent
-                                font.pixelSize: Math.round(14 * Theme.uiScale)
+                                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                 font.family: Theme.fontFamily
                             }
 
@@ -316,7 +316,7 @@ Flickable {
                                 Text {
                                     text: "PASSPHRASE · " + (modelData.ssid || "")
                                     color: Theme.subtextDim
-                                    font.pixelSize: Math.round(9 * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                                     font.bold: true
                                     font.letterSpacing: 1.0
                                     font.family: Theme.fontFamily
@@ -331,7 +331,7 @@ Flickable {
                                     color: Theme.fgSoft
                                     selectionColor: Theme.accent
                                     selectedTextColor: "#000000"
-                                    font.pixelSize: Math.round(13 * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                     font.family: Theme.fontFamily
                                     onTextChanged: reconRoot.passText = text
                                     onAccepted: reconRoot.engage(modelData.ssid)
@@ -365,7 +365,7 @@ Flickable {
                         Text {
                             text: "FORGET NETWORK"
                             color: forgetMouse.containsMouse ? Theme.urgent : Theme.subtextDim
-                            font.pixelSize: Math.round(10 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                             font.bold: true
                             font.letterSpacing: 0.8
                             font.family: Theme.fontFamily

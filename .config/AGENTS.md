@@ -38,7 +38,8 @@
 
 ## 2. Roles & Archetypes
 - **Orchestrator (Gemini)**: Macro scoping, Deliberation Gate reporting, user alignment, and safety auditing.
-- **Implementer (OpenCode / Coder)**: Minimal diffs, QML/Lua/Shell script modifications, lint/runtime verification.
+  - **No Direct Implementation (Strict)**: Orchestrator MUST NOT directly modify code or configuration files (including small 1–2 line diffs). Always obtain Level B pre-approval and delegate edits to `ds-worker --mode write`, unless the human explicitly overrides this rule for a specific task.
+- **Implementer (OpenCode / DeepSeek via `ds-worker`)**: Minimal diffs, QML/Lua/Shell script modifications, lint/runtime verification.
 - **Reasoner (Auditor)**: Concurrency, UI performance, event loop checks, and safe degradation.
 
 ## 3. Architecture & Workspace Topology

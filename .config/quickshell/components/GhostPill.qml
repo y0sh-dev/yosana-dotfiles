@@ -46,14 +46,14 @@ Rectangle {
             visible: pill.glyph.length > 0
             text: pill.glyph
             color: pill.accent ? Theme.accent : Theme.subtextDim
-            font.pixelSize: Math.round(12 * Theme.uiScale)
+            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
             font.family: Theme.fontFamily
         }
 
         Text {
             text: pill.label
             color: pill.accent ? Theme.accent : (pill.hovered ? Theme.fg : Theme.fgSoft)
-            font.pixelSize: Math.round(10 * Theme.uiScale)
+            font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
             font.bold: true
             font.letterSpacing: 0.8
             font.family: Theme.fontFamily

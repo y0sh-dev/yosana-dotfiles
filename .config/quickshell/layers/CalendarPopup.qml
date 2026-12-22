@@ -53,7 +53,7 @@ PanelWindow {
         height: Math.round(472 * Theme.uiScale)
         // Deep obsidian black with gentle translucency (90%) allowing Hyprland blur to shine through
         color: Theme.panelBgSoft
-        radius: Math.round(Theme.radiusIsland * Theme.uiScale) // 20px
+        radius: Math.round(Theme.radiusPanel * Theme.uiScale) // 18px unified panel radius
         border.width: 0
 
         opacity: calendarRoot.isOpen ? 1.0 : 0.0

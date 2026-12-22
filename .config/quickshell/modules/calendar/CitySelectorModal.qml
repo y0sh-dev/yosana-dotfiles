@@ -51,15 +51,20 @@ Item {
                         Text {
                             text: citySelectorRoot.selectorView === "cities" ? "‹" : "✕"
                             color: Theme.accent
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fontBody
                             font.bold: true
+                            font.family: Theme.fontFamily
+                            verticalAlignment: Text.AlignVCenter
+                            anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: citySelectorRoot.selectorView === "cities" ? "Back" : "Close"
                             color: Theme.fg
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fontCaption
                             font.bold: true
                             font.family: Theme.fontFamily
+                            verticalAlignment: Text.AlignVCenter
+                            anchors.verticalCenter: parent.verticalCenter
                         }
                     }
 
@@ -89,7 +94,7 @@ Item {
                         return "Select Region (47 Prefectures)";
                     }
                     color: Theme.fgSoft
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.fontBody
                     font.bold: true
                     font.family: Theme.fontFamily
                     elide: Text.ElideRight
@@ -112,14 +117,19 @@ Item {
                         Text {
                             text: "󰄬"
                             color: selectPrefMouse.containsMouse ? "#000000" : Theme.accent
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fontCaption
+                            font.family: Theme.fontFamily
+                            verticalAlignment: Text.AlignVCenter
+                            anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: "Select Prefecture"
                             color: selectPrefMouse.containsMouse ? "#000000" : Theme.fg
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fontCaption
                             font.bold: true
                             font.family: Theme.fontFamily
+                            verticalAlignment: Text.AlignVCenter
+                            anchors.verticalCenter: parent.verticalCenter
                         }
                     }
 
@@ -195,7 +205,7 @@ Item {
                                 Text {
                                     text: modelData.name
                                     color: WeatherService.currentPref === modelData.name ? Theme.accent : Theme.fg
-                                    font.pixelSize: 13
+                                    font.pixelSize: Theme.fontBody
                                     font.bold: true
                                     font.family: Theme.fontFamily
                                 }
@@ -205,14 +215,14 @@ Item {
                                 Text {
                                     text: modelData.romaji
                                     color: Theme.subtextDim
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fontCaption
                                     font.family: Theme.fontFamily
                                 }
 
                                 Text {
                                     text: "›"
                                     color: Theme.subtextDim
-                                    font.pixelSize: 14
+                                    font.pixelSize: Theme.fontBody
                                 }
                             }
 
@@ -258,7 +268,7 @@ Item {
                                 Text {
                                     text: modelData.name
                                     color: WeatherService.currentCityName === modelData.name ? Theme.accent : Theme.fg
-                                    font.pixelSize: 13
+                                    font.pixelSize: Theme.fontBody
                                     font.bold: WeatherService.currentCityName === modelData.name
                                     font.family: Theme.fontFamily
                                 }
@@ -268,7 +278,7 @@ Item {
                                 Text {
                                     text: modelData.romaji
                                     color: Theme.subtextDim
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fontCaption
                                     font.family: Theme.fontFamily
                                 }
                             }

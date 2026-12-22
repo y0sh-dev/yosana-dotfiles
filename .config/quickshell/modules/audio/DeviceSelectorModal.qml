@@ -54,7 +54,7 @@ ColumnLayout {
                 Text {
                     text: "‹"
                     color: backMouse.containsMouse ? Theme.accent : Theme.fg
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontSubtitle
                     font.bold: true
                     font.family: Theme.fontFamily
                     verticalAlignment: Text.AlignVCenter
@@ -64,7 +64,7 @@ ColumnLayout {
                 Text {
                     text: "Back"
                     color: backMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fontBody
                     font.bold: true
                     font.family: Theme.fontFamily
                     verticalAlignment: Text.AlignVCenter
@@ -86,7 +86,7 @@ ColumnLayout {
         Text {
             text: selectorRoot.title
             color: Theme.fg
-            font.pixelSize: 13
+            font.pixelSize: Theme.fontBody
             font.bold: true
             font.letterSpacing: 1.2
             font.family: Theme.fontFamily
@@ -149,7 +149,7 @@ ColumnLayout {
                         Text {
                             text: isSelected ? "󰄲" : "󰄱"
                             color: isSelected ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: 18
+                            font.pixelSize: Theme.fontTitle
                             font.family: Theme.fontFamily
                         }
 
@@ -160,7 +160,7 @@ ColumnLayout {
                                 return modelData.description || p["node.nick"] || modelData.name || ("Device #" + modelData.id);
                             }
                             color: isSelected ? Theme.fg : Theme.fgSoft
-                            font.pixelSize: 15
+                            font.pixelSize: Theme.fontSubtitle
                             font.bold: isSelected
                             font.family: Theme.fontFamily
                             elide: Text.ElideRight
@@ -182,7 +182,7 @@ ColumnLayout {
                                 anchors.centerIn: parent
                                 text: "ACTIVE"
                                 color: Theme.accent
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fontCaption
                                 font.bold: true
                                 font.letterSpacing: 1.0
                                 font.family: Theme.fontFamily
