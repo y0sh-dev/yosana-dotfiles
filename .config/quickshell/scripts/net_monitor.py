@@ -11,6 +11,14 @@ import time
 import json
 import subprocess
 import re
+import shutil
+
+IFACE_SKIP_PREFIXES = ("tailscale", "docker", "veth", "br", "tun", "tap")
+
+
+def _is_virtual_interface(name):
+    return name == "lo" or name.startswith(IFACE_SKIP_PREFIXES)
+
 
 def get_default_interface():
     # Check default route interface via /proc/net/route
@@ -22,25 +30,29 @@ def get_default_interface():
                     return parts[0]
     except Exception:
         pass
-    # Fallback to checking wlan0 / enp operstate
-    if os.path.exists("/sys/class/net/wlan0/operstate"):
+    # Fallback: scan /sys/class/net for a usable physical interface
+    candidates = []
+    try:
+        for name in sorted(os.listdir("/sys/class/net/")):
+            if not _is_virtual_interface(name):
+                candidates.append(name)
+    except Exception:
+        pass
+    for name in candidates:
         try:
-            with open("/sys/class/net/wlan0/operstate") as f:
+            with open(f"/sys/class/net/{name}/operstate") as f:
                 if f.read().strip() == "up":
-                    return "wlan0"
+                    return name
         except Exception:
             pass
-    for path in os.listdir("/sys/class/net/"):
-        if path.startswith("enp") or path.startswith("eth"):
-            try:
-                with open(f"/sys/class/net/{path}/operstate") as f:
-                    if f.read().strip() == "up":
-                        return path
-            except Exception:
-                pass
-    return "wlan0"
+    if candidates:
+        return candidates[0]
+    return ""
+
 
 def get_ip_address(iface):
+    if not iface or not shutil.which("ip"):
+        return "—"
     try:
         res = subprocess.run(["ip", "-4", "-brief", "addr", "show", iface], capture_output=True, text=True, timeout=1.5)
         parts = res.stdout.strip().split()
@@ -48,7 +60,7 @@ def get_ip_address(iface):
             return parts[2].split("/")[0]
     except Exception:
         pass
-    return "127.0.0.1"
+    return "—"
 
 def get_wifi_telemetry(iface="wlan0"):
     # Run 'iw dev <iface> link' to get ground-truth kernel wireless telemetry
@@ -56,12 +68,14 @@ def get_wifi_telemetry(iface="wlan0"):
         "connected": False,
         "ssid": "",
         "rssi": -100,
-        "freq": "5.745 GHz · Ch 149",
-        "band": "5GHz (Wi-Fi 6E)",
-        "phyRate": "2.4 Gbps"
+        "freq": "—",
+        "band": "—",
+        "phyRate": "—"
     }
 
     try:
+        if not iface or not shutil.which("iw"):
+            raise RuntimeError("iw unavailable")
         res = subprocess.run(["iw", "dev", iface, "link"], capture_output=True, text=True, timeout=1.5)
         out = res.stdout
         if "Connected to" in out:
@@ -116,7 +130,7 @@ def get_traffic_rates(iface, last_bytes, last_time):
     try:
         with open("/proc/net/dev") as f:
             for line in f:
-                if iface in line:
+                if ":" in line and line.split(":", 1)[0].strip() == iface:
                     cols = line.split()
                     rx_bytes = int(cols[1])
                     tx_bytes = int(cols[9])
@@ -144,6 +158,8 @@ def get_traffic_rates(iface, last_bytes, last_time):
 
 
 def get_gateway():
+    if not shutil.which("ip"):
+        return ""
     try:
         out = subprocess.run(["ip", "route", "show", "default"], capture_output=True,
                              text=True, timeout=1.5).stdout
@@ -162,6 +178,8 @@ def get_gateway():
 
 
 def get_rtt(gateway):
+    if not shutil.which("ping"):
+        return "-- ms"
     targets = [gateway, "1.1.1.1", "9.9.9.9"] if gateway else ["1.1.1.1", "9.9.9.9"]
     env = dict(os.environ, LC_ALL="C")
     for target in targets:
@@ -196,6 +214,7 @@ SERVICE_UNITS = (
 def default_cake():
     return {
         "active": False,
+        "qdisc": "",
         "mode": "",
         "bandwidth": "",
         "rtt": "",
@@ -212,43 +231,77 @@ def default_services():
     return {key: "unknown" for key, _ in SERVICE_UNITS}
 
 
+def query_unit_state(unit):
+    if not shutil.which("systemctl"):
+        return "unknown"
+    try:
+        res = subprocess.run(
+            ["systemctl", "show", unit, "-p", "Type,ActiveState,Result,ExecMainStatus"],
+            capture_output=True, text=True, timeout=1.0
+        )
+        if res.returncode != 0:
+            return "unknown"
+        props = {}
+        for line in (res.stdout or "").splitlines():
+            if "=" in line:
+                prop, value = line.split("=", 1)
+                props[prop.strip()] = value.strip()
+        active_state = props.get("ActiveState", "")
+        service_type = props.get("Type", "")
+        result = props.get("Result", "")
+        exec_status = props.get("ExecMainStatus", "")
+        if active_state == "active":
+            return "active"
+        if service_type == "oneshot" and result == "success" and exec_status == "0":
+            return "loaded"
+        if result not in ("", "success") or exec_status not in ("", "0"):
+            return "failed"
+        return "inactive"
+    except Exception:
+        return "unknown"
+
+
 def get_services():
     services = default_services()
     for key, unit in SERVICE_UNITS:
         try:
-            if key == "nftables":
-                res = subprocess.run(
-                    ["systemctl", "show", unit, "-p", "Type,ActiveState,Result,ExecMainStatus"],
-                    capture_output=True, text=True, timeout=1.0
-                )
-                props = {}
-                for line in (res.stdout or "").splitlines():
-                    if "=" in line:
-                        prop, value = line.split("=", 1)
-                        props[prop.strip()] = value.strip()
-                active_state = props.get("ActiveState", "")
-                service_type = props.get("Type", "")
-                result = props.get("Result", "")
-                exec_status = props.get("ExecMainStatus", "")
-                if active_state == "active":
-                    services[key] = "active"
-                elif service_type == "oneshot" and result == "success" and exec_status == "0":
-                    services[key] = "loaded"
-                elif result not in ("", "success") or exec_status not in ("", "0"):
-                    services[key] = "failed"
-                else:
-                    services[key] = "inactive"
-                continue
-            res = subprocess.run(["systemctl", "is-active", unit],
-                                 capture_output=True, text=True, timeout=1.0)
-            lines = (res.stdout or "").strip().splitlines()
-            if lines and lines[0].strip():
-                services[key] = lines[0].strip()
-            elif res.returncode == 0:
-                services[key] = "active"
+            services[key] = query_unit_state(unit)
         except Exception:
             pass
     return services
+
+
+BACKEND_CANDIDATES = {
+    "dns": [
+        ("unbound", "unbound"),
+        ("dnsmasq", "dnsmasq"),
+        ("systemd-resolved", "systemd-resolved"),
+        ("dnscrypt-proxy", "dnscrypt-proxy"),
+        ("stubby", "stubby"),
+    ],
+    "firewall": [
+        ("nftables", "nftables"),
+        ("ufw", "ufw"),
+        ("firewalld", "firewalld"),
+        ("iptables", "iptables"),
+        ("ip6tables", "ip6tables"),
+    ],
+    "netStack": [
+        ("NetworkManager", "NetworkManager"),
+        ("systemd-networkd", "systemd-networkd"),
+        ("iwd", "iwd"),
+        ("wpa_supplicant", "wpa_supplicant"),
+        ("dhcpcd", "dhcpcd"),
+    ],
+}
+
+
+def detect_backend(candidates):
+    for name, unit in candidates:
+        state = query_unit_state(unit)
+        if state in ("active", "loaded"):
+            return {"backend": name, "state": state}
+    return {"backend": "none", "state": "inactive"}
 
 
 def get_nameservers():
@@ -266,6 +319,8 @@ def get_nameservers():
 
 def get_networkctl_links():
     links = []
+    if not shutil.which("networkctl"):
+        return links
     try:
         res = subprocess.run(["networkctl", "list", "--no-legend"],
                              capture_output=True, text=True, timeout=1.5)
@@ -303,11 +358,18 @@ def rate_to_kbps(value):
 
 def get_cake(iface):
     cake = default_cake()
-    if not iface:
+    if not iface or not shutil.which("tc"):
         return cake
     try:
         out = subprocess.run(["tc", "-s", "qdisc", "show", "dev", iface],
                              capture_output=True, text=True, timeout=1.5).stdout
+        if not out.strip():
+            return cake
+        m = re.search(r"qdisc\s+(\S+)\s+\S+:\s+(?:dev\s+\S+\s+)?root\b", out)
+        if not m:
+            m = re.search(r"qdisc\s+([A-Za-z0-9_]+)", out)
+        if m:
+            cake["qdisc"] = m.group(1)
         if "qdisc cake" not in out:
             return cake
         cake["active"] = True
@@ -372,11 +434,19 @@ def get_system_snapshot(iface):
         "nameservers": [],
         "networkctl": [],
         "cake": default_cake(),
+        "dns": {"backend": "none", "state": "inactive"},
+        "firewall": {"backend": "none", "state": "inactive"},
+        "netStack": {"backend": "none", "state": "inactive"},
     }
     try:
         snapshot["services"] = get_services()
     except Exception:
         pass
+    for backend_key, candidates in BACKEND_CANDIDATES.items():
+        try:
+            snapshot[backend_key] = detect_backend(candidates)
+        except Exception:
+            pass
     try:
         snapshot["nameservers"] = get_nameservers()
     except Exception:
@@ -394,10 +464,12 @@ def get_system_snapshot(iface):
 
 def get_tailscale_status():
     ts_active = False
-    ts_ip = "100.84.12.3"
+    ts_ip = "—"
     try:
         if os.path.exists("/sys/class/net/tailscale0"):
             ts_active = True
+            if not shutil.which("ip"):
+                return ts_active, ts_ip
             res = subprocess.run(["ip", "-4", "-brief", "addr", "show", "tailscale0"], capture_output=True, text=True, timeout=1.0)
             parts = res.stdout.strip().split()
             if len(parts) >= 3:
@@ -418,12 +490,15 @@ def main():
         "nameservers": [],
         "networkctl": [],
         "cake": default_cake(),
+        "dns": {"backend": "none", "state": "inactive"},
+        "firewall": {"backend": "none", "state": "inactive"},
+        "netStack": {"backend": "none", "state": "inactive"},
     }
 
     while True:
         try:
             iface = get_default_interface()
-            is_wired = not iface.startswith("wlan")
+            is_wired = bool(iface) and not os.path.exists(f"/sys/class/net/{iface}/wireless")
             ip = get_ip_address(iface)
             rx_rate, tx_rate, rx_bps, tx_bps, last_time = get_traffic_rates(iface, last_bytes, last_time)
             ts_active, ts_ip = get_tailscale_status()
@@ -475,6 +550,9 @@ def main():
                 "nameservers": snapshot["nameservers"],
                 "networkctl": snapshot["networkctl"],
                 "cake": snapshot["cake"],
+                "dns": snapshot["dns"],
+                "firewall": snapshot["firewall"],
+                "netStack": snapshot["netStack"],
             }
 
             print(json.dumps(state), flush=True)
