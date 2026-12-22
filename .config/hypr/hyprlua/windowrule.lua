@@ -215,6 +215,18 @@ hl.window_rule({
     float = true,
 })
 
+-- Hayase & mpv: Optimize video playback (opaque, no blur/dim, idle inhibit, smooth unfocused render)
+hl.window_rule({
+    name             = "Hayase & mpv Video Playback",
+    match            = { class = "^(Hayase|hayase|mpv)$" },
+    opaque           = true,
+    no_blur          = true,
+    no_dim           = true,
+    content          = "video",
+    idle_inhibit     = "fullscreen",
+    render_unfocused = true,
+})
+
 ------------------------
 --- GAMER / TOOLS    ---
 ------------------------
