@@ -11,12 +11,35 @@ aborts the scan.
 """
 
 import json
+import os
 import re
+import shutil
 import subprocess
 import time
 
-IFACE = "wlan0"
+IFACE = ""
 ANSI_RE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
+
+
+def detect_wireless_interface():
+    """Return a wireless interface name, preferring an operstate=up device."""
+    base = "/sys/class/net"
+    try:
+        names = sorted(os.listdir(base))
+    except OSError:
+        return ""
+    candidates = [
+        name for name in names
+        if os.path.exists(os.path.join(base, name, "wireless"))
+    ]
+    for name in candidates:
+        try:
+            with open(os.path.join(base, name, "operstate")) as fh:
+                if fh.read().strip() == "up":
+                    return name
+        except OSError:
+            continue
+    return candidates[0] if candidates else ""
 
 
 def band_from_freq(mhz):
@@ -30,6 +53,8 @@ def band_from_freq(mhz):
 
 
 def get_current_ssid():
+    if not IFACE or not shutil.which("iw"):
+        return ""
     try:
         res = subprocess.run(["iw", "dev", IFACE, "link"], capture_output=True,
                              text=True, timeout=1.5)
@@ -43,6 +68,8 @@ def get_current_ssid():
 
 def get_known_networks():
     known = set()
+    if not shutil.which("iwctl"):
+        return known
     try:
         res = subprocess.run(["iwctl", "known-networks", "list"], capture_output=True,
                              text=True, timeout=2.0)
@@ -61,6 +88,8 @@ def get_known_networks():
 def scan_via_iw():
     """Return {ssid: {bssid, signal, freq, band}} using the strongest BSS."""
     iw_map = {}
+    if not IFACE or not shutil.which("iw"):
+        return iw_map
     try:
         subprocess.run(["iw", "dev", IFACE, "scan", "trigger"], capture_output=True, timeout=2.5)
         time.sleep(1.2)
@@ -95,65 +124,68 @@ def scan_via_iw():
 
 
 def scan_via_iwctl(current_ssid, known_set, iw_map):
-    try:
-        subprocess.run(["iwctl", "station", IFACE, "scan"], capture_output=True, timeout=3.0)
-        time.sleep(1.0)
-    except Exception:
-        pass
-
     networks = []
-    try:
-        res = subprocess.run(["iwctl", "station", IFACE, "get-networks"], capture_output=True,
-                             text=True, timeout=3.0)
-        start = False
-        seen = set()
+    has_iwctl = bool(IFACE and shutil.which("iwctl"))
+    if has_iwctl:
+        try:
+            subprocess.run(["iwctl", "station", IFACE, "scan"], capture_output=True, timeout=3.0)
+            time.sleep(1.0)
+        except Exception:
+            pass
 
-        for line in res.stdout.splitlines():
-            clean = ANSI_RE.sub("", line).rstrip()
-            if "---" in clean:
-                start = True
-                continue
-            if not start or not clean.strip():
-                continue
+    if has_iwctl:
+        try:
+            res = subprocess.run(["iwctl", "station", IFACE, "get-networks"], capture_output=True,
+                                 text=True, timeout=3.0)
+            start = False
+            seen = set()
 
-            is_connected = ">" in clean[:4]
-            content = clean[4:].strip() if len(clean) > 4 else clean.strip()
-            parts = [p.strip() for p in re.split(r"\s{2,}", content) if p.strip()]
-            if len(parts) < 2:
-                continue
+            for line in res.stdout.splitlines():
+                clean = ANSI_RE.sub("", line).rstrip()
+                if "---" in clean:
+                    start = True
+                    continue
+                if not start or not clean.strip():
+                    continue
 
-            ssid = parts[0]
-            if not ssid or ssid in seen:
-                continue
-            seen.add(ssid)
+                is_connected = ">" in clean[:4]
+                content = clean[4:].strip() if len(clean) > 4 else clean.strip()
+                parts = [p.strip() for p in re.split(r"\s{2,}", content) if p.strip()]
+                if len(parts) < 2:
+                    continue
 
-            sec = parts[1] if len(parts) >= 2 else "WPA2"
-            stars = parts[2] if len(parts) >= 3 else "***"
-            sig_dbm = -45 if "****" in stars else (-60 if "***" in stars else (-75 if "**" in stars else -85))
-            sec_display = "WPA3" if ("8021x" in sec.lower() or "wpa3" in sec.lower()) else (
-                "Open" if "open" in sec.lower() else "WPA2")
+                ssid = parts[0]
+                if not ssid or ssid in seen:
+                    continue
+                seen.add(ssid)
 
-            entry = {
-                "ssid": ssid,
-                "signal": sig_dbm,
-                "band": "5GHz",
-                "freq": 0,
-                "bssid": "",
-                "security": sec_display,
-                "connected": is_connected or (ssid == current_ssid and len(current_ssid) > 0),
-                "known": ssid in known_set,
-            }
+                sec = parts[1] if len(parts) >= 2 else "WPA2"
+                stars = parts[2] if len(parts) >= 3 else "***"
+                sig_dbm = -45 if "****" in stars else (-60 if "***" in stars else (-75 if "**" in stars else -85))
+                sec_display = "WPA3" if ("8021x" in sec.lower() or "wpa3" in sec.lower()) else (
+                    "Open" if "open" in sec.lower() else "WPA2")
 
-            iw = iw_map.get(ssid)
-            if iw:
-                entry["signal"] = iw["signal"]
-                entry["freq"] = iw["freq"]
-                entry["band"] = iw.get("band", "5GHz")
-                entry["bssid"] = iw["bssid"]
+                entry = {
+                    "ssid": ssid,
+                    "signal": sig_dbm,
+                    "band": "5GHz",
+                    "freq": 0,
+                    "bssid": "",
+                    "security": sec_display,
+                    "connected": is_connected or (ssid == current_ssid and len(current_ssid) > 0),
+                    "known": ssid in known_set,
+                }
 
-            networks.append(entry)
-    except Exception:
-        pass
+                iw = iw_map.get(ssid)
+                if iw:
+                    entry["signal"] = iw["signal"]
+                    entry["freq"] = iw["freq"]
+                    entry["band"] = iw.get("band", "5GHz")
+                    entry["bssid"] = iw["bssid"]
+
+                networks.append(entry)
+        except Exception:
+            pass
 
     # Add SSIDs that iw saw but iwctl did not list (rare, e.g. hidden/just-appeared)
     listed = {n["ssid"] for n in networks}
@@ -175,6 +207,12 @@ def scan_via_iwctl(current_ssid, known_set, iw_map):
 
 
 def main():
+    global IFACE
+    IFACE = detect_wireless_interface()
+    if not IFACE:
+        print("[]")
+        return
+
     current_ssid = get_current_ssid()
     known_set = get_known_networks()
     iw_map = scan_via_iw()
@@ -185,11 +223,11 @@ def main():
         iw = iw_map.get(current_ssid, {})
         nets.insert(0, {
             "ssid": current_ssid,
-            "signal": iw.get("signal", -48),
-            "band": iw.get("band", "5GHz"),
+            "signal": iw.get("signal", -100),
+            "band": iw.get("band", "Unknown"),
             "freq": iw.get("freq", 0),
             "bssid": iw.get("bssid", ""),
-            "security": "WPA3",
+            "security": "—",
             "connected": True,
             "known": True,
         })
