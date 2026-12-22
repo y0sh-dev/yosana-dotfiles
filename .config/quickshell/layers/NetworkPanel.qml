@@ -55,7 +55,7 @@ PanelWindow {
     // Fixed instrument dimensions. Height is locked so sub-views never jump.
     // Bottom track space absorbs the slide-up offset without clipping the panel.
     implicitWidth: Math.round(680 * Theme.uiScale)
-    implicitHeight: Math.round(600 * Theme.uiScale) + slideTrack
+    implicitHeight: Math.round(568 * Theme.uiScale) + slideTrack
     color: "transparent"
 
     visible: isOpen || mainContainer.opacity > 0
@@ -65,11 +65,10 @@ PanelWindow {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: Math.round(600 * Theme.uiScale)
+        height: Math.round(568 * Theme.uiScale)
         radius: Math.round(Theme.radiusPanel * Theme.uiScale)
-        color: Theme.panelBg
-        border.color: Theme.panelBorder
-        border.width: 1
+        color: Theme.panelBgSoft
+        border.width: 0
 
         opacity: networkPanelRoot.isOpen ? 1.0 : 0.0
         transform: Translate {
