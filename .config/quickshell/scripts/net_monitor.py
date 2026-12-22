@@ -62,8 +62,8 @@ def get_ip_address(iface):
         pass
     return "—"
 
-def get_wifi_telemetry(iface="wlan0"):
-    # Run 'iw dev <iface> link' to get ground-truth kernel wireless telemetry
+def get_wifi_telemetry(iface):
+    # Query kernel wireless telemetry for the resolved physical interface
     telemetry = {
         "connected": False,
         "ssid": "",
