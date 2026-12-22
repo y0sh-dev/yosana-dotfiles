@@ -335,7 +335,7 @@ PanelWindow {
                                 text: modelData.category
                                 color: Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(9 * Theme.uiScale)
+                                font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                             }
                         }
 

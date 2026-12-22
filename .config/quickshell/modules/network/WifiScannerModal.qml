@@ -227,7 +227,7 @@ Flickable {
                                         anchors.centerIn: parent
                                         text: "KNOWN"
                                         color: Theme.accent
-                                        font.pixelSize: 9
+                                        font.pixelSize: Theme.fontMicro
                                         font.bold: true
                                         font.letterSpacing: 0.8
                                         font.family: Theme.fontFamily
@@ -316,7 +316,7 @@ Flickable {
                                 Text {
                                     text: "PASSPHRASE · " + (modelData.ssid || "")
                                     color: Theme.subtextDim
-                                    font.pixelSize: Math.round(9 * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                                     font.bold: true
                                     font.letterSpacing: 1.0
                                     font.family: Theme.fontFamily

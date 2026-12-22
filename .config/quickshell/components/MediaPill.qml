@@ -514,7 +514,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
-                color: "#12131b"
+                color: Theme.surface
             }
 
             Image {

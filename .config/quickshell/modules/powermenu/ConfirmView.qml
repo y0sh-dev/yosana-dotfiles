@@ -91,7 +91,7 @@ Item {
 
                         Text {
                             text: "Cancel"
-                            color: cancelBtnMouse.containsMouse ? Theme.accent : "#ffffff"
+                            color: cancelBtnMouse.containsMouse ? Theme.accent : Theme.fgSoft
                             font.pixelSize: Math.round(16 * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
@@ -143,8 +143,8 @@ Item {
 
                         Text {
                             text: confirmViewRoot.pendingAction ? confirmViewRoot.pendingAction.label : "Confirm"
-                            // High contrast pure white text normally, sharp black on solid hover
-                            color: confirmBtnMouse.containsMouse ? "#000000" : "#ffffff"
+                            // High contrast soft white text normally, sharp black on solid hover
+                            color: confirmBtnMouse.containsMouse ? "#000000" : Theme.fgSoft
                             font.pixelSize: Math.round(16 * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
@@ -153,7 +153,7 @@ Item {
 
                         Text {
                             text: confirmViewRoot.pendingAction ? ("(" + confirmViewRoot.pendingAction.key + " / ↵)") : "(↵)"
-                            color: confirmBtnMouse.containsMouse ? "#000000" : "#ffffff"
+                            color: confirmBtnMouse.containsMouse ? "#000000" : Theme.fgSoft
                             font.pixelSize: Math.round(13 * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily

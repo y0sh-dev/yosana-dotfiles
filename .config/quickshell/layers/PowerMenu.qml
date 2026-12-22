@@ -254,8 +254,8 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.round(864 * Theme.uiScale)
         height: Math.round(486 * Theme.uiScale)
-        radius: Math.round(Theme.radiusIsland * Theme.uiScale) // ~20px
-        color: Qt.rgba(0, 0, 0, 0.90) // Pure matte obsidian matching Calendar Monolith
+        radius: Math.round(Theme.radiusPanel * Theme.uiScale) // 18px unified panel radius
+        color: Theme.panelBgSoft // Pure matte obsidian matching Calendar Monolith
         border.width: 0 // Zero harsh white border lines
 
         scale: powerMenuRoot.isOpen ? 1.0 : 0.96
