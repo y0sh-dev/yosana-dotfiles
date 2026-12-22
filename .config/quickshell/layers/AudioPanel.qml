@@ -52,10 +52,10 @@ PanelWindow {
         right: 14
     }
 
-    // Monolithic fixed dimensions preserving the hardware instrument aesthetic (500x440)
+    // Monolithic fixed dimensions preserving the hardware instrument aesthetic (520x488)
     // Extra top track space prevents surface clipping during slide transitions
-    implicitWidth: Math.round(500 * Theme.uiScale)
-    implicitHeight: Math.round(440 * Theme.uiScale) + Theme.panelSlideMargin
+    implicitWidth: Math.round(520 * Theme.uiScale)
+    implicitHeight: Math.round(488 * Theme.uiScale) + Theme.panelSlideMargin
     color: "transparent"
 
     visible: isOpen || mainContainer.opacity > 0
@@ -65,11 +65,10 @@ PanelWindow {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: Math.round(440 * Theme.uiScale)
+        height: Math.round(488 * Theme.uiScale)
         radius: Math.round(Theme.radiusPanel * Theme.uiScale)
-        color: Theme.panelBg
-        border.color: Theme.panelBorder
-        border.width: 1
+        color: Theme.panelBgSoft
+        border.width: 0
 
         opacity: audioPanelRoot.isOpen ? 1.0 : 0.0
         transform: Translate {

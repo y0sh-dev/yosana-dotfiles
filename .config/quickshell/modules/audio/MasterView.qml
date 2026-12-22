@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -19,7 +21,10 @@ ColumnLayout {
     signal effectsRequested()
     signal toggleOverdrive()
 
-    spacing: Math.round(16 * Theme.uiScale)
+    spacing: Math.round(12 * Theme.uiScale)
+
+    readonly property color cardBg: Qt.rgba(1, 1, 1, 0.045)
+    readonly property color trackBg: Qt.rgba(255, 255, 255, 0.06)
 
     // EasyEffects DSP Active Presets & Process Reader
     property string activeOutputPreset: "My-EasyEQ_2+Black"
@@ -98,12 +103,16 @@ ColumnLayout {
     readonly property string inName: defaultSource ? (defaultSource.description || defaultSource.name || "Default Input") : "No Input Device"
 
     // Real-time microphone peak level monitor (active only when panel is visible)
-    // When Noise Clean is active and eeSourceNode is present, monitors clean audio post-filter
     PwNodePeakMonitor {
         id: micPeakMonitor
-        node: (masterViewRoot.activeInputPreset === "Voice_Clean" && masterViewRoot.eeSourceNode) 
-              ? masterViewRoot.eeSourceNode 
-              : masterViewRoot.defaultSource
+        node: masterViewRoot.defaultSource
+        enabled: masterViewRoot.visible && masterViewRoot.isPanelOpen && (node != null)
+    }
+
+    // Real-time output peak level monitor (active only when panel is visible)
+    PwNodePeakMonitor {
+        id: outPeakMonitor
+        node: masterViewRoot.defaultSink
         enabled: masterViewRoot.visible && masterViewRoot.isPanelOpen && (node != null)
     }
 
@@ -134,330 +143,200 @@ ColumnLayout {
         return count;
     }
 
+    // First two unique playback streams for the OUTPUT hero inline preview
+    readonly property var previewStreams: {
+        var rawList = Pipewire.nodes.values.filter(masterViewRoot.isPlaybackStream);
+        var seen = {};
+        var result = [];
+        for (var i = 0; i < rawList.length; i++) {
+            var node = rawList[i];
+            var props = node.properties || {};
+            var appKey = props["application.name"] || props["application.process.binary"] || node.description || node.name || ("app_" + node.id);
+            if (!seen[appKey]) {
+                seen[appKey] = true;
+                result.push({
+                    node: node,
+                    name: props["application.name"] || node.description || node.name || appKey,
+                    volume: node.audio && node.audio.volume !== undefined ? node.audio.volume : 0.0,
+                    muted: node.audio ? !!node.audio.muted : false
+                });
+            }
+        }
+        return result.slice(0, 2);
+    }
+
     // =========================================================================
-    // Header Bar: Title + Quick Action Badges (Apps, Equalizer)
+    // Quiet Header Bar: Status Dot + Title + Text Actions
     // =========================================================================
-    RowLayout {
+    Item {
         Layout.fillWidth: true
-        spacing: 10
+        Layout.preferredHeight: Math.round(24 * Theme.uiScale)
 
         RowLayout {
-            spacing: 8
-            Text {
-                text: "󰓃"
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Math.round(9 * Theme.uiScale)
+
+            Rectangle {
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: Math.round(6 * Theme.uiScale)
+                implicitHeight: Math.round(6 * Theme.uiScale)
+                radius: width / 2
                 color: Theme.accent
-                font.pixelSize: Theme.fontSubtitle
-                font.family: Theme.fontFamily
+                border.width: 0
             }
+
             Text {
-                text: "AUDIO CONTROLLER"
-                color: Theme.fgSoft
-                font.pixelSize: Theme.fontCaption
+                text: "AUDIO"
+                color: Theme.subtextDim
+                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                 font.bold: true
-                font.letterSpacing: 1.2
+                font.letterSpacing: 1.0
                 font.family: Theme.fontFamily
             }
         }
 
-        Item { Layout.fillWidth: true }
+        Row {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Math.round(18 * Theme.uiScale)
 
-        // Application Streams Quick Action Pill (with active count badge)
-        Rectangle {
-            implicitHeight: 30
-            implicitWidth: appBtnLayout.implicitWidth + 18
-            radius: 15
-            color: appBtnMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-            border.color: appBtnMouse.containsMouse ? Theme.accent : Theme.border
-            border.width: 1
-
-            Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
-
-            RowLayout {
-                id: appBtnLayout
-                anchors.centerIn: parent
-                spacing: 6
+            Item {
+                implicitWidth: appsLabel.implicitWidth
+                implicitHeight: Math.round(24 * Theme.uiScale)
 
                 Text {
-                    text: "󰘳"
-                    color: masterViewRoot.activeStreamsCount > 0 ? Theme.accent : Theme.subtextDim
-                    font.pixelSize: Theme.fontBody
-                    font.family: Theme.fontFamily
-                }
-
-                Text {
-                    text: "Apps (" + masterViewRoot.activeStreamsCount + ")"
-                    color: appBtnMouse.containsMouse ? Theme.fg : Theme.fgSoft
-                    font.pixelSize: Theme.fontCaption
+                    id: appsLabel
+                    anchors.centerIn: parent
+                    text: "󰘳 Apps (" + masterViewRoot.activeStreamsCount + ")"
+                    color: appsMouse.containsMouse ? Theme.accent : Theme.subtext
+                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                     font.bold: true
+                    font.letterSpacing: 0.6
                     font.family: Theme.fontFamily
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+
+                MouseArea {
+                    id: appsMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: masterViewRoot.appStreamsRequested()
                 }
             }
 
-            MouseArea {
-                id: appBtnMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: masterViewRoot.appStreamsRequested()
-            }
-        }
-
-        // EasyEffects Equalizer Pill
-        Rectangle {
-            implicitHeight: 30
-            implicitWidth: eqLayout.implicitWidth + 18
-            radius: 15
-            color: eqMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-            border.color: eqMouse.containsMouse ? Theme.accent : Theme.border
-            border.width: 1
-
-            Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
-
-            RowLayout {
-                id: eqLayout
-                anchors.centerIn: parent
-                spacing: 6
+            Item {
+                implicitWidth: eqLabel.implicitWidth
+                implicitHeight: Math.round(24 * Theme.uiScale)
 
                 Text {
-                    text: "󰓃"
-                    color: eqMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                    font.pixelSize: Theme.fontBody
-                    font.family: Theme.fontFamily
-                }
-
-                Text {
-                    text: "Equalizer"
-                    color: eqMouse.containsMouse ? Theme.fg : Theme.fgSoft
-                    font.pixelSize: Theme.fontCaption
+                    id: eqLabel
+                    anchors.centerIn: parent
+                    text: "󰓃 EQ"
+                    color: eqMouse.containsMouse ? Theme.accent : Theme.subtext
+                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                     font.bold: true
+                    font.letterSpacing: 0.6
                     font.family: Theme.fontFamily
+                    Behavior on color { ColorAnimation { duration: 120 } }
                 }
-            }
 
-            MouseArea {
-                id: eqMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    masterViewRoot.effectsRequested();
+                MouseArea {
+                    id: eqMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: masterViewRoot.effectsRequested()
                 }
             }
         }
     }
 
     // =========================================================================
-    // 1. Output Control Card (Master Volume & Sink Selector)
+    // 1. OUTPUT Card (Sink Master Volume & Device Selector)
     // =========================================================================
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: outCardLayout.implicitHeight + Math.round(36 * Theme.uiScale)
-        radius: Math.round(16 * Theme.uiScale)
-        color: Theme.surface
-        border.color: masterViewRoot.overdriveUnlocked ? Theme.warning : Theme.border
-        border.width: 1
-
-        Behavior on border.color { ColorAnimation { duration: 150 } }
+        Layout.fillHeight: true
+        radius: Math.round(Theme.radiusPanel * Theme.uiScale)
+        color: masterViewRoot.cardBg
+        border.width: 0
 
         ColumnLayout {
             id: outCardLayout
             anchors.fill: parent
-            anchors.margins: Math.round(18 * Theme.uiScale)
-            spacing: Math.round(14 * Theme.uiScale)
+            anchors.leftMargin: Math.round(18 * Theme.uiScale)
+            anchors.rightMargin: Math.round(18 * Theme.uiScale)
+            anchors.topMargin: Math.round(14 * Theme.uiScale)
+            anchors.bottomMargin: Math.round(14 * Theme.uiScale)
+            spacing: Math.round(8 * Theme.uiScale)
 
-            // Card Header: Category + Device Pill Button
+            // Top Row: Status Dot + OUTPUT + DSP Toggle + Device Selector
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: Math.round(8 * Theme.uiScale)
 
-                RowLayout {
-                    spacing: 8
-                    Rectangle {
-                        width: 7
-                        height: 7
-                        radius: 3.5
-                        color: masterViewRoot.overdriveUnlocked ? Theme.warning : (outMuted ? Theme.urgent : Theme.accent)
-                    }
-                    Text {
-                        text: "OUTPUT"
-                        color: Theme.subtextDim
-                        font.pixelSize: Theme.fontCaption
-                        font.bold: true
-                        font.letterSpacing: 1.1
-                        font.family: Theme.fontFamily
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
-
-                // Modern Sink Selector Pill Button: [*1: AT-UMX3 ›]
                 Rectangle {
-                    implicitHeight: 32
-                    implicitWidth: devPillLayout.implicitWidth + 20
-                    radius: 16
-                    color: devPillMouse.containsMouse ? Theme.surfaceHover : Qt.rgba(0, 0, 0, 0.45)
-                    border.color: devPillMouse.containsMouse ? Theme.accent : Theme.border
-                    border.width: 1
-
-                    scale: devPillMouse.pressed ? 0.96 : 1.0
-                    Behavior on scale { NumberAnimation { duration: 100 } }
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                    RowLayout {
-                        id: devPillLayout
-                        anchors.centerIn: parent
-                        spacing: 7
-
-                        Text {
-                            text: "󰋋"
-                            color: devPillMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                            font.pixelSize: Theme.fontBody
-                            font.family: Theme.fontFamily
-                        }
-
-                        Text {
-                            text: outName
-                            color: devPillMouse.containsMouse ? Theme.fg : Theme.fgSoft
-                            font.pixelSize: Theme.fontBody
-                            font.bold: true
-                            font.family: Theme.fontFamily
-                            elide: Text.ElideRight
-                            Layout.maximumWidth: Math.round(270 * Theme.uiScale)
-                        }
-
-                        Text {
-                            text: "›"
-                            color: devPillMouse.containsMouse ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: Theme.fontSubtitle
-                            font.bold: true
-                            font.family: Theme.fontFamily
-                        }
-                    }
-
-                    MouseArea {
-                        id: devPillMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: masterViewRoot.selectOutputRequested()
-                    }
-                }
-            }
-
-            // Row: [Vol Icon (R-Click: Mute, Dbl-Click: Burst)] [Vol %]
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 12
-
-                // Muteable & Burst-Unlockable Volume Icon Pill
-                Rectangle {
-                    implicitWidth: 36
-                    implicitHeight: 32
-                    radius: 8
-                    color: outMuted ? Theme.urgent : (volIconMouse.containsMouse ? Theme.surfaceHover : Qt.rgba(0, 0, 0, 0.35))
-                    border.color: volIconMouse.containsMouse ? Theme.accent : "transparent"
-                    border.width: 1
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: outMuted ? "󰖁" : (masterViewRoot.overdriveUnlocked ? "󰕾⚡" : "󰕾")
-                        color: outMuted ? Theme.bgDark : (masterViewRoot.overdriveUnlocked ? Theme.warning : (volIconMouse.containsMouse ? Theme.accent : Theme.fg))
-                        font.pixelSize: Theme.fontTitle
-                        font.family: Theme.fontFamily
-                    }
-
-                    MouseArea {
-                        id: volIconMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-
-                        // Right click: Instant Mute
-                        onClicked: (mouse) => {
-                            if (mouse.button === Qt.RightButton) {
-                                if (defaultSink && defaultSink.audio) {
-                                    defaultSink.audio.muted = !defaultSink.audio.muted;
-                                }
-                            }
-                        }
-
-                        // Double click: Toggle Overdrive (Burst 200%) Max Unlock
-                        onDoubleClicked: {
-                            masterViewRoot.toggleOverdrive();
-                        }
-                    }
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: Math.round(6 * Theme.uiScale)
+                    implicitHeight: Math.round(6 * Theme.uiScale)
+                    radius: width / 2
+                    color: masterViewRoot.outMuted ? Theme.urgent : Theme.accent
+                    border.width: 0
+                    Behavior on color { ColorAnimation { duration: 150 } }
                 }
 
-                // Volume Percentage (Legible 18px Bold)
                 Text {
-                    text: Math.round(outVolume * 100) + "%"
-                    color: outVolume > 1.0 ? Theme.warning : (outMuted ? Theme.urgent : Theme.fg)
-                    font.pixelSize: Theme.fontTitle
+                    text: "OUTPUT"
+                    color: Theme.subtextDim
+                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                     font.bold: true
+                    font.letterSpacing: 1.0
                     font.family: Theme.fontFamily
                 }
 
-                Item { Layout.fillWidth: true }
-
                 Text {
+                    Layout.alignment: Qt.AlignVCenter
                     visible: masterViewRoot.overdriveUnlocked
-                    text: "OVERDRIVE 200%"
-                    color: Theme.warning
-                    font.pixelSize: Theme.fontCaption
+                    text: "OVERDRIVE"
+                    color: Theme.urgent
+                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                     font.bold: true
                     font.letterSpacing: 0.8
                     font.family: Theme.fontFamily
                 }
 
-                // Inline Output DSP Preset Toggle Pill
-                Rectangle {
-                    implicitHeight: 28
-                    implicitWidth: eqPillLayout.implicitWidth + 18
-                    radius: 14
-                    readonly property bool isEqActive: masterViewRoot.activeOutputPreset === "My-EasyEQ_2+Black"
-                    color: eqPillMouse.containsMouse 
-                           ? (isEqActive ? Qt.tint(Theme.surfaceHover, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)) : Theme.surfaceHover)
-                           : (isEqActive ? Qt.tint(Theme.surface, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)) : Qt.rgba(0, 0, 0, 0.35))
-                    border.color: isEqActive ? Theme.accent : (eqPillMouse.containsMouse ? Theme.border : "transparent")
-                    border.width: 1
+                Item { Layout.fillWidth: true }
 
-                    scale: eqPillMouse.pressed ? 0.95 : 1.0
-                    Behavior on scale { NumberAnimation { duration: 80 } }
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                // Quiet Output DSP Preset Toggle (Right-click opens EasyEffects)
+                Item {
+                    id: outDspAction
+                    Layout.alignment: Qt.AlignVCenter
+                    readonly property bool isActive: masterViewRoot.activeOutputPreset === "My-EasyEQ_2+Black"
+                    implicitWidth: outDspLabel.implicitWidth
+                    implicitHeight: Math.round(22 * Theme.uiScale)
 
-                    RowLayout {
-                        id: eqPillLayout
+                    Text {
+                        id: outDspLabel
                         anchors.centerIn: parent
-                        spacing: 5
-
-                        Text {
-                            text: "󰓃"
-                            color: parent.parent.isEqActive ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: Theme.fontBody
-                            font.family: Theme.fontFamily
-                        }
-
-                        Text {
-                            text: parent.parent.isEqActive ? "My-EasyEQ" : "Flat (Raw)"
-                            color: parent.parent.isEqActive ? Theme.fg : Theme.fgSoft
-                            font.pixelSize: Theme.fontCaption
-                            font.bold: true
-                            font.family: Theme.fontFamily
-                        }
+                        text: outDspAction.isActive ? "My-EasyEQ" : "Flat"
+                        color: outDspMouse.containsMouse
+                               ? Theme.accent
+                               : (outDspAction.isActive ? Theme.accent : Theme.subtext)
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.bold: true
+                        font.letterSpacing: 0.6
+                        font.family: Theme.fontFamily
+                        Behavior on color { ColorAnimation { duration: 120 } }
                     }
 
                     MouseArea {
-                        id: eqPillMouse
+                        id: outDspMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
-
                         onClicked: (mouse) => {
                             if (mouse.button === Qt.RightButton) {
                                 Quickshell.execDetached(["easyeffects"]);
@@ -467,19 +346,303 @@ ColumnLayout {
                         }
                     }
                 }
+
+                // Quiet Output Device Selector
+                Item {
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: Math.min(outDevLabel.implicitWidth, Math.round(170 * Theme.uiScale))
+                    implicitHeight: Math.round(22 * Theme.uiScale)
+
+                    Text {
+                        id: outDevLabel
+                        anchors.centerIn: parent
+                        width: parent.width
+                        text: masterViewRoot.outName + " ›"
+                        color: outDevMouse.containsMouse ? Theme.accent : Theme.subtext
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.bold: true
+                        font.family: Theme.fontFamily
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignRight
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                    }
+
+                    MouseArea {
+                        id: outDevMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: masterViewRoot.selectOutputRequested()
+                    }
+                }
             }
 
-            // Modern 14px Capsule Slider
+            // Hero Row: Mute/Overdrive Icon + 44px Volume Numeral
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                RowLayout {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Math.round(10 * Theme.uiScale)
+
+                    Item {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: Math.round(40 * Theme.uiScale)
+                        implicitHeight: Math.round(40 * Theme.uiScale)
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: masterViewRoot.outMuted ? "󰖁" : (masterViewRoot.overdriveUnlocked ? "󰕾⚡" : "󰕾")
+                            color: masterViewRoot.outMuted
+                                   ? Theme.urgent
+                                   : (masterViewRoot.overdriveUnlocked
+                                      ? Theme.warning
+                                      : (outIconMouse.containsMouse ? Theme.accent : Theme.fgSoft))
+                            font.pixelSize: Math.round(30 * Theme.uiScale)
+                            font.family: Theme.fontFamily
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                        }
+
+                        MouseArea {
+                            id: outIconMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    masterViewRoot.toggleOverdrive();
+                                } else if (masterViewRoot.defaultSink && masterViewRoot.defaultSink.audio) {
+                                    masterViewRoot.defaultSink.audio.muted = !masterViewRoot.defaultSink.audio.muted;
+                                }
+                            }
+                        }
+                    }
+
+                    Row {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: Math.round(4 * Theme.uiScale)
+
+                        Text {
+                            id: outHeroNum
+                            text: Math.round(masterViewRoot.outVolume * 100)
+                            color: masterViewRoot.outVolume > 1.0
+                                   ? Theme.warning
+                                   : (masterViewRoot.outMuted ? Theme.urgent : Theme.fgSoft)
+                            font.pixelSize: Math.round(44 * Theme.uiScale)
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                        }
+
+                        Text {
+                            anchors.baseline: outHeroNum.baseline
+                            text: "%"
+                            color: Theme.subtextDim
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                            font.family: Theme.fontFamily
+                        }
+                    }
+
+                    // 16-segment live VU level meter driven by sink peak
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 3
+
+                        Repeater {
+                            model: 16
+
+                            delegate: Rectangle {
+                                required property int index
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                implicitHeight: Math.round(12 * Theme.uiScale)
+                                Layout.preferredHeight: Math.round(12 * Theme.uiScale)
+                                radius: 2
+                                border.width: 0
+                                color: (!masterViewRoot.outMuted && ((index + 1) / 16.0 <= Math.min(1.0, outPeakMonitor.peak * 1.4)))
+                                       ? (index < 10 ? Theme.accent : (index < 13 ? Theme.warning : Theme.tempHot))
+                                       : Qt.rgba(1, 1, 1, 0.07)
+                                Behavior on color { ColorAnimation { duration: 60 } }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Full-width Capsule Slider (aligned to 18px card margins)
             ModernSlider {
                 Layout.fillWidth: true
                 from: 0.0
                 to: masterViewRoot.overdriveUnlocked ? 2.0 : 1.0
-                value: outVolume
-                isMuted: outMuted
+                value: masterViewRoot.outVolume
+                isMuted: masterViewRoot.outMuted
 
                 onMoved: (val) => {
-                    if (defaultSink && defaultSink.audio) {
-                        defaultSink.audio.volume = val;
+                    if (masterViewRoot.defaultSink && masterViewRoot.defaultSink.audio) {
+                        masterViewRoot.defaultSink.audio.volume = val;
+                    }
+                }
+            }
+
+            // Hairline divider separating playback controls from active streams
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.topMargin: Math.round(2 * Theme.uiScale)
+                Layout.preferredHeight: 1
+                color: Qt.rgba(1, 1, 1, 0.06)
+                border.width: 0
+            }
+
+            // Inline Active Playback Streams (up to 2 visible rows)
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Math.round(4 * Theme.uiScale)
+
+                Text {
+                    Layout.fillWidth: true
+                    visible: masterViewRoot.previewStreams.length === 0
+                    text: "No active playback streams"
+                    color: Theme.subtextDim
+                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                    font.family: Theme.fontFamily
+                    elide: Text.ElideRight
+                }
+
+                Repeater {
+                    model: masterViewRoot.previewStreams
+
+                    delegate: RowLayout {
+                        id: streamRow
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.round(28 * Theme.uiScale)
+                        spacing: Math.round(8 * Theme.uiScale)
+
+                        Text {
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            text: streamRow.modelData.name
+                            color: Theme.fgSoft
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.family: Theme.fontFamily
+                            elide: Text.ElideRight
+                        }
+
+                        Item {
+                            Layout.alignment: Qt.AlignVCenter
+                            implicitWidth: Math.round(20 * Theme.uiScale)
+                            implicitHeight: Math.round(20 * Theme.uiScale)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: (streamRow.modelData.node.audio && streamRow.modelData.node.audio.muted) ? "󰖁" : "󰕾"
+                                color: (streamRow.modelData.node.audio && streamRow.modelData.node.audio.muted)
+                                       ? Theme.urgent
+                                       : (streamMuteMouse.containsMouse ? Theme.accent : Theme.subtextDim)
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.family: Theme.fontFamily
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                            }
+
+                            MouseArea {
+                                id: streamMuteMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (streamRow.modelData.node && streamRow.modelData.node.audio) {
+                                        streamRow.modelData.node.audio.muted = !streamRow.modelData.node.audio.muted;
+                                    }
+                                }
+                            }
+                        }
+
+                        Item {
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredWidth: Math.round(132 * Theme.uiScale)
+                            Layout.preferredHeight: Math.round(20 * Theme.uiScale)
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                height: Math.round(5 * Theme.uiScale)
+                                radius: height / 2
+                                color: masterViewRoot.trackBg
+                                border.width: 0
+                                clip: true
+
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    width: parent.width * Math.max(0.0, Math.min(1.0, streamRow.modelData.node.audio ? streamRow.modelData.node.audio.volume : 0.0))
+                                    radius: height / 2
+                                    color: (streamRow.modelData.node.audio && streamRow.modelData.node.audio.muted)
+                                           ? Theme.urgent
+                                           : Theme.accent
+                                    border.width: 0
+                                    Behavior on width { NumberAnimation { duration: 60; easing.type: Easing.OutQuad } }
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                function setStreamVolume(mouseX) {
+                                    var ratio = Math.max(0.0, Math.min(1.0, mouseX / Math.max(1, width)));
+                                    if (streamRow.modelData.node && streamRow.modelData.node.audio) {
+                                        streamRow.modelData.node.audio.volume = ratio;
+                                    }
+                                }
+                                onPressed: (mouse) => setStreamVolume(mouse.x)
+                                onPositionChanged: (mouse) => {
+                                    if (pressed) setStreamVolume(mouse.x);
+                                }
+                            }
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredWidth: Math.round(40 * Theme.uiScale)
+                            horizontalAlignment: Text.AlignRight
+                            text: Math.round((streamRow.modelData.node.audio ? streamRow.modelData.node.audio.volume : 0.0) * 100) + "%"
+                            color: Theme.subtextDim
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                        }
+                    }
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.round(18 * Theme.uiScale)
+                    visible: masterViewRoot.activeStreamsCount > 2
+
+                    Text {
+                        id: moreStreamsLabel
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "+ " + (masterViewRoot.activeStreamsCount - 2) + " more ›"
+                        color: moreStreamsMouse.containsMouse ? Theme.accent : Theme.subtextDim
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.family: Theme.fontFamily
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                    }
+
+                    MouseArea {
+                        id: moreStreamsMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: masterViewRoot.appStreamsRequested()
                     }
                 }
             }
@@ -487,211 +650,78 @@ ColumnLayout {
     }
 
     // =========================================================================
-    // 2. Input Control Card (Microphone Volume & Source Selector)
+    // 2. INPUT Card (Source Volume & Device Selector)
     // =========================================================================
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: inCardLayout.implicitHeight + Math.round(36 * Theme.uiScale)
-        radius: Math.round(16 * Theme.uiScale)
-        color: Theme.surface
-        border.color: Theme.border
-        border.width: 1
+        Layout.preferredHeight: Math.round(142 * Theme.uiScale)
+        radius: Math.round(Theme.radiusPanel * Theme.uiScale)
+        color: masterViewRoot.cardBg
+        border.width: 0
 
         ColumnLayout {
             id: inCardLayout
             anchors.fill: parent
-            anchors.margins: Math.round(18 * Theme.uiScale)
-            spacing: Math.round(14 * Theme.uiScale)
+            anchors.leftMargin: Math.round(18 * Theme.uiScale)
+            anchors.rightMargin: Math.round(18 * Theme.uiScale)
+            anchors.topMargin: Math.round(14 * Theme.uiScale)
+            anchors.bottomMargin: Math.round(14 * Theme.uiScale)
+            spacing: Math.round(8 * Theme.uiScale)
 
-            // Card Header: Category + Device Pill Button
+            // Top Row: Status Dot + INPUT + DSP Toggle + Device Selector
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: Math.round(8 * Theme.uiScale)
 
-                RowLayout {
-                    spacing: 8
-                    Rectangle {
-                        width: 7
-                        height: 7
-                        radius: 3.5
-                        color: inMuted ? Theme.urgent : (micPeakMonitor.peak > 0.04 ? (micPeakMonitor.peak > 0.88 ? Theme.urgent : (micPeakMonitor.peak > 0.68 ? Theme.warning : Theme.accent)) : Theme.subtextDim)
-                        Behavior on color { ColorAnimation { duration: 80 } }
-                    }
+                Rectangle {
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: Math.round(6 * Theme.uiScale)
+                    implicitHeight: Math.round(6 * Theme.uiScale)
+                    radius: width / 2
+                    color: masterViewRoot.inMuted ? Theme.urgent : Theme.accent
+                    border.width: 0
+                    Behavior on color { ColorAnimation { duration: 150 } }
+                }
+
+                Text {
+                    text: "INPUT"
+                    color: Theme.subtextDim
+                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                    font.bold: true
+                    font.letterSpacing: 1.0
+                    font.family: Theme.fontFamily
+                }
+
+                Item { Layout.fillWidth: true }
+
+                // Quiet Input DSP Preset Toggle (Right-click opens EasyEffects)
+                Item {
+                    id: inDspAction
+                    Layout.alignment: Qt.AlignVCenter
+                    readonly property bool isActive: masterViewRoot.activeInputPreset === "Voice_Clean"
+                    implicitWidth: inDspLabel.implicitWidth
+                    implicitHeight: Math.round(22 * Theme.uiScale)
+
                     Text {
-                        text: "INPUT"
-                        color: Theme.subtextDim
-                        font.pixelSize: Theme.fontCaption
+                        id: inDspLabel
+                        anchors.centerIn: parent
+                        text: inDspAction.isActive ? "Clean" : "Raw"
+                        color: inDspMouse.containsMouse
+                               ? Theme.accent
+                               : (inDspAction.isActive ? Theme.accent : Theme.subtext)
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.bold: true
-                        font.letterSpacing: 1.1
+                        font.letterSpacing: 0.6
                         font.family: Theme.fontFamily
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
-
-                // Modern Source Selector Pill Button: [*2: AT-UMX3 ›]
-                Rectangle {
-                    implicitHeight: 32
-                    implicitWidth: micPillLayout.implicitWidth + 20
-                    radius: 16
-                    color: micPillMouse.containsMouse ? Theme.surfaceHover : Qt.rgba(0, 0, 0, 0.45)
-                    border.color: micPillMouse.containsMouse ? Theme.accent : Theme.border
-                    border.width: 1
-
-                    scale: micPillMouse.pressed ? 0.96 : 1.0
-                    Behavior on scale { NumberAnimation { duration: 100 } }
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                    RowLayout {
-                        id: micPillLayout
-                        anchors.centerIn: parent
-                        spacing: 7
-
-                        Text {
-                            text: "󰍬"
-                            color: micPillMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                            font.pixelSize: Theme.fontBody
-                            font.family: Theme.fontFamily
-                        }
-
-                        Text {
-                            text: inName
-                            color: micPillMouse.containsMouse ? Theme.fg : Theme.fgSoft
-                            font.pixelSize: Theme.fontBody
-                            font.bold: true
-                            font.family: Theme.fontFamily
-                            elide: Text.ElideRight
-                            Layout.maximumWidth: Math.round(270 * Theme.uiScale)
-                        }
-
-                        Text {
-                            text: "›"
-                            color: micPillMouse.containsMouse ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: Theme.fontSubtitle
-                            font.bold: true
-                            font.family: Theme.fontFamily
-                        }
+                        Behavior on color { ColorAnimation { duration: 120 } }
                     }
 
                     MouseArea {
-                        id: micPillMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: masterViewRoot.selectInputRequested()
-                    }
-                }
-            }
-
-            // Row: [Mic Icon (R-Click: Mute)] [Mic %]
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 12
-
-                // Muteable Mic Icon Pill
-                Rectangle {
-                    implicitWidth: 36
-                    implicitHeight: 32
-                    radius: 8
-                    color: inMuted ? Theme.urgent : (micIconMouse.containsMouse ? Theme.surfaceHover : Qt.rgba(0, 0, 0, 0.35))
-                    border.color: micIconMouse.containsMouse ? Theme.accent : "transparent"
-                    border.width: 1
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: inMuted ? "󰍭" : "󰍬"
-                        color: inMuted ? Theme.bgDark : (micIconMouse.containsMouse ? Theme.accent : Theme.fg)
-                        font.pixelSize: Theme.fontTitle
-                        font.family: Theme.fontFamily
-                    }
-
-                    MouseArea {
-                        id: micIconMouse
+                        id: inDspMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
-
-                        // Right click: Instant Mic Mute
-                        onClicked: (mouse) => {
-                            if (mouse.button === Qt.RightButton) {
-                                if (defaultSource && defaultSource.audio) {
-                                    defaultSource.audio.muted = !defaultSource.audio.muted;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Mic Percentage (Legible 18px Bold)
-                Text {
-                    text: Math.round(inVolume * 100) + "%"
-                    color: inMuted ? Theme.urgent : Theme.fg
-                    font.pixelSize: Theme.fontTitle
-                    font.bold: true
-                    font.family: Theme.fontFamily
-                }
-
-                // Dynamic Input VU Active Badge (Harmonized Pywal palette)
-                Text {
-                    visible: !inMuted && micPeakMonitor.peak > 0.04
-                    text: "● LIVE"
-                    color: micPeakMonitor.peak > 0.88 ? Theme.urgent : (micPeakMonitor.peak > 0.68 ? Theme.warning : Theme.accent)
-                    font.pixelSize: Theme.fontCaption
-                    font.bold: true
-                    font.letterSpacing: 0.8
-                    font.family: Theme.fontFamily
-                    opacity: 0.85
-                }
-
-                Item { Layout.fillWidth: true }
-
-                // Inline Mic Noise Cancellation Toggle Pill
-                Rectangle {
-                    implicitHeight: 28
-                    implicitWidth: ncPillLayout.implicitWidth + 18
-                    radius: 14
-                    readonly property bool isCleanActive: masterViewRoot.activeInputPreset === "Voice_Clean"
-                    color: ncPillMouse.containsMouse 
-                           ? (isCleanActive ? Qt.tint(Theme.surfaceHover, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)) : Theme.surfaceHover)
-                           : (isCleanActive ? Qt.tint(Theme.surface, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)) : Qt.rgba(0, 0, 0, 0.35))
-                    border.color: isCleanActive ? Theme.accent : (ncPillMouse.containsMouse ? Theme.border : "transparent")
-                    border.width: 1
-
-                    scale: ncPillMouse.pressed ? 0.95 : 1.0
-                    Behavior on scale { NumberAnimation { duration: 80 } }
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                    RowLayout {
-                        id: ncPillLayout
-                        anchors.centerIn: parent
-                        spacing: 5
-
-                        Text {
-                            text: parent.parent.isCleanActive ? "󰍬" : "󰍭"
-                            color: parent.parent.isCleanActive ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: Theme.fontBody
-                            font.family: Theme.fontFamily
-                        }
-
-                        Text {
-                            text: parent.parent.isCleanActive ? "Noise Clean" : "Raw Mic"
-                            color: parent.parent.isCleanActive ? Theme.fg : Theme.fgSoft
-                            font.pixelSize: Theme.fontCaption
-                            font.bold: true
-                            font.family: Theme.fontFamily
-                        }
-                    }
-
-                    MouseArea {
-                        id: ncPillMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-
                         onClicked: (mouse) => {
                             if (mouse.button === Qt.RightButton) {
                                 Quickshell.execDetached(["easyeffects"]);
@@ -701,44 +731,137 @@ ColumnLayout {
                         }
                     }
                 }
+
+                // Quiet Input Device Selector
+                Item {
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: Math.min(inDevLabel.implicitWidth, Math.round(170 * Theme.uiScale))
+                    implicitHeight: Math.round(22 * Theme.uiScale)
+
+                    Text {
+                        id: inDevLabel
+                        anchors.centerIn: parent
+                        width: parent.width
+                        text: masterViewRoot.inName + " ›"
+                        color: inDevMouse.containsMouse ? Theme.accent : Theme.subtext
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.bold: true
+                        font.family: Theme.fontFamily
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignRight
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                    }
+
+                    MouseArea {
+                        id: inDevMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: masterViewRoot.selectInputRequested()
+                    }
+                }
             }
 
-            // Modern 14px Capsule Slider with Real-time Peak Level Meter
+            // Compact Hero Row: Mute Icon + 34px Volume Numeral + 16-Segment Live VU Meter
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.round(40 * Theme.uiScale)
+                spacing: Math.round(10 * Theme.uiScale)
+
+                Item {
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: Math.round(40 * Theme.uiScale)
+                    implicitHeight: Math.round(40 * Theme.uiScale)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: masterViewRoot.inMuted ? "󰍭" : "󰍬"
+                        color: masterViewRoot.inMuted
+                               ? Theme.urgent
+                               : (inIconMouse.containsMouse ? Theme.accent : Theme.fgSoft)
+                        font.pixelSize: Math.round(30 * Theme.uiScale)
+                        font.family: Theme.fontFamily
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                    }
+
+                    MouseArea {
+                        id: inIconMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: (mouse) => {
+                            if (masterViewRoot.defaultSource && masterViewRoot.defaultSource.audio) {
+                                masterViewRoot.defaultSource.audio.muted = !masterViewRoot.defaultSource.audio.muted;
+                            }
+                        }
+                    }
+                }
+
+                Row {
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: Math.round(3 * Theme.uiScale)
+
+                    Text {
+                        id: inHeroNum
+                        text: Math.round(masterViewRoot.inVolume * 100)
+                        color: masterViewRoot.inMuted ? Theme.urgent : Theme.fgSoft
+                        font.pixelSize: Math.round(34 * Theme.uiScale)
+                        font.bold: true
+                        font.family: Theme.fontFamily
+                    }
+
+                    Text {
+                        anchors.baseline: inHeroNum.baseline
+                        text: "%"
+                        color: Theme.subtextDim
+                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                        font.family: Theme.fontFamily
+                    }
+                }
+
+                // 16-segment live VU level meter driven by microphone peak
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 3
+
+                    Repeater {
+                        model: 16
+
+                        delegate: Rectangle {
+                            required property int index
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            implicitHeight: Math.round(12 * Theme.uiScale)
+                            Layout.preferredHeight: Math.round(12 * Theme.uiScale)
+                            radius: 2
+                            border.width: 0
+                            color: ((index + 1) / 16.0 <= Math.min(1.0, micPeakMonitor.peak * 1.4))
+                                   ? (index < 10 ? Theme.accent : (index < 13 ? Theme.warning : Theme.tempHot))
+                                   : Qt.rgba(1, 1, 1, 0.07)
+                            Behavior on color { ColorAnimation { duration: 60 } }
+                        }
+                    }
+                }
+            }
+
+            // Full-width Capsule Slider (aligned to 18px card margins)
             ModernSlider {
                 Layout.fillWidth: true
                 from: 0.0
                 to: 1.0
-                value: inVolume
-                isMuted: inMuted
-                showPeak: true
-                peak: inMuted ? 0.0 : micPeakMonitor.peak
+                value: masterViewRoot.inVolume
+                isMuted: masterViewRoot.inMuted
+                showPeak: false
+                peak: 0.0
 
                 onMoved: (val) => {
-                    if (defaultSource && defaultSource.audio) {
-                        defaultSource.audio.volume = val;
+                    if (masterViewRoot.defaultSource && masterViewRoot.defaultSource.audio) {
+                        masterViewRoot.defaultSource.audio.volume = val;
                     }
                 }
             }
         }
-    }
-
-    // =========================================================================
-    // Footer: Status & PipeWire Telemetry (Effortless 12px legibility)
-    // =========================================================================
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 6
-
-        Text {
-            text: masterViewRoot.overdriveUnlocked 
-                  ? "⚡ OVERDRIVE ACTIVE (200% MAX) • DBL-CLICK ICON TO LOCK"
-                  : "󰓅 PipeWire 48kHz / 512 (~10.6ms) • Wannamaker-3"
-            color: masterViewRoot.overdriveUnlocked ? Theme.warning : Theme.subtextDim
-            font.pixelSize: Theme.fontCaption
-            font.bold: masterViewRoot.overdriveUnlocked
-            font.family: Theme.fontFamily
-        }
-
-        Item { Layout.fillWidth: true }
     }
 }
