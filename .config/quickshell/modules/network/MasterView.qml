@@ -6,9 +6,9 @@ import QtQuick.Controls
 import "../../services"
 import "../../components"
 
-// UPLINK deck — Arch-logo-style bento instrumentation deck for the live
-// network stack. Borderless translucent surfaces, hero numerals, subtle fill
-// meters. Fits the 461px panel pane at 1440p without vertical scrolling.
+// UPLINK deck — three calm borderless layers: full-width uplink hero card,
+// quiet status strip, and CAKE/QDISC instrument card. Fits the 461px panel
+// pane at 1440p without vertical scrolling.
 Flickable {
     id: uplinkRoot
 
@@ -30,10 +30,10 @@ Flickable {
     readonly property color cardBg: Qt.rgba(1, 1, 1, 0.045)
     readonly property color trackBg: Qt.rgba(255, 255, 255, 0.05)
 
-    // 184 + 12 + 96 + 12 + 132 = 436 <= 461 (panel inner height @ 1440p)
-    readonly property int heroHeight: Math.round(184 * Theme.uiScale)
-    readonly property int tileHeight: Math.round(96 * Theme.uiScale)
-    readonly property int cakeHeight: Math.round(132 * Theme.uiScale)
+    // 206 + 16 + 112 + 16 + 98 = 448 <= 461 (panel inner height @ 1440p)
+    readonly property int heroHeight: Math.round(206 * Theme.uiScale)
+    readonly property int stripHeight: Math.round(112 * Theme.uiScale)
+    readonly property int cakeHeight: Math.round(98 * Theme.uiScale)
 
     readonly property var services: NetworkService.services || ({})
     readonly property var cakeData: NetworkService.cakeInfo || ({})
@@ -55,10 +55,6 @@ Flickable {
                                            ? (uplinkRoot.firewallInfo.state === "active" || uplinkRoot.firewallInfo.state === "loaded")
                                            : uplinkRoot.nftActive
     readonly property bool cakeActive: !!uplinkRoot.cakeData.active
-    readonly property bool gatewayActive: NetworkService.isConnected
-                                          && NetworkService.gateway !== ""
-                                          && NetworkService.gateway !== undefined
-                                          && NetworkService.gateway !== "—"
 
     readonly property string unboundStatus: uplinkRoot.unboundActive
                                          ? "ACTIVE"
@@ -76,18 +72,6 @@ Flickable {
     readonly property string firewallStatus: uplinkRoot.firewallDetected
                                              ? (uplinkRoot.firewallInfo.state || "—").toUpperCase()
                                              : uplinkRoot.nftStatus
-    readonly property string firewallState: uplinkRoot.firewallDetected
-                                           ? (uplinkRoot.firewallInfo.state || "")
-                                           : uplinkRoot.nftState
-    readonly property string firewallSubtitle: uplinkRoot.firewallState === "loaded"
-                                               ? "oneshot · kernel"
-                                               : (uplinkRoot.firewallDetected ? "firewall" : "not detected")
-    readonly property string nameserverText: {
-        const ns = NetworkService.nameservers;
-        return (ns && ns.length > 0) ? ns.join(" · ") : "—";
-    }
-    readonly property string gatewayText: NetworkService.gateway || "—"
-    readonly property string ipText: "IP " + (NetworkService.ip || "—")
     readonly property string rttText: {
         if (!NetworkService.isConnected) return "—";
         const n = uplinkRoot.numericPart(NetworkService.rtt);
@@ -96,48 +80,20 @@ Flickable {
     readonly property string cakeMode: (uplinkRoot.cakeData.mode || "—").toUpperCase()
     readonly property string cakeBandwidth: uplinkRoot.cakeData.bandwidth || "—"
     readonly property string cakeRtt: uplinkRoot.cakeData.rtt || "—"
-    readonly property string cakeDroppedText: {
-        const c = uplinkRoot.cakeData;
-        const dropped = c.dropped !== undefined ? c.dropped : 0;
-        const over = c.overlimits !== undefined ? c.overlimits : 0;
-        return "dropped " + dropped + " · overlimits " + over;
-    }
-    readonly property string cakeMemText: {
-        const c = uplinkRoot.cakeData;
-        return "mem " + (c.memUsed || "—") + " / " + (c.memMax || "—");
-    }
-    readonly property real memFill: uplinkRoot.computeMemFill(uplinkRoot.cakeData)
     readonly property var tierModel: uplinkRoot.buildTiers(uplinkRoot.cakeData)
+    readonly property real totalTierKbps: {
+        let sum = 0;
+        for (let i = 0; i < uplinkRoot.tierModel.length; i++) {
+            const kbps = Number(uplinkRoot.tierModel[i].kbps);
+            if (isFinite(kbps) && kbps > 0) sum += kbps;
+        }
+        return sum;
+    }
 
     function numericPart(raw) {
         if (raw === undefined || raw === null) return "";
         const m = String(raw).match(/\d+(?:\.\d+)?/);
         return m ? m[0] : "";
-    }
-
-    function parseMem(str) {
-        if (str === undefined || str === null) return 0;
-        const s = String(str).trim().toLowerCase();
-        if (!s) return 0;
-        const m = s.match(/^([0-9]*\.?[0-9]+)\s*([kmgt]?)(?:i?b)?$/);
-        if (!m) return 0;
-        const num = parseFloat(m[1]);
-        if (!isFinite(num)) return 0;
-        const unit = m[2];
-        const mult = unit === "k" ? 1024
-                   : unit === "m" ? 1048576
-                   : unit === "g" ? 1073741824
-                   : unit === "t" ? 1099511627776
-                   : 1;
-        return num * mult;
-    }
-
-    function computeMemFill(info) {
-        if (!info) return 0;
-        const used = uplinkRoot.parseMem(info.memUsed);
-        const max = uplinkRoot.parseMem(info.memMax);
-        if (used <= 0 || max <= 0) return 0;
-        return Math.max(0, Math.min(1, used / max));
     }
 
     function findTier(raw, canonical, index) {
@@ -204,106 +160,82 @@ Flickable {
     }
 
     // ═════════════════════════════════════════════════════════════════
-    // CONTENT
+    // CONTENT — 3 calm layers
     // ═════════════════════════════════════════════════════════════════
     ColumnLayout {
         id: contentLayout
         width: uplinkRoot.contentWidth
-        spacing: Math.round(12 * Theme.uiScale)
+        spacing: Math.round(16 * Theme.uiScale)
 
         // ─────────────────────────────────────────────────────────────
-        // ROW 1 — HERO PAIR (UPLINK / GATEWAY)
+        // LAYER 1 — SINGLE FULL-WIDTH UPLINK HERO CARD
         // ─────────────────────────────────────────────────────────────
-        RowLayout {
+        Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: uplinkRoot.heroHeight
-            spacing: Math.round(12 * Theme.uiScale)
+            radius: Math.round(Theme.radiusPanel * Theme.uiScale)
+            color: uplinkRoot.cardBg
+            border.width: 0
+            clip: true
 
-            // LEFT HERO — UPLINK
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredWidth: 0
-                Layout.fillHeight: true
-                radius: Math.round(Theme.radiusPanel * Theme.uiScale)
-                color: uplinkRoot.cardBg
-                border.width: 0
-                clip: true
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Math.round(18 * Theme.uiScale)
+                anchors.rightMargin: Math.round(18 * Theme.uiScale)
+                anchors.topMargin: Math.round(12 * Theme.uiScale)
+                anchors.bottomMargin: Math.round(16 * Theme.uiScale)
+                spacing: Math.round(4 * Theme.uiScale)
 
-                // Understated bottom fill meter proportional to signal quality.
-                // Inset to match card text margins so rounded corners stay clean.
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.leftMargin: Math.round(18 * Theme.uiScale)
-                    anchors.rightMargin: Math.round(18 * Theme.uiScale)
-                    anchors.bottomMargin: Math.round(8 * Theme.uiScale)
-                    height: Math.max(2, Math.round(3 * Theme.uiScale))
-                    radius: Math.max(1, Math.round(2 * Theme.uiScale))
-                    color: uplinkRoot.trackBg
-                    border.width: 0
+                // Header row — status glyph, title, quiet text actions
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Math.round(8 * Theme.uiScale)
 
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        width: parent.width * Math.max(0, Math.min(1, NetworkService.signalQuality))
-                        radius: Math.max(1, Math.round(2 * Theme.uiScale))
-                        color: Theme.accent
-                        opacity: 0.55
-                        border.width: 0
-                        Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                    Text {
+                        Layout.alignment: Qt.AlignVCenter
+                        text: NetworkService.isWired ? "󰈀" : "󰤨"
+                        color: NetworkService.isConnected ? Theme.accent : Theme.urgent
+                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                        font.family: Theme.fontFamily
+                        Behavior on color { ColorAnimation { duration: 180 } }
                     }
-                }
 
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: Math.round(18 * Theme.uiScale)
-                    anchors.rightMargin: Math.round(18 * Theme.uiScale)
-                    anchors.topMargin: Math.round(12 * Theme.uiScale)
-                    anchors.bottomMargin: Math.round(18 * Theme.uiScale)
-                    spacing: Math.round(4 * Theme.uiScale)
+                    Text {
+                        text: "UPLINK · " + (NetworkService.iface || "—").toUpperCase()
+                        color: Theme.subtextDim
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.bold: true
+                        font.letterSpacing: 1.0
+                        font.family: Theme.fontFamily
+                    }
+                    Item { Layout.fillWidth: true }
 
                     RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(8 * Theme.uiScale)
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: Math.round(20 * Theme.uiScale)
 
+                        // Understated clickable pill actions with mutual breathing room
                         Rectangle {
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: Math.round(6 * Theme.uiScale)
-                            implicitHeight: Math.round(6 * Theme.uiScale)
-                            radius: width / 2
-                            color: NetworkService.isConnected ? Theme.accent : Theme.urgent
-                            border.width: 0
-                            Behavior on color { ColorAnimation { duration: 180 } }
-                        }
-
-                        Text {
-                            text: "UPLINK · " + (NetworkService.iface || "—").toUpperCase()
-                            color: Theme.subtextDim
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                            font.bold: true
-                            font.letterSpacing: 1.0
-                            font.family: Theme.fontFamily
-                        }
-                        Item { Layout.fillWidth: true }
-
-                        Item {
                             id: reconAction
                             Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: reconLabel.implicitWidth
-                            implicitHeight: Math.round(24 * Theme.uiScale)
+                            implicitWidth: reconLabel.implicitWidth + Math.round(20 * Theme.uiScale)
+                            implicitHeight: Math.round(26 * Theme.uiScale)
+                            radius: Math.round(13 * Theme.uiScale)
+                            color: reconMouse.containsMouse
+                                   ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
+                                   : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10)
+                            border.width: 0
+                            Behavior on color { ColorAnimation { duration: 120 } }
 
                             Text {
                                 id: reconLabel
                                 anchors.centerIn: parent
                                 text: "󰤨 RECON"
-                                color: reconMouse.containsMouse ? Theme.accent : Theme.subtext
+                                color: Theme.accent
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.bold: true
                                 font.letterSpacing: 1.0
                                 font.family: Theme.fontFamily
-                                Behavior on color { ColorAnimation { duration: 120 } }
                             }
 
                             MouseArea {
@@ -315,23 +247,28 @@ Flickable {
                             }
                         }
 
-                        Item {
+                        Rectangle {
                             id: severAction
                             Layout.alignment: Qt.AlignVCenter
                             visible: NetworkService.isConnected
-                            implicitWidth: severLabel.implicitWidth
-                            implicitHeight: Math.round(24 * Theme.uiScale)
+                            implicitWidth: severLabel.implicitWidth + Math.round(20 * Theme.uiScale)
+                            implicitHeight: Math.round(26 * Theme.uiScale)
+                            radius: Math.round(13 * Theme.uiScale)
+                            color: severMouse.containsMouse
+                                   ? Qt.rgba(Theme.urgent.r, Theme.urgent.g, Theme.urgent.b, 0.24)
+                                   : Qt.rgba(Theme.urgent.r, Theme.urgent.g, Theme.urgent.b, 0.08)
+                            border.width: 0
+                            Behavior on color { ColorAnimation { duration: 120 } }
 
                             Text {
                                 id: severLabel
                                 anchors.centerIn: parent
                                 text: "󰤭 SEVER"
-                                color: severMouse.containsMouse ? Theme.urgent : Theme.subtext
+                                color: Theme.urgent
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.bold: true
                                 font.letterSpacing: 1.0
                                 font.family: Theme.fontFamily
-                                Behavior on color { ColorAnimation { duration: 120 } }
                             }
 
                             MouseArea {
@@ -343,15 +280,33 @@ Flickable {
                             }
                         }
                     }
+                }
 
-                    Item {
+                // Hero body — two aligned columns: signal/ssid (left) and rtt/route (right)
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: Math.round(16 * Theme.uiScale)
+
+                    // Left column — SIGNAL metric + SSID/Band metadata
+                    ColumnLayout {
                         Layout.fillWidth: true
+                        Layout.preferredWidth: 1
                         Layout.fillHeight: true
+                        Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+                        spacing: Math.round(2 * Theme.uiScale)
+
+                        Text {
+                            text: "SIGNAL"
+                            color: Theme.subtextDim
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.bold: true
+                            font.letterSpacing: 1.0
+                            font.family: Theme.fontFamily
+                        }
 
                         RowLayout {
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: Math.round(8 * Theme.uiScale)
+                            spacing: Math.round(4 * Theme.uiScale)
 
                             Text {
                                 text: NetworkService.isConnected ? String(NetworkService.rssi) : "--"
@@ -369,99 +324,50 @@ Flickable {
                                 font.family: Theme.fontFamily
                             }
                         }
-                    }
 
-                    Text {
-                        Layout.fillWidth: true
-                        text: NetworkService.ssid
-                        color: Theme.fgSoft
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
-                        font.bold: true
-                        font.family: Theme.fontFamily
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: NetworkService.band + " · " + NetworkService.phyRate
-                        color: Theme.subtextDim
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                        font.family: Theme.fontFamily
-                        elide: Text.ElideRight
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(20 * Theme.uiScale)
+                        Item { Layout.fillHeight: true }
 
                         Text {
-                            text: "▼ " + NetworkService.rxRate
+                            Layout.fillWidth: true
+                            text: NetworkService.ssid
+                            color: Theme.fgSoft
+                            font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: NetworkService.band
                             color: Theme.subtextDim
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.family: Theme.fontFamily
-                        }
-
-                        Text {
-                            text: "▲ " + NetworkService.txRate
-                            color: Theme.subtextDim
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                            font.family: Theme.fontFamily
+                            elide: Text.ElideRight
                         }
                     }
-                }
-            }
 
-            // RIGHT HERO — GATEWAY / LATENCY
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredWidth: 0
-                Layout.fillHeight: true
-                radius: Math.round(Theme.radiusPanel * Theme.uiScale)
-                color: uplinkRoot.cardBg
-                border.width: 0
-                clip: true
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: Math.round(18 * Theme.uiScale)
-                    anchors.rightMargin: Math.round(18 * Theme.uiScale)
-                    anchors.topMargin: Math.round(12 * Theme.uiScale)
-                    anchors.bottomMargin: Math.round(18 * Theme.uiScale)
-                    spacing: Math.round(4 * Theme.uiScale)
-
-                    RowLayout {
+                    // Right column — RTT metric + IP → Gateway route, starting on the center axis
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: Math.round(8 * Theme.uiScale)
-
-                        Rectangle {
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: Math.round(6 * Theme.uiScale)
-                            implicitHeight: Math.round(6 * Theme.uiScale)
-                            radius: width / 2
-                            color: uplinkRoot.gatewayActive ? Theme.accent : Theme.urgent
-                            border.width: 0
-                            Behavior on color { ColorAnimation { duration: 180 } }
-                        }
+                        Layout.preferredWidth: 1
+                        Layout.fillHeight: true
+                        Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+                        spacing: Math.round(2 * Theme.uiScale)
 
                         Text {
-                            text: "GATEWAY · LATENCY"
+                            Layout.alignment: Qt.AlignLeft
+                            text: "RTT"
                             color: Theme.subtextDim
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.bold: true
                             font.letterSpacing: 1.0
                             font.family: Theme.fontFamily
                         }
-                        Item { Layout.fillWidth: true }
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
 
                         RowLayout {
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: Math.round(8 * Theme.uiScale)
+                            Layout.alignment: Qt.AlignLeft
+                            spacing: Math.round(4 * Theme.uiScale)
 
                             Text {
                                 text: uplinkRoot.rttText
@@ -479,299 +385,256 @@ Flickable {
                                 font.family: Theme.fontFamily
                             }
                         }
-                    }
 
-                    Text {
-                        Layout.fillWidth: true
-                        text: uplinkRoot.gatewayText
-                        color: Theme.fgSoft
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
-                        font.bold: true
-                        font.family: Theme.fontFamily
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: uplinkRoot.ipText
-                        color: Theme.subtextDim
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                        font.family: Theme.fontFamily
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: "DHCP · " + (NetworkService.iface || "—")
-                        color: Theme.subtextDim
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                        font.family: Theme.fontFamily
-                        elide: Text.ElideRight
-                    }
-                }
-            }
-        }
-
-        // ─────────────────────────────────────────────────────────────
-        // ROW 2 — 3 COMPACT BENTO TILES (UNBOUND / NFTABLES / MESH·BT)
-        // ─────────────────────────────────────────────────────────────
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: uplinkRoot.tileHeight
-            spacing: Math.round(12 * Theme.uiScale)
-
-            // TILE 1 — UNBOUND
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredWidth: 0
-                Layout.fillHeight: true
-                radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-                color: uplinkRoot.cardBg
-                border.width: 0
-                clip: true
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: Math.round(18 * Theme.uiScale)
-                    anchors.rightMargin: Math.round(18 * Theme.uiScale)
-                    anchors.topMargin: Math.round(12 * Theme.uiScale)
-                    anchors.bottomMargin: Math.round(12 * Theme.uiScale)
-                    spacing: Math.round(4 * Theme.uiScale)
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(6 * Theme.uiScale)
-
-                        Rectangle {
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: Math.round(6 * Theme.uiScale)
-                            implicitHeight: Math.round(6 * Theme.uiScale)
-                            radius: width / 2
-                            color: uplinkRoot.dnsActive ? Theme.accent : Theme.subtextDim
-                            border.width: 0
-                            Behavior on color { ColorAnimation { duration: 180 } }
-                        }
+                        Item { Layout.fillHeight: true }
 
                         Text {
-                            text: uplinkRoot.dnsTitle
-                            color: Theme.subtextDim
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                            font.bold: true
-                            font.letterSpacing: 1.0
-                            font.family: Theme.fontFamily
-                        }
-                        Item { Layout.fillWidth: true }
-                    }
-
-                    Item { Layout.fillWidth: true; Layout.fillHeight: true }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: uplinkRoot.dnsStatus
-                        color: uplinkRoot.dnsActive ? Theme.accent : Theme.fgSoft
-                        font.pixelSize: Math.round(Theme.fontTitle * Theme.uiScale)
-                        font.bold: true
-                        font.family: Theme.fontFamily
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: uplinkRoot.nameserverText
-                        color: Theme.subtextDim
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                        font.family: Theme.fontFamily
-                        elide: Text.ElideRight
-                    }
-                }
-            }
-
-            // TILE 2 — NFTABLES
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredWidth: 0
-                Layout.fillHeight: true
-                radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-                color: uplinkRoot.cardBg
-                border.width: 0
-                clip: true
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: Math.round(18 * Theme.uiScale)
-                    anchors.rightMargin: Math.round(18 * Theme.uiScale)
-                    anchors.topMargin: Math.round(12 * Theme.uiScale)
-                    anchors.bottomMargin: Math.round(12 * Theme.uiScale)
-                    spacing: Math.round(4 * Theme.uiScale)
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(6 * Theme.uiScale)
-
-                        Rectangle {
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: Math.round(6 * Theme.uiScale)
-                            implicitHeight: Math.round(6 * Theme.uiScale)
-                            radius: width / 2
-                            color: uplinkRoot.firewallActive ? Theme.accent : Theme.subtextDim
-                            border.width: 0
-                            Behavior on color { ColorAnimation { duration: 180 } }
-                        }
-
-                        Text {
-                            text: uplinkRoot.firewallTitle
-                            color: Theme.subtextDim
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                            font.bold: true
-                            font.letterSpacing: 1.0
-                            font.family: Theme.fontFamily
-                        }
-                        Item { Layout.fillWidth: true }
-                    }
-
-                    Item { Layout.fillWidth: true; Layout.fillHeight: true }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: uplinkRoot.firewallStatus
-                        color: uplinkRoot.firewallActive ? Theme.accent : Theme.fgSoft
-                        font.pixelSize: Math.round(Theme.fontTitle * Theme.uiScale)
-                        font.bold: true
-                        font.family: Theme.fontFamily
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: uplinkRoot.firewallSubtitle || ""
-                        color: Theme.subtextDim
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                        font.family: Theme.fontFamily
-                        elide: Text.ElideRight
-                    }
-                }
-            }
-
-            // TILE 3 — MESH / BT
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredWidth: 0
-                Layout.fillHeight: true
-                radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-                color: uplinkRoot.cardBg
-                border.width: 0
-                clip: true
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: Math.round(18 * Theme.uiScale)
-                    anchors.rightMargin: Math.round(18 * Theme.uiScale)
-                    anchors.topMargin: Math.round(12 * Theme.uiScale)
-                    anchors.bottomMargin: Math.round(12 * Theme.uiScale)
-                    spacing: Math.round(4 * Theme.uiScale)
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(6 * Theme.uiScale)
-
-                        Rectangle {
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: Math.round(6 * Theme.uiScale)
-                            implicitHeight: Math.round(6 * Theme.uiScale)
-                            radius: width / 2
-                            color: (NetworkService.tailscaleActive || BluetoothService.isPowered)
-                                   ? Theme.accent
-                                   : Theme.subtextDim
-                            border.width: 0
-                            Behavior on color { ColorAnimation { duration: 180 } }
-                        }
-
-                        Text {
-                            text: "MESH · BT"
-                            color: Theme.subtextDim
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                            font.bold: true
-                            font.letterSpacing: 1.0
-                            font.family: Theme.fontFamily
-                        }
-                        Item { Layout.fillWidth: true }
-
-                        Text {
-                            text: "›"
-                            color: Theme.subtextDim
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignLeft
+                            horizontalAlignment: Text.AlignLeft
+                            text: (NetworkService.ip || "—") + " → " + (NetworkService.gateway || "—")
+                            color: Theme.fgSoft
                             font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                            font.bold: true
                             font.family: Theme.fontFamily
-                        }
-                    }
-
-                    Item { Layout.fillWidth: true; Layout.fillHeight: true }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(14 * Theme.uiScale)
-
-                        Item {
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: tsText.implicitWidth + Math.round(8 * Theme.uiScale)
-                            implicitHeight: Math.round(24 * Theme.uiScale)
-
-                            Text {
-                                id: tsText
-                                anchors.centerIn: parent
-                                text: "TS " + (NetworkService.tailscaleActive ? (NetworkService.tailscaleIp || "—") : "OFF")
-                                color: tsMouse.containsMouse
-                                       ? Theme.fgSoft
-                                       : (NetworkService.tailscaleActive ? Theme.accent : Theme.subtextDim)
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                font.bold: true
-                                font.family: Theme.fontFamily
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                            }
-
-                            MouseArea {
-                                id: tsMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: uplinkRoot.meshRequested()
-                            }
+                            elide: Text.ElideRight
                         }
 
-                        Item {
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: btText.implicitWidth + Math.round(8 * Theme.uiScale)
-                            implicitHeight: Math.round(24 * Theme.uiScale)
-
-                            Text {
-                                id: btText
-                                anchors.centerIn: parent
-                                text: "BT " + (BluetoothService.isPowered ? "ON" : "OFF")
-                                color: btMouse.containsMouse
-                                       ? Theme.fgSoft
-                                       : (BluetoothService.isPowered ? Theme.accent : Theme.subtextDim)
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                font.bold: true
-                                font.family: Theme.fontFamily
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                            }
-
-                            MouseArea {
-                                id: btMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: uplinkRoot.bluetoothRequested()
-                            }
+                        // Empty spacer keeps the route on the same baseline as SSID.
+                        Text {
+                            Layout.alignment: Qt.AlignLeft
+                            text: " "
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         }
-
-                        Item { Layout.fillWidth: true }
                     }
                 }
             }
         }
 
         // ─────────────────────────────────────────────────────────────
-        // ROW 3 — CAKE INSTRUMENT CARD (QDISC / DIFFSERV TIERS)
+        // LAYER 2 — SINGLE QUIET STATUS STRIP CARD
+        // ─────────────────────────────────────────────────────────────
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: uplinkRoot.stripHeight
+            radius: Math.round(Theme.radiusPanel * Theme.uiScale)
+            color: uplinkRoot.cardBg
+            border.width: 0
+            clip: true
+
+            GridLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Math.round(18 * Theme.uiScale)
+                anchors.rightMargin: Math.round(18 * Theme.uiScale)
+                anchors.topMargin: Math.round(12 * Theme.uiScale)
+                anchors.bottomMargin: Math.round(12 * Theme.uiScale)
+                columns: 4
+                columnSpacing: Math.round(16 * Theme.uiScale)
+                rowSpacing: 0
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                // Four strictly equal 25% columns, vertically centred.
+                // DNS
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.fillHeight: true
+                    Layout.alignment: Qt.AlignVCenter
+
+                    ColumnLayout {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Math.round(2 * Theme.uiScale)
+
+                        RowLayout {
+                            spacing: Math.round(6 * Theme.uiScale)
+
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "󰒃"
+                                color: uplinkRoot.dnsActive ? Theme.accent : Theme.subtextDim
+                                font.pixelSize: Math.round(18 * Theme.uiScale)
+                                font.family: Theme.fontFamily
+                                Behavior on color { ColorAnimation { duration: 180 } }
+                            }
+
+                            Text {
+                                text: uplinkRoot.dnsTitle
+                                color: Theme.subtextDim
+                                font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                                font.bold: true
+                                font.family: Theme.fontFamily
+                            }
+                        }
+
+                        Text {
+                            text: uplinkRoot.dnsStatus
+                            color: uplinkRoot.dnsActive ? Theme.accent : Theme.subtextDim
+                            font.pixelSize: Math.round(24 * Theme.uiScale)
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                        }
+                    }
+                }
+
+                // Firewall
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.fillHeight: true
+                    Layout.alignment: Qt.AlignVCenter
+
+                    ColumnLayout {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Math.round(2 * Theme.uiScale)
+
+                        RowLayout {
+                            spacing: Math.round(6 * Theme.uiScale)
+
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "󰦝"
+                                color: uplinkRoot.firewallActive ? Theme.accent : Theme.subtextDim
+                                font.pixelSize: Math.round(18 * Theme.uiScale)
+                                font.family: Theme.fontFamily
+                                Behavior on color { ColorAnimation { duration: 180 } }
+                            }
+
+                            Text {
+                                text: uplinkRoot.firewallTitle
+                                color: Theme.subtextDim
+                                font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                                font.bold: true
+                                font.family: Theme.fontFamily
+                            }
+                        }
+
+                        Text {
+                            text: uplinkRoot.firewallStatus
+                            color: uplinkRoot.firewallActive ? Theme.accent : Theme.subtextDim
+                            font.pixelSize: Math.round(24 * Theme.uiScale)
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                        }
+                    }
+                }
+
+                // Tailscale (clickable)
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.fillHeight: true
+                    Layout.alignment: Qt.AlignVCenter
+
+                    ColumnLayout {
+                        id: tsCol
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Math.round(2 * Theme.uiScale)
+
+                        RowLayout {
+                            spacing: Math.round(6 * Theme.uiScale)
+
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "󰖂"
+                                color: NetworkService.tailscaleActive ? Theme.accent : Theme.subtextDim
+                                font.pixelSize: Math.round(18 * Theme.uiScale)
+                                font.family: Theme.fontFamily
+                                Behavior on color { ColorAnimation { duration: 180 } }
+                            }
+
+                            Text {
+                                text: "TS"
+                                color: Theme.subtextDim
+                                font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                                font.bold: true
+                                font.family: Theme.fontFamily
+                            }
+                        }
+
+                        Text {
+                            text: NetworkService.tailscaleActive ? "ON" : "OFF"
+                            color: tsMouse.containsMouse
+                                   ? Theme.fgSoft
+                                   : (NetworkService.tailscaleActive ? Theme.accent : Theme.subtextDim)
+                            font.pixelSize: Math.round(24 * Theme.uiScale)
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                        }
+                    }
+
+                    MouseArea {
+                        id: tsMouse
+                        anchors.fill: tsCol
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: uplinkRoot.meshRequested()
+                    }
+                }
+
+                // Bluetooth (clickable)
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.fillHeight: true
+                    Layout.alignment: Qt.AlignVCenter
+
+                    ColumnLayout {
+                        id: btCol
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Math.round(2 * Theme.uiScale)
+
+                        RowLayout {
+                            spacing: Math.round(6 * Theme.uiScale)
+
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "󰂯"
+                                color: BluetoothService.isPowered ? Theme.accent : Theme.subtextDim
+                                font.pixelSize: Math.round(18 * Theme.uiScale)
+                                font.family: Theme.fontFamily
+                                Behavior on color { ColorAnimation { duration: 180 } }
+                            }
+
+                            Text {
+                                text: "BT"
+                                color: Theme.subtextDim
+                                font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                                font.bold: true
+                                font.family: Theme.fontFamily
+                            }
+                        }
+
+                        Text {
+                            text: (BluetoothService.isPowered ? "ON" : "OFF") + " ›"
+                            color: btMouse.containsMouse
+                                   ? Theme.fgSoft
+                                   : (BluetoothService.isPowered ? Theme.accent : Theme.subtextDim)
+                            font.pixelSize: Math.round(24 * Theme.uiScale)
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                        }
+                    }
+
+                    MouseArea {
+                        id: btMouse
+                        anchors.fill: btCol
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: uplinkRoot.bluetoothRequested()
+                    }
+                }
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        // LAYER 3 — CALM CAKE · QDISC CARD
         // ─────────────────────────────────────────────────────────────
         Rectangle {
             Layout.fillWidth: true
@@ -782,29 +645,30 @@ Flickable {
             clip: true
 
             ColumnLayout {
-                anchors.fill: parent
+                anchors.left: parent.left
+                anchors.right: parent.right
                 anchors.leftMargin: Math.round(18 * Theme.uiScale)
                 anchors.rightMargin: Math.round(18 * Theme.uiScale)
-                anchors.topMargin: Math.round(12 * Theme.uiScale)
-                anchors.bottomMargin: Math.round(12 * Theme.uiScale)
-                spacing: Math.round(8 * Theme.uiScale)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Math.round(12 * Theme.uiScale)
 
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Math.round(8 * Theme.uiScale)
 
-                    Rectangle {
+                    Text {
                         Layout.alignment: Qt.AlignVCenter
-                        implicitWidth: Math.round(6 * Theme.uiScale)
-                        implicitHeight: Math.round(6 * Theme.uiScale)
-                        radius: width / 2
+                        text: "󰓅"
                         color: uplinkRoot.cakeActive ? Theme.accent : Theme.subtextDim
-                        border.width: 0
+                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                        font.family: Theme.fontFamily
                         Behavior on color { ColorAnimation { duration: 180 } }
                     }
 
                     Text {
-                        text: "CAKE · QDISC"
+                        text: uplinkRoot.cakeActive
+                              ? "CAKE · QDISC"
+                              : "QDISC · " + (uplinkRoot.cakeData.qdisc || "none").toUpperCase()
                         color: Theme.subtextDim
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.bold: true
@@ -838,10 +702,9 @@ Flickable {
                     }
                 }
 
-                // Active CAKE body: priority-share stacked bar + legend + live stats
+                // Active CAKE body: priority-share stacked bar + legend
                 ColumnLayout {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
                     visible: uplinkRoot.cakeActive
                     spacing: Math.round(8 * Theme.uiScale)
 
@@ -854,7 +717,8 @@ Flickable {
                         border.width: 0
                         clip: true
 
-                        RowLayout {
+                        Row {
+                            id: cakeBarRow
                             anchors.fill: parent
                             spacing: Math.round(2 * Theme.uiScale)
 
@@ -864,9 +728,8 @@ Flickable {
                                 delegate: Rectangle {
                                     id: tierSeg
                                     required property var modelData
-                                    Layout.fillHeight: true
-                                    Layout.fillWidth: true
-                                    Layout.preferredWidth: Math.max(4, tierSeg.modelData.kbps)
+                                    width: Math.max(4, (cakeBarRow.width - (uplinkRoot.tierModel.length - 1) * cakeBarRow.spacing) * (tierSeg.modelData.kbps / Math.max(1, uplinkRoot.totalTierKbps)))
+                                    height: cakeBarRow.height
                                     color: tierSeg.modelData.color
                                     border.width: 0
                                 }
@@ -913,61 +776,12 @@ Flickable {
                             }
                         }
                     }
-
-                    Item { Layout.fillWidth: true; Layout.fillHeight: true }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(4 * Theme.uiScale)
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Math.round(8 * Theme.uiScale)
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: uplinkRoot.cakeDroppedText
-                                color: Theme.subtextDim
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                font.family: Theme.fontFamily
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                text: uplinkRoot.cakeMemText
-                                color: Theme.subtextDim
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                font.family: Theme.fontFamily
-                            }
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Math.max(2, Math.round(3 * Theme.uiScale))
-                            radius: Math.max(1, Math.round(1.5 * Theme.uiScale))
-                            color: uplinkRoot.trackBg
-                            border.width: 0
-                            clip: true
-
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                width: parent.width * uplinkRoot.memFill
-                                radius: Math.max(1, Math.round(1.5 * Theme.uiScale))
-                                color: Theme.accent
-                                opacity: 0.65
-                                border.width: 0
-                                Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                            }
-                        }
-                    }
                 }
 
                 // Inactive fallback
                 Item {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
+                    Layout.preferredHeight: Math.round(20 * Theme.uiScale)
                     visible: !uplinkRoot.cakeActive
 
                     Text {
