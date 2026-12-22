@@ -94,7 +94,7 @@ Item {
                             anchors.centerIn: parent
                             text: "‹"
                             color: prevMonthArea.containsMouse ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: Math.round(17 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontTitle * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -122,7 +122,7 @@ Item {
                             ]
                             text: monthNames[monthViewRoot.viewMonth]
                             color: Theme.fgSoft
-                            font.pixelSize: Math.round(15 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -152,7 +152,7 @@ Item {
                             anchors.centerIn: parent
                             text: "›"
                             color: nextMonthArea.containsMouse ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: Math.round(17 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontTitle * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -189,7 +189,7 @@ Item {
                             anchors.centerIn: parent
                             text: "‹"
                             color: prevYearArea.containsMouse ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: Math.round(16 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -213,7 +213,7 @@ Item {
                             anchors.centerIn: parent
                             text: monthViewRoot.viewYear.toString()
                             color: Theme.fgSoft
-                            font.pixelSize: Math.round(15 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -243,7 +243,7 @@ Item {
                             anchors.centerIn: parent
                             text: "›"
                             color: nextYearArea.containsMouse ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: Math.round(16 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -277,7 +277,7 @@ Item {
                         anchors.centerIn: parent
                         text: "󰃭"
                         color: todayMouse.containsMouse ? Theme.accent : Theme.subtextDim
-                        font.pixelSize: Math.round(16 * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                         Behavior on color { ColorAnimation { duration: 120 } }
                     }
 
@@ -321,7 +321,7 @@ Item {
                             anchors.centerIn: parent
                             text: modelData.name
                             color: modelData.color
-                            font.pixelSize: Math.round(13 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                             opacity: 0.90
@@ -405,7 +405,7 @@ Item {
                                     if (index % 7 === 6) return Theme.colorSat; // Saturday Blue
                                     return Theme.fgSoft;
                                 }
-                                font.pixelSize: Math.round(14 * Theme.uiScale)
+                                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                 font.bold: isToday
                                 font.family: Theme.fontFamily
                             }

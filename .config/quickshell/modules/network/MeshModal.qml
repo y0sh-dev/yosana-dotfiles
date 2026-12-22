@@ -33,7 +33,7 @@ Flickable {
             Text {
                 text: "LIVE"
                 color: Theme.accent
-                font.pixelSize: Math.round(10 * Theme.uiScale)
+                font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                 font.bold: true
                 font.letterSpacing: 1.2
                 font.family: Theme.fontFamily
@@ -63,13 +63,13 @@ Flickable {
                     Text {
                         text: "󰖂"
                         color: NetworkService.tailscaleActive ? Theme.accent : Theme.subtextDim
-                        font.pixelSize: Math.round(15 * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                         font.family: Theme.fontFamily
                     }
                     Text {
                         text: "TAILSCALE WIREGUARD"
                         color: Theme.fgSoft
-                        font.pixelSize: Math.round(12 * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.bold: true
                         font.letterSpacing: 1.1
                         font.family: Theme.fontFamily
@@ -89,7 +89,7 @@ Flickable {
                             anchors.centerIn: parent
                             text: NetworkService.tailscaleActive ? "ACTIVE" : "STANDBY"
                             color: NetworkService.tailscaleActive ? Theme.accent : Theme.subtextDim
-                            font.pixelSize: Math.round(10 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                             font.bold: true
                             font.letterSpacing: 0.9
                             font.family: Theme.fontFamily
@@ -148,11 +148,11 @@ Flickable {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 9
-                    Text { text: "󰒃"; color: Theme.accent; font.pixelSize: Math.round(15 * Theme.uiScale); font.family: Theme.fontFamily }
+                    Text { text: "󰒃"; color: Theme.accent; font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale); font.family: Theme.fontFamily }
                     Text {
                         text: "ZERO-TRUST DNS & RESOLVER"
                         color: Theme.fgSoft
-                        font.pixelSize: Math.round(12 * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.bold: true
                         font.letterSpacing: 1.1
                         font.family: Theme.fontFamily
@@ -170,7 +170,7 @@ Flickable {
                             anchors.centerIn: parent
                             text: "PROTECTED"
                             color: Theme.accent
-                            font.pixelSize: Math.round(10 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                             font.bold: true
                             font.letterSpacing: 0.9
                             font.family: Theme.fontFamily
@@ -219,11 +219,11 @@ Flickable {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 9
-                    Text { text: "󰓅"; color: Theme.accent; font.pixelSize: Math.round(15 * Theme.uiScale); font.family: Theme.fontFamily }
+                    Text { text: "󰓅"; color: Theme.accent; font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale); font.family: Theme.fontFamily }
                     Text {
                         text: "TRAFFIC SHAPING (CAKE QDISC)"
                         color: Theme.fgSoft
-                        font.pixelSize: Math.round(12 * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.bold: true
                         font.letterSpacing: 1.1
                         font.family: Theme.fontFamily
@@ -241,7 +241,7 @@ Flickable {
                             anchors.centerIn: parent
                             text: "LAMINAR"
                             color: Theme.accent
-                            font.pixelSize: Math.round(10 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                             font.bold: true
                             font.letterSpacing: 0.9
                             font.family: Theme.fontFamily

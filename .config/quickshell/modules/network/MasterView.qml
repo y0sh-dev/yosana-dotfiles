@@ -94,7 +94,7 @@ Flickable {
                                   ? (NetworkService.band + "  ·  " + NetworkService.freq + "  ·  PHY " + NetworkService.phyRate)
                                   : "Uplink severed"
                             color: Theme.subtextDim
-                            font.pixelSize: Math.round(12 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.family: Theme.fontFamily
                         }
                     }
@@ -110,7 +110,7 @@ Flickable {
                             anchors.right: parent.right
                             text: NetworkService.isConnected ? "LINK NOMINAL" : "LINK DOWN"
                             color: NetworkService.isConnected ? Theme.accent : Theme.urgent
-                            font.pixelSize: Math.round(10 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                             font.bold: true
                             font.letterSpacing: 1.2
                             font.family: Theme.fontFamily
@@ -122,7 +122,7 @@ Flickable {
                             visible: NetworkService.isConnected
                             text: "SEVER UPLINK"
                             color: severMouse.containsMouse ? Theme.urgent : Theme.subtextDim
-                            font.pixelSize: Math.round(10 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                             font.bold: true
                             font.letterSpacing: 1.0
                             font.family: Theme.fontFamily
@@ -157,7 +157,7 @@ Flickable {
                         Text {
                             text: NetworkService.ip
                             color: Theme.fgSoft
-                            font.pixelSize: Math.round(14 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -192,7 +192,7 @@ Flickable {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: NetworkService.isConnected ? (NetworkService.rssi + " dBm") : "—"
                                 color: Theme.fgSoft
-                                font.pixelSize: Math.round(13 * Theme.uiScale)
+                                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                 font.bold: true
                                 font.family: Theme.fontFamily
                             }
@@ -207,7 +207,7 @@ Flickable {
                         Text {
                             text: NetworkService.rtt
                             color: Theme.fgSoft
-                            font.pixelSize: Math.round(14 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -229,7 +229,7 @@ Flickable {
                         Text {
                             text: "▲ " + NetworkService.txRate + "    ▼ " + NetworkService.rxRate
                             color: Theme.subtextDim
-                            font.pixelSize: Math.round(11 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -309,7 +309,7 @@ Flickable {
                         Text {
                             text: "Tailscale WireGuard"
                             color: Theme.fgSoft
-                            font.pixelSize: Math.round(13 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -318,7 +318,7 @@ Flickable {
                                   ? ("Mesh " + NetworkService.tailscaleIp + " · MagicDNS")
                                   : "Tunnel offline"
                             color: Theme.subtextDim
-                            font.pixelSize: Math.round(11 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.family: Theme.fontFamily
                         }
                     }
@@ -326,7 +326,7 @@ Flickable {
                     Text {
                         text: NetworkService.tailscaleActive ? "ACTIVE" : "OFF"
                         color: NetworkService.tailscaleActive ? Theme.accent : Theme.subtextDim
-                        font.pixelSize: Math.round(10 * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                         font.bold: true
                         font.letterSpacing: 1.0
                         font.family: Theme.fontFamily
@@ -348,14 +348,14 @@ Flickable {
                         Text {
                             text: "Zero-Trust DNS & Shaping"
                             color: Theme.fgSoft
-                            font.pixelSize: Math.round(13 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
                         Text {
                             text: NetworkService.dnsStatus + " · CAKE " + NetworkService.cakeStatus
                             color: Theme.subtextDim
-                            font.pixelSize: Math.round(11 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.family: Theme.fontFamily
                         }
                     }
@@ -363,7 +363,7 @@ Flickable {
                     Text {
                         text: "PROTECTED"
                         color: Theme.accent
-                        font.pixelSize: Math.round(10 * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                         font.bold: true
                         font.letterSpacing: 1.0
                         font.family: Theme.fontFamily
@@ -420,7 +420,7 @@ Flickable {
                         Text {
                             text: BluetoothService.isPowered ? "Bluetooth Controller" : "Radio Powered Down"
                             color: Theme.fgSoft
-                            font.pixelSize: Math.round(13 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -431,7 +431,7 @@ Flickable {
                                      ? (BluetoothService.activeDevice.name + " · linked")
                                      : (BluetoothService.devices.length + " paired · none linked"))
                             color: Theme.subtextDim
-                            font.pixelSize: Math.round(11 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.family: Theme.fontFamily
                         }
                     }
@@ -439,7 +439,7 @@ Flickable {
                     Text {
                         text: BluetoothService.isPowered ? "ONLINE" : "OFFLINE"
                         color: BluetoothService.isPowered ? Theme.accent : Theme.subtextDim
-                        font.pixelSize: Math.round(10 * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontMicro * Theme.uiScale)
                         font.bold: true
                         font.letterSpacing: 1.0
                         font.family: Theme.fontFamily

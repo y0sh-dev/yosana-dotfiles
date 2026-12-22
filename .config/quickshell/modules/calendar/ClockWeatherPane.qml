@@ -53,7 +53,7 @@ ColumnLayout {
                 Text {
                     text: "GMT+9"
                     color: Theme.subtextDim
-                    font.pixelSize: Math.round(16 * Theme.uiScale)
+                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                     font.bold: true
                     font.family: Theme.fontFamily
                     anchors.baseline: parent.children[0].baseline
@@ -78,7 +78,7 @@ ColumnLayout {
                 Text {
                     text: "·"
                     color: Theme.subtextDim
-                    font.pixelSize: Math.round(18 * Theme.uiScale)
+                    font.pixelSize: Math.round(Theme.fontTitle * Theme.uiScale)
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -144,7 +144,7 @@ ColumnLayout {
                         Text {
                             text: WeatherService.desc
                             color: Theme.fgSoft
-                            font.pixelSize: Math.round(15 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -175,7 +175,7 @@ ColumnLayout {
                             Text {
                                 text: "󰍎"
                                 color: Theme.accent
-                                font.pixelSize: Math.round(14 * Theme.uiScale)
+                                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                 font.family: Theme.fontFamily
                                 anchors.verticalCenter: parent.verticalCenter
                             }
@@ -183,7 +183,7 @@ ColumnLayout {
                             Text {
                                 text: WeatherService.currentRomaji
                                 color: Theme.fgSoft
-                                font.pixelSize: Math.round(13 * Theme.uiScale)
+                                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                 font.bold: true
                                 font.family: Theme.fontFamily
                                 anchors.verticalCenter: parent.verticalCenter
@@ -192,7 +192,7 @@ ColumnLayout {
                             Text {
                                 text: "▾"
                                 color: Theme.subtextDim
-                                font.pixelSize: Math.round(11 * Theme.uiScale)
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -214,7 +214,7 @@ ColumnLayout {
                         Text {
                             text: WeatherService.maxTemp + " ↑"
                             color: Theme.fgSoft
-                            font.pixelSize: Math.round(15 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -222,7 +222,7 @@ ColumnLayout {
                         Text {
                             text: WeatherService.minTemp + " ↓"
                             color: Theme.subtextDim
-                            font.pixelSize: Math.round(15 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -250,14 +250,14 @@ ColumnLayout {
                         Text {
                             text: "󰖖"
                             color: Theme.accent
-                            font.pixelSize: Math.round(18 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontTitle * Theme.uiScale)
                             font.family: Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: "Rain " + WeatherService.rainChance
                             color: Theme.fgSoft
-                            font.pixelSize: Math.round(13 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
@@ -280,14 +280,14 @@ ColumnLayout {
                         Text {
                             text: "󰖝"
                             color: Theme.accent
-                            font.pixelSize: Math.round(18 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontTitle * Theme.uiScale)
                             font.family: Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: (WeatherService.windDir ? (WeatherService.windDir + " ") : "") + WeatherService.wind
                             color: Theme.fgSoft
-                            font.pixelSize: Math.round(13 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
@@ -310,14 +310,14 @@ ColumnLayout {
                         Text {
                             text: "󰖎"
                             color: Theme.accent
-                            font.pixelSize: Math.round(18 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontTitle * Theme.uiScale)
                             font.family: Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: "Hum " + WeatherService.humidity
                             color: Theme.fgSoft
-                            font.pixelSize: Math.round(13 * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                             font.bold: true
                             font.family: Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
@@ -361,7 +361,7 @@ ColumnLayout {
                                 Text {
                                     text: modelData.day
                                     color: Theme.fgSoft
-                                    font.pixelSize: Math.round(16 * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                                     font.bold: true
                                     font.family: Theme.fontFamily
                                 }
@@ -382,14 +382,14 @@ ColumnLayout {
                                 Text {
                                     text: "󰔄"
                                     color: Theme.accent
-                                    font.pixelSize: Math.round(14 * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                     font.family: Theme.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 Text {
                                     text: modelData.max + "  /  " + modelData.min
                                     color: Theme.fgSoft
-                                    font.pixelSize: Math.round(15 * Theme.uiScale)
+                                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                                     font.bold: true
                                     font.family: Theme.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
@@ -405,14 +405,14 @@ ColumnLayout {
                                     Text {
                                         text: "󰖖"
                                         color: Theme.accent
-                                        font.pixelSize: Math.round(14 * Theme.uiScale)
+                                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                         font.family: Theme.fontFamily
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
                                     Text {
                                         text: modelData.rainChance
                                         color: Theme.subtextDim
-                                        font.pixelSize: Math.round(14 * Theme.uiScale)
+                                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                         font.bold: true
                                         font.family: Theme.fontFamily
                                         anchors.verticalCenter: parent.verticalCenter
@@ -424,14 +424,14 @@ ColumnLayout {
                                     Text {
                                         text: "󰖝"
                                         color: Theme.accent
-                                        font.pixelSize: Math.round(14 * Theme.uiScale)
+                                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                         font.family: Theme.fontFamily
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
                                     Text {
                                         text: (modelData.windDir ? (modelData.windDir + " ") : "") + modelData.windSpeed
                                         color: Theme.subtextDim
-                                        font.pixelSize: Math.round(14 * Theme.uiScale)
+                                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                         font.bold: true
                                         font.family: Theme.fontFamily
                                         anchors.verticalCenter: parent.verticalCenter
