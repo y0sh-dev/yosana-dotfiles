@@ -49,6 +49,7 @@
   - `layers/`: Wayland/Hyprland shell layers (TopBar, popups, widgets).
   - `components/`: Modular UI widgets (Workspaces, Clock, etc.).
   - `services/`: State collectors and backend listeners (HyprlandState, TimeService, etc.).
+  - `docs/design-axis.md`: Quickshell UI design rules (borderless `panelBgSoft`, `12px` font floor, quiet actions, transit motion override, mandatory `quickshell log` check). Read before any UI/QML design change.
 - **Related Rice Configs**: `.config/hypr/`, `.config/kitty/`, `.config/eww/` (reference/legacy).
 - **Designated Experimentation Spaces**:
   - `~/Documents/Projects/Trialspace/{project}/`: Persistent playgrounds, PoCs, and structured benchmarks (strict hierarchy).
@@ -61,9 +62,9 @@ Verification commands are maintained dynamically based on active work targets:
   ```bash
   qmllint /home/yukkkk1/.config/quickshell/shell.qml /home/yukkkk1/.config/quickshell/components/*.qml /home/yukkkk1/.config/quickshell/layers/*.qml /home/yukkkk1/.config/quickshell/services/*.qml
   ```
-- **Quickshell Runtime Test (Foreground / Isolated)**:
+- **Quickshell Runtime Log Check (Mandatory after QML edits)**:
   ```bash
-  quickshell -p /home/yukkkk1/.config/quickshell/shell.qml
+  quickshell log --tail 20
   ```
 
 ## 5. Fallback Safety Set
