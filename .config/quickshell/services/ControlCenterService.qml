@@ -8,7 +8,7 @@ QtObject {
 
     signal closeRequested()
 
-    readonly property string homeDir: (Quickshell.env("HOME") || "/home/yukkkk1")
+    readonly property string homeDir: (Quickshell.env("HOME") || "")
     readonly property string stateFile: homeDir + "/.local/state/quickshell/control_center.json"
 
     // Live states
