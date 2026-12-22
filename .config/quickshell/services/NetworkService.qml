@@ -32,6 +32,22 @@ QtObject {
     property string tailscaleIp: "—"
     property string dnsStatus: "DoT (853) · RPZ Shielded"
     property string cakeStatus: "Laminar · 0 drops"
+    property string gateway: "—"
+    property var services: ({})
+    property var nameservers: []
+    property var networkctlLinks: []
+    property var cakeInfo: ({
+        active: false,
+        mode: "",
+        bandwidth: "",
+        rtt: "",
+        overhead: "",
+        dropped: 0,
+        overlimits: 0,
+        memUsed: "",
+        memMax: "",
+        tiers: []
+    })
 
     // ── Wi-Fi recon ─────────────────────────────────────────────────
     property var scanResults: []
@@ -91,6 +107,11 @@ QtObject {
                     if (obj.rtt !== undefined) networkService.rtt = obj.rtt;
                     if (obj.tailscaleActive !== undefined) networkService.tailscaleActive = obj.tailscaleActive;
                     if (obj.tailscaleIp !== undefined) networkService.tailscaleIp = obj.tailscaleIp;
+                    if (obj.gateway !== undefined) networkService.gateway = obj.gateway;
+                    if (obj.services !== undefined) networkService.services = obj.services;
+                    if (obj.nameservers !== undefined) networkService.nameservers = obj.nameservers;
+                    if (obj.networkctl !== undefined) networkService.networkctlLinks = obj.networkctl;
+                    if (obj.cake !== undefined) networkService.cakeInfo = obj.cake;
 
                     if (obj.rxBps !== undefined) {
                         networkService.rxBps = obj.rxBps;
