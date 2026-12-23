@@ -33,6 +33,7 @@ QtObject {
     // T1-3 Time notification preferences
     property bool timeNotifySound: true
     property string timeNotifyStyle: "normal"
+    property string timeNotifySoundPath: "/usr/share/sounds/freedesktop/stereo/complete.oga"
 
     // Look studio states (L2-3 Display)
     property int nightTemp: 0
@@ -612,12 +613,27 @@ QtObject {
             "notify-send", "-u", urgency, "-t", timeout, title, body
         ]);
         if (timeNotifySound) {
-            Quickshell.execDetached([
-                "sh", "-c",
-                "if command -v pw-play >/dev/null 2>&1; then pw-play \"$1\" >/dev/null 2>&1; elif command -v paplay >/dev/null 2>&1; then paplay \"$1\" >/dev/null 2>&1; fi",
-                "_", "/usr/share/sounds/freedesktop/stereo/complete.oga"
-            ]);
+            playTimeSound(timeNotifySoundPath);
         }
+    }
+
+    function playTimeSound(path) {
+        var p = ("" + (path || "")).trim();
+        if (!p) return;
+        Quickshell.execDetached([
+            "sh", "-c",
+            "p=\"$1\"; [ -f \"$p\" ] || exit 0; if command -v pw-play >/dev/null 2>&1; then pw-play \"$p\" >/dev/null 2>&1; elif command -v paplay >/dev/null 2>&1; then paplay \"$p\" >/dev/null 2>&1; fi",
+            "_", p
+        ]);
+    }
+
+    function playTimeSoundTest() {
+        if (!timeNotifySound) return;
+        playTimeSound(timeNotifySoundPath);
+    }
+
+    function testTimeNotification() {
+        notifyTimeEvent("Control Center", "Test notification (" + timeNotifyStyle + ")");
     }
 
     function syncStates() {
@@ -631,7 +647,8 @@ QtObject {
             enabledIds: enabledIds,
             colorHistory: colorHistory,
             timeNotifySound: timeNotifySound,
-            timeNotifyStyle: timeNotifyStyle
+            timeNotifyStyle: timeNotifyStyle,
+            timeNotifySoundPath: timeNotifySoundPath
         });
         saveProc.command = ["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s\n' \"$2\" > \"$1\"", "_", stateFile, json];
         saveProc.running = true;
@@ -779,6 +796,9 @@ QtObject {
                             || parsed.timeNotifyStyle === "urgent"
                             || parsed.timeNotifyStyle === "persistent")) {
                         ctrl.timeNotifyStyle = parsed.timeNotifyStyle;
+                    }
+                    if (parsed && typeof parsed.timeNotifySoundPath === "string") {
+                        ctrl.timeNotifySoundPath = parsed.timeNotifySoundPath.trim();
                     }
                 } catch (e) {
                     console.warn("ControlCenterService config parse error:", e);

@@ -88,6 +88,17 @@ PanelWindow {
         controlRoot.timerRemaining = controlRoot.timerPresetMinutes * 60;
     }
 
+    function setCustomTimerDuration(totalSeconds) {
+        var sec = Math.round(Number(totalSeconds) || 0);
+        sec = Math.max(1, Math.min(5999, sec));
+        controlRoot.timerRunning = false;
+        controlRoot.timerStarted = false;
+        controlRoot.timerRemaining = sec;
+        if (sec % 60 === 0) {
+            controlRoot.timerPresetMinutes = sec / 60;
+        }
+    }
+
     function pomodoroDuration(phase) {
         return (phase === "focus" ? 25 : 5) * 60;
     }
@@ -519,6 +530,7 @@ PanelWindow {
                         stopwatchRunning: controlRoot.stopwatchRunning
                         stopwatchLaps: controlRoot.stopwatchLaps
                         onTimerPresetSelected: function(minutes) { controlRoot.selectTimerPreset(minutes) }
+                        onTimerCustomDurationSet: function(totalSeconds) { controlRoot.setCustomTimerDuration(totalSeconds) }
                         onTimerToggled: controlRoot.toggleTimer()
                         onTimerResetRequested: controlRoot.resetTimer()
                         onPomodoroToggled: controlRoot.togglePomodoro()
