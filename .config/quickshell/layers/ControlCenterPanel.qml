@@ -30,10 +30,12 @@ PanelWindow {
     // Shared Pomodoro state
     property string pomodoroPhase: "focus"
     property int pomodoroRound: 1
+    property int pomodoroFocusMinutes: 25
+    property int pomodoroBreakMinutes: 5
     property int pomodoroRemaining: 25 * 60
     property bool pomodoroRunning: false
     readonly property bool pomodoroVisible: pomodoroRunning
-        || pomodoroRemaining < 25 * 60
+        || pomodoroRemaining < pomodoroDuration(pomodoroPhase)
         || pomodoroRound > 1
 
     // Shared Stopwatch state
@@ -100,7 +102,25 @@ PanelWindow {
     }
 
     function pomodoroDuration(phase) {
-        return (phase === "focus" ? 25 : 5) * 60;
+        return (phase === "focus"
+            ? controlRoot.pomodoroFocusMinutes
+            : controlRoot.pomodoroBreakMinutes) * 60;
+    }
+
+    function setPomodoroDurations(focusMin, breakMin) {
+        var rawFocus = Number(focusMin);
+        var rawBreak = Number(breakMin);
+        var f = isNaN(rawFocus)
+            ? controlRoot.pomodoroFocusMinutes
+            : Math.max(1, Math.min(120, Math.round(rawFocus)));
+        var b = isNaN(rawBreak)
+            ? controlRoot.pomodoroBreakMinutes
+            : Math.max(1, Math.min(60, Math.round(rawBreak)));
+        controlRoot.pomodoroFocusMinutes = f;
+        controlRoot.pomodoroBreakMinutes = b;
+        if (!controlRoot.pomodoroRunning) {
+            controlRoot.pomodoroRemaining = controlRoot.pomodoroDuration(controlRoot.pomodoroPhase);
+        }
     }
 
     function togglePomodoro() {
@@ -129,19 +149,19 @@ PanelWindow {
         controlRoot.pomodoroRunning = false;
         controlRoot.pomodoroPhase = "focus";
         controlRoot.pomodoroRound = 1;
-        controlRoot.pomodoroRemaining = 25 * 60;
+        controlRoot.pomodoroRemaining = controlRoot.pomodoroFocusMinutes * 60;
     }
 
     function completePomodoroPhase() {
         controlRoot.pomodoroRunning = false;
         if (controlRoot.pomodoroPhase === "focus") {
             controlRoot.pomodoroPhase = "break";
-            controlRoot.pomodoroRemaining = 5 * 60;
+            controlRoot.pomodoroRemaining = controlRoot.pomodoroBreakMinutes * 60;
             ControlCenterService.notifyTimeEvent("Pomodoro", "Focus complete - take a break");
         } else {
             controlRoot.pomodoroPhase = "focus";
             controlRoot.pomodoroRound += 1;
-            controlRoot.pomodoroRemaining = 25 * 60;
+            controlRoot.pomodoroRemaining = controlRoot.pomodoroFocusMinutes * 60;
             ControlCenterService.notifyTimeEvent("Pomodoro", "Break complete - back to focus");
         }
     }
@@ -230,7 +250,7 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-control"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.exclusiveZone: -1
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: controlRoot.isOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     readonly property var modeOrder: ["night_light", "dnd", "caffeine", "power_profile"]
     readonly property var captureOrder: ["screenshot_region", "screenshot_full", "screen_record", "color_picker"]
@@ -524,6 +544,8 @@ PanelWindow {
                         timerText: controlRoot.formatTimer(controlRoot.timerRemaining)
                         pomodoroPhase: controlRoot.pomodoroPhase
                         pomodoroRound: controlRoot.pomodoroRound
+                        pomodoroFocusMinutes: controlRoot.pomodoroFocusMinutes
+                        pomodoroBreakMinutes: controlRoot.pomodoroBreakMinutes
                         pomodoroRemaining: controlRoot.pomodoroRemaining
                         pomodoroRunning: controlRoot.pomodoroRunning
                         stopwatchSeconds: controlRoot.stopwatchSeconds
@@ -536,6 +558,9 @@ PanelWindow {
                         onPomodoroToggled: controlRoot.togglePomodoro()
                         onPomodoroSkipped: controlRoot.skipPomodoro()
                         onPomodoroResetRequested: controlRoot.resetPomodoro()
+                        onPomodoroDurationsSet: function(focusMin, breakMin) {
+                            controlRoot.setPomodoroDurations(focusMin, breakMin)
+                        }
                         onStopwatchToggled: controlRoot.toggleStopwatch()
                         onStopwatchLapRequested: controlRoot.lapStopwatch()
                         onStopwatchResetRequested: controlRoot.resetStopwatch()

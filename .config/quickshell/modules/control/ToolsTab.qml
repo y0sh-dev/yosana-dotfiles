@@ -6,7 +6,7 @@ import "../../services"
 // TOOLS tab: full-height asymmetric Bento studio
 // Left: Time hero (Timer / Pomodoro / Stopwatch + notification prefs)
 // Right: separate pacman/AUR updates card + persistent scratchpad memo
-RowLayout {
+Item {
     id: toolsTabRoot
 
     property bool active: false
@@ -17,6 +17,8 @@ RowLayout {
     property string timerText: "00:00"
     property string pomodoroPhase: "focus"
     property int pomodoroRound: 1
+    property int pomodoroFocusMinutes: 25
+    property int pomodoroBreakMinutes: 5
     property int pomodoroRemaining: 25 * 60
     property bool pomodoroRunning: false
     property int stopwatchSeconds: 0
@@ -27,6 +29,89 @@ RowLayout {
     property bool notifyDrawerOpen: false
     property int customMinutes: 25
     property int customSeconds: 0
+    // Shared menu state: only one dropdown can be open at a time.
+    property string openDropdown: ""
+
+    readonly property var timerMinuteOptions: [
+        { value: 0, label: "0 min" },
+        { value: 1, label: "1 min" },
+        { value: 2, label: "2 min" },
+        { value: 3, label: "3 min" },
+        { value: 5, label: "5 min" },
+        { value: 10, label: "10 min" },
+        { value: 15, label: "15 min" },
+        { value: 20, label: "20 min" },
+        { value: 25, label: "25 min" },
+        { value: 30, label: "30 min" },
+        { value: 45, label: "45 min" },
+        { value: 60, label: "60 min" },
+        { value: 90, label: "90 min" }
+    ]
+    readonly property var timerSecondOptions: [
+        { value: 0, label: "00 sec" },
+        { value: 10, label: "10 sec" },
+        { value: 15, label: "15 sec" },
+        { value: 20, label: "20 sec" },
+        { value: 30, label: "30 sec" },
+        { value: 45, label: "45 sec" }
+    ]
+    readonly property var pomodoroFocusOptions: [
+        { value: 10, label: "10m" },
+        { value: 15, label: "15m" },
+        { value: 20, label: "20m" },
+        { value: 25, label: "25m" },
+        { value: 30, label: "30m" },
+        { value: 45, label: "45m" },
+        { value: 50, label: "50m" },
+        { value: 60, label: "60m" }
+    ]
+    readonly property var pomodoroBreakOptions: [
+        { value: 3, label: "3m" },
+        { value: 5, label: "5m" },
+        { value: 10, label: "10m" },
+        { value: 15, label: "15m" },
+        { value: 20, label: "20m" }
+    ]
+
+    readonly property int dropdownRowHeight: Math.round(30 * Theme.uiScale)
+    readonly property int dropdownMargin: Math.round(Theme.spaceXS * Theme.uiScale)
+    readonly property int dropdownMaxRows: 8
+    readonly property var activeMenuOptions: {
+        if (openDropdown === "timerMin") return timerMinuteOptions;
+        if (openDropdown === "timerSec") return timerSecondOptions;
+        if (openDropdown === "pomoFocus") return pomodoroFocusOptions;
+        if (openDropdown === "pomoBreak") return pomodoroBreakOptions;
+        return [];
+    }
+    readonly property var activeMenuButton: {
+        if (openDropdown === "timerMin") return timerMinButton;
+        if (openDropdown === "timerSec") return timerSecButton;
+        if (openDropdown === "pomoFocus") return pomoFocusButton;
+        if (openDropdown === "pomoBreak") return pomoBreakButton;
+        return null;
+    }
+    readonly property var activeMenuSelectedValue: {
+        if (openDropdown === "timerMin") return customMinutes;
+        if (openDropdown === "timerSec") return customSeconds;
+        if (openDropdown === "pomoFocus") return pomodoroFocusMinutes;
+        if (openDropdown === "pomoBreak") return pomodoroBreakMinutes;
+        return null;
+    }
+    readonly property int activeMenuHeight: Math.min(activeMenuOptions.length, dropdownMaxRows)
+        * dropdownRowHeight + dropdownMargin * 2
+    readonly property int activeMenuWidth: activeMenuButton
+        ? Math.max(Math.round(88 * Theme.uiScale), Math.round(activeMenuButton.width))
+        : Math.round(88 * Theme.uiScale)
+    readonly property point activeMenuAnchor: {
+        if (!activeMenuButton) return Qt.point(0, 0);
+        var gap = Math.round(Theme.spaceXS * Theme.uiScale);
+        var below = activeMenuButton.mapToItem(toolsTabRoot, 0, activeMenuButton.height + gap);
+        if (below.y + activeMenuHeight <= toolsTabRoot.height) {
+            return Qt.point(below.x, below.y);
+        }
+        var above = activeMenuButton.mapToItem(toolsTabRoot, 0, -activeMenuHeight - gap);
+        return Qt.point(below.x, Math.max(0, above.y));
+    }
 
     readonly property bool timeActiveRunning: timeMode === "timer"
         ? timerRunning
@@ -39,6 +124,7 @@ RowLayout {
     signal pomodoroToggled()
     signal pomodoroSkipped()
     signal pomodoroResetRequested()
+    signal pomodoroDurationsSet(int focusMinutes, int breakMinutes)
     signal stopwatchToggled()
     signal stopwatchLapRequested()
     signal stopwatchResetRequested()
@@ -66,45 +152,37 @@ RowLayout {
         return (n < 10 ? "0" : "") + n;
     }
 
-    function syncCustomInputs() {
-        customMinutesInput.text = pad2(customMinutes);
-        customSecondsInput.text = pad2(customSeconds);
+    function toggleDropdown(name) {
+        toolsTabRoot.openDropdown = toolsTabRoot.openDropdown === name ? "" : name;
     }
 
-    function applyCustomTimer() {
-        var mins = Math.max(0, Math.min(99, Math.round(customMinutes)));
-        var secs = Math.max(0, Math.min(59, Math.round(customSeconds)));
-        if (mins === 0 && secs === 0) secs = 1;
-        customMinutes = mins;
-        customSeconds = secs;
-        syncCustomInputs();
-        timerCustomDurationSet(Math.max(1, Math.min(5999, mins * 60 + secs)));
+    function applyTimerDuration(minutes, seconds) {
+        var mins = Math.max(0, Math.min(90, Math.round(Number(minutes) || 0)));
+        var secs = Math.max(0, Math.min(45, Math.round(Number(seconds) || 0)));
+        if (mins === 0 && secs === 0) secs = 10;
+        toolsTabRoot.customMinutes = mins;
+        toolsTabRoot.customSeconds = secs;
+        toolsTabRoot.timerCustomDurationSet(Math.max(10, mins * 60 + secs));
     }
 
-    function stepTimerMinutes(delta) {
-        customMinutes = Math.max(0, Math.min(99, customMinutes + delta));
-        if (customMinutes === 0 && customSeconds === 0) customSeconds = 1;
-        syncCustomInputs();
-        applyCustomTimer();
+    function applyPomodoroDurations(focusMin, breakMin) {
+        var f = Math.max(1, Math.min(120, Math.round(Number(focusMin) || 0)));
+        var b = Math.max(1, Math.min(60, Math.round(Number(breakMin) || 0)));
+        toolsTabRoot.pomodoroDurationsSet(f, b);
     }
 
-    function stepTimerSeconds(delta) {
-        customSeconds = Math.max(0, Math.min(59, customSeconds + delta));
-        if (customMinutes === 0 && customSeconds === 0) customSeconds = 1;
-        syncCustomInputs();
-        applyCustomTimer();
-    }
-
-    function commitMinutesInput(raw) {
-        var v = parseInt(raw, 10);
-        if (!isNaN(v)) customMinutes = Math.max(0, Math.min(99, v));
-        applyCustomTimer();
-    }
-
-    function commitSecondsInput(raw) {
-        var v = parseInt(raw, 10);
-        if (!isNaN(v)) customSeconds = Math.max(0, Math.min(59, v));
-        applyCustomTimer();
+    function selectDropdownValue(value) {
+        var menu = toolsTabRoot.openDropdown;
+        toolsTabRoot.openDropdown = "";
+        if (menu === "timerMin") {
+            toolsTabRoot.applyTimerDuration(value, toolsTabRoot.customSeconds);
+        } else if (menu === "timerSec") {
+            toolsTabRoot.applyTimerDuration(toolsTabRoot.customMinutes, value);
+        } else if (menu === "pomoFocus") {
+            toolsTabRoot.applyPomodoroDurations(value, toolsTabRoot.pomodoroBreakMinutes);
+        } else if (menu === "pomoBreak") {
+            toolsTabRoot.applyPomodoroDurations(toolsTabRoot.pomodoroFocusMinutes, value);
+        }
     }
 
     function saveCustomSoundPath() {
@@ -122,9 +200,8 @@ RowLayout {
 
     onTimerPresetMinutesChanged: {
         if (!timerRunning) {
-            customMinutes = Math.max(0, Math.min(99, timerPresetMinutes));
+            customMinutes = Math.max(0, Math.min(90, timerPresetMinutes));
             customSeconds = 0;
-            syncCustomInputs();
         }
     }
 
@@ -137,7 +214,10 @@ RowLayout {
     }
 
     visible: active
-    spacing: toolsTabRoot.cardGap
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: toolsTabRoot.cardGap
 
     // ── Left column (~55%): T1-3 Time Hero ──────────────────────────────
     Rectangle {
@@ -597,7 +677,6 @@ RowLayout {
                             onClicked: {
                                 toolsTabRoot.customMinutes = toolsPresetPill.modelData;
                                 toolsTabRoot.customSeconds = 0;
-                                toolsTabRoot.syncCustomInputs();
                                 toolsTabRoot.timerPresetSelected(toolsPresetPill.modelData);
                             }
                         }
@@ -607,11 +686,11 @@ RowLayout {
                 Item { Layout.fillWidth: true }
             }
 
-            // Custom timer duration (MM:SS steppers + direct edit)
+            // Custom timer duration (borderless dropdowns)
             RowLayout {
                 visible: toolsTabRoot.timeMode === "timer" && !toolsTabRoot.timerRunning
                 Layout.fillWidth: true
-                spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+                spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
                 Text {
                     text: "Custom"
@@ -623,201 +702,73 @@ RowLayout {
 
                 Item { Layout.preferredWidth: Math.round(Theme.spaceXS * Theme.uiScale) }
 
-                // Minutes: − [ MM ] +
                 Rectangle {
-                    Layout.preferredWidth: Math.round(22 * Theme.uiScale)
+                    id: timerMinButton
+                    Layout.preferredWidth: timerMinButtonLabel.implicitWidth
+                        + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
                     Layout.preferredHeight: Math.round(28 * Theme.uiScale)
                     Layout.alignment: Qt.AlignVCenter
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: minsMinusMouse.containsMouse
-                        ? Qt.rgba(1, 1, 1, 0.055)
-                        : "transparent"
+                    color: timerMinMouse.containsMouse || toolsTabRoot.openDropdown === "timerMin"
+                        ? Qt.rgba(1, 1, 1, 0.08)
+                        : Qt.rgba(0, 0, 0, 0.38)
                     border.width: 0
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
 
                     Text {
-                        anchors.centerIn: parent
-                        text: "−"
-                        color: minsMinusMouse.containsMouse ? Theme.accent : Theme.subtext
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
-                        font.weight: Font.DemiBold
-                    }
-
-                    MouseArea {
-                        id: minsMinusMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: toolsTabRoot.stepTimerMinutes(-1)
-                    }
-                }
-
-                Rectangle {
-                    Layout.preferredWidth: Math.round(38 * Theme.uiScale)
-                    Layout.preferredHeight: Math.round(28 * Theme.uiScale)
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: Qt.rgba(0, 0, 0, 0.26)
-                    border.width: 0
-
-                    TextInput {
-                        id: customMinutesInput
-                        anchors.fill: parent
-                        horizontalAlignment: TextInput.AlignHCenter
-                        verticalAlignment: TextInput.AlignVCenter
-                        text: toolsTabRoot.pad2(toolsTabRoot.customMinutes)
+                        id: timerMinButtonLabel
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.left: parent.left
+                        anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                        text: toolsTabRoot.customMinutes + " min ▾"
                         color: Theme.fgSoft
-                        selectionColor: Theme.accent
-                        selectedTextColor: Theme.fgSoft
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
-                        font.weight: Font.DemiBold
-                        inputMethodHints: Qt.ImhDigitsOnly
-                        validator: IntValidator { bottom: 0; top: 99 }
-                        selectByMouse: true
-
-                        onActiveFocusChanged: {
-                            if (activeFocus) {
-                                selectAll();
-                            } else {
-                                toolsTabRoot.commitMinutesInput(text);
-                            }
-                        }
-                        onAccepted: {
-                            toolsTabRoot.commitMinutesInput(text);
-                            focus = false;
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.preferredWidth: Math.round(22 * Theme.uiScale)
-                    Layout.preferredHeight: Math.round(28 * Theme.uiScale)
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: minsPlusMouse.containsMouse
-                        ? Qt.rgba(1, 1, 1, 0.055)
-                        : "transparent"
-                    border.width: 0
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "+"
-                        color: minsPlusMouse.containsMouse ? Theme.accent : Theme.subtext
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
                     }
 
                     MouseArea {
-                        id: minsPlusMouse
+                        id: timerMinMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: toolsTabRoot.stepTimerMinutes(1)
+                        onClicked: toolsTabRoot.toggleDropdown("timerMin")
                     }
                 }
 
-                Text {
-                    text: ":"
-                    color: Theme.subtext
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
-                    font.weight: Font.Bold
-                }
-
-                // Seconds: − [ SS ] +
                 Rectangle {
-                    Layout.preferredWidth: Math.round(22 * Theme.uiScale)
+                    id: timerSecButton
+                    Layout.preferredWidth: timerSecButtonLabel.implicitWidth
+                        + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
                     Layout.preferredHeight: Math.round(28 * Theme.uiScale)
                     Layout.alignment: Qt.AlignVCenter
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: secsMinusMouse.containsMouse
-                        ? Qt.rgba(1, 1, 1, 0.055)
-                        : "transparent"
+                    color: timerSecMouse.containsMouse || toolsTabRoot.openDropdown === "timerSec"
+                        ? Qt.rgba(1, 1, 1, 0.08)
+                        : Qt.rgba(0, 0, 0, 0.38)
                     border.width: 0
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
 
                     Text {
-                        anchors.centerIn: parent
-                        text: "−"
-                        color: secsMinusMouse.containsMouse ? Theme.accent : Theme.subtext
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
-                        font.weight: Font.DemiBold
-                    }
-
-                    MouseArea {
-                        id: secsMinusMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: toolsTabRoot.stepTimerSeconds(-1)
-                    }
-                }
-
-                Rectangle {
-                    Layout.preferredWidth: Math.round(38 * Theme.uiScale)
-                    Layout.preferredHeight: Math.round(28 * Theme.uiScale)
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: Qt.rgba(0, 0, 0, 0.26)
-                    border.width: 0
-
-                    TextInput {
-                        id: customSecondsInput
-                        anchors.fill: parent
-                        horizontalAlignment: TextInput.AlignHCenter
-                        verticalAlignment: TextInput.AlignVCenter
-                        text: toolsTabRoot.pad2(toolsTabRoot.customSeconds)
+                        id: timerSecButtonLabel
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.left: parent.left
+                        anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                        text: toolsTabRoot.pad2(toolsTabRoot.customSeconds) + " sec ▾"
                         color: Theme.fgSoft
-                        selectionColor: Theme.accent
-                        selectedTextColor: Theme.fgSoft
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
-                        font.weight: Font.DemiBold
-                        inputMethodHints: Qt.ImhDigitsOnly
-                        validator: IntValidator { bottom: 0; top: 59 }
-                        selectByMouse: true
-
-                        onActiveFocusChanged: {
-                            if (activeFocus) {
-                                selectAll();
-                            } else {
-                                toolsTabRoot.commitSecondsInput(text);
-                            }
-                        }
-                        onAccepted: {
-                            toolsTabRoot.commitSecondsInput(text);
-                            focus = false;
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.preferredWidth: Math.round(22 * Theme.uiScale)
-                    Layout.preferredHeight: Math.round(28 * Theme.uiScale)
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: secsPlusMouse.containsMouse
-                        ? Qt.rgba(1, 1, 1, 0.055)
-                        : "transparent"
-                    border.width: 0
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "+"
-                        color: secsPlusMouse.containsMouse ? Theme.accent : Theme.subtext
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
                     }
 
                     MouseArea {
-                        id: secsPlusMouse
+                        id: timerSecMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: toolsTabRoot.stepTimerSeconds(1)
+                        onClicked: toolsTabRoot.toggleDropdown("timerSec")
                     }
                 }
 
@@ -845,6 +796,103 @@ RowLayout {
                     font.family: Theme.fontFamily
                     font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                     font.weight: Font.DemiBold
+                }
+
+                Item { Layout.fillWidth: true }
+            }
+
+            // Pomodoro duration dropdowns (stopped only)
+            RowLayout {
+                visible: toolsTabRoot.timeMode === "pomodoro" && !toolsTabRoot.pomodoroRunning
+                Layout.fillWidth: true
+                spacing: Math.round(Theme.spaceSM * Theme.uiScale)
+
+                Text {
+                    text: "Focus"
+                    color: Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                    font.weight: Font.DemiBold
+                }
+
+                Rectangle {
+                    id: pomoFocusButton
+                    Layout.preferredWidth: pomoFocusButtonLabel.implicitWidth
+                        + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                    Layout.preferredHeight: Math.round(28 * Theme.uiScale)
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                    color: pomoFocusMouse.containsMouse || toolsTabRoot.openDropdown === "pomoFocus"
+                        ? Qt.rgba(1, 1, 1, 0.08)
+                        : Qt.rgba(0, 0, 0, 0.38)
+                    border.width: 0
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Text {
+                        id: pomoFocusButtonLabel
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.left: parent.left
+                        anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                        text: toolsTabRoot.pomodoroFocusMinutes + "m ▾"
+                        color: Theme.fgSoft
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.weight: Font.DemiBold
+                    }
+
+                    MouseArea {
+                        id: pomoFocusMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: toolsTabRoot.toggleDropdown("pomoFocus")
+                    }
+                }
+
+                Item { Layout.preferredWidth: Math.round(Theme.spaceXS * Theme.uiScale) }
+
+                Text {
+                    text: "Break"
+                    color: Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                    font.weight: Font.DemiBold
+                }
+
+                Rectangle {
+                    id: pomoBreakButton
+                    Layout.preferredWidth: pomoBreakButtonLabel.implicitWidth
+                        + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                    Layout.preferredHeight: Math.round(28 * Theme.uiScale)
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                    color: pomoBreakMouse.containsMouse || toolsTabRoot.openDropdown === "pomoBreak"
+                        ? Qt.rgba(1, 1, 1, 0.08)
+                        : Qt.rgba(0, 0, 0, 0.38)
+                    border.width: 0
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Text {
+                        id: pomoBreakButtonLabel
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.left: parent.left
+                        anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                        text: toolsTabRoot.pomodoroBreakMinutes + "m ▾"
+                        color: Theme.fgSoft
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.weight: Font.DemiBold
+                    }
+
+                    MouseArea {
+                        id: pomoBreakMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: toolsTabRoot.toggleDropdown("pomoBreak")
+                    }
                 }
 
                 Item { Layout.fillWidth: true }
@@ -1405,6 +1453,75 @@ RowLayout {
                             memoArea.syncing = false;
                         }
                     }
+                }
+            }
+        }
+    }
+    }
+
+    // Outside-click catcher: closes any open dropdown.
+    MouseArea {
+        anchors.fill: parent
+        visible: toolsTabRoot.openDropdown !== ""
+        z: 10
+        onClicked: toolsTabRoot.openDropdown = ""
+    }
+
+    // Floating borderless dropdown menu (shared by all custom selectors).
+    Rectangle {
+        id: dropdownMenu
+
+        visible: toolsTabRoot.openDropdown !== ""
+        z: 20
+        x: toolsTabRoot.activeMenuAnchor.x
+        y: toolsTabRoot.activeMenuAnchor.y
+        width: toolsTabRoot.activeMenuWidth
+        height: toolsTabRoot.activeMenuHeight
+        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+        color: Theme.panelBg
+        border.width: 0
+        clip: true
+
+        ListView {
+            id: dropdownList
+            anchors.fill: parent
+            anchors.margins: toolsTabRoot.dropdownMargin
+            clip: true
+            spacing: 0
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+            model: toolsTabRoot.activeMenuOptions
+
+            delegate: Rectangle {
+                id: dropdownOption
+                required property var modelData
+                readonly property bool selected: toolsTabRoot.activeMenuSelectedValue === dropdownOption.modelData.value
+
+                width: ListView.view.width
+                height: toolsTabRoot.dropdownRowHeight
+                radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                color: dropdownOption.selected
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                    : (dropdownOptionMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                border.width: 0
+
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: dropdownOption.modelData.label
+                    color: dropdownOption.selected ? Theme.fgSoft : Theme.subtext
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                    font.weight: Font.DemiBold
+                }
+
+                MouseArea {
+                    id: dropdownOptionMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: toolsTabRoot.selectDropdownValue(dropdownOption.modelData.value)
                 }
             }
         }
