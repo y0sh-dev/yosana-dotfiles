@@ -445,7 +445,7 @@ QtObject {
                 "mkdir -p \"$HOME/Pictures/Screenshots\"",
                 "out=\"$HOME/Pictures/Screenshots/recording-$(date +%Y-%m-%d_%H-%M-%S).gif\"",
                 "if [ -f /tmp/qs-record/capture.mp4 ]; then",
-                "  ffmpeg -y -i /tmp/qs-record/capture.mp4 -vf \"fps=15,scale=960:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse\" \"$out\" >/dev/null 2>&1 && rm -f /tmp/qs-record/capture.mp4 && notify-send -t 2000 \"Recording\" \"Saved to $out\"",
+                "  ffmpeg -y -i /tmp/qs-record/capture.mp4 -vf \"fps=15,scale=960:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse\" \"$out\" >/dev/null 2>&1 && notify-send -t 2000 \"Recording\" \"Saved to $out\"; rm -f /tmp/qs-record/capture.mp4",
                 "fi"
             ].join("\n");
             Quickshell.execDetached(["sh", "-c", script]);
@@ -650,7 +650,12 @@ QtObject {
             timeNotifyStyle: timeNotifyStyle,
             timeNotifySoundPath: timeNotifySoundPath
         });
-        saveProc.command = ["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s\n' \"$2\" > \"$1\"", "_", stateFile, json];
+        savePayload = json;
+        if (saveProc.running) {
+            savePending = true;
+            return;
+        }
+        saveProc.command = ["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && tmp=\"$1.tmp.$$\" && printf '%s\n' \"$2\" > \"$tmp\" && mv -f \"$tmp\" \"$1\"", "_", stateFile, savePayload];
         saveProc.running = true;
     }
 
@@ -675,20 +680,40 @@ QtObject {
         }
     }
 
+    property bool memoWritePending: false
+    property string memoWritePayload: ""
+
     property var memoWriteTimer: Timer {
         interval: 400
         repeat: false
         onTriggered: {
+            ctrl.memoWritePayload = ctrl.memoText;
+            if (ctrl.memoWriteProc.running) {
+                ctrl.memoWritePending = true;
+                return;
+            }
             ctrl.memoWriteProc.command = [
                 "sh", "-c",
-                "mkdir -p \"$(dirname \"$1\")\" && printf \"%s\" \"$2\" > \"$1\"",
-                "_", ctrl.memoFile, ctrl.memoText
+                "mkdir -p \"$(dirname \"$1\")\" && tmp=\"$1.tmp.$$\" && printf \"%s\" \"$2\" > \"$tmp\" && mv -f \"$tmp\" \"$1\"",
+                "_", ctrl.memoFile, ctrl.memoWritePayload
             ];
             ctrl.memoWriteProc.running = true;
         }
     }
 
-    property var memoWriteProc: Process {}
+    property var memoWriteProc: Process {
+        onExited: {
+            if (ctrl.memoWritePending) {
+                ctrl.memoWritePending = false;
+                ctrl.memoWriteProc.command = [
+                    "sh", "-c",
+                    "mkdir -p \"$(dirname \"$1\")\" && tmp=\"$1.tmp.$$\" && printf \"%s\" \"$2\" > \"$tmp\" && mv -f \"$tmp\" \"$1\"",
+                    "_", ctrl.memoFile, ctrl.memoWritePayload
+                ];
+                ctrl.memoWriteProc.running = true;
+            }
+        }
+    }
 
     property var delayTimer: Timer {
         interval: 260
@@ -725,7 +750,10 @@ QtObject {
                 var parts = (data || "").toString().trim().split("|");
                 if (parts.length >= 9) {
                     ctrl.isRecording = parts[0] === "1";
-                    ctrl.isNightLight = parts[1] === "1";
+                    if (parts[1] === "0") {
+                        ctrl.isNightLight = false;
+                        ctrl.nightTemp = 0;
+                    }
                     ctrl.isCaffeine = parts[2] === "0";
                     ctrl.isDnd = parts[3].trim() === "true";
                     ctrl.powerProfile = parts[4].trim() || "balanced";
@@ -888,5 +916,15 @@ QtObject {
         }
     }
 
-    property var saveProc: Process {}
+    property bool savePending: false
+    property string savePayload: ""
+    property var saveProc: Process {
+        onExited: {
+            if (ctrl.savePending) {
+                ctrl.savePending = false;
+                ctrl.saveProc.command = ["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && tmp=\"$1.tmp.$$\" && printf '%s\n' \"$2\" > \"$tmp\" && mv -f \"$tmp\" \"$1\"", "_", ctrl.stateFile, ctrl.savePayload];
+                ctrl.saveProc.running = true;
+            }
+        }
+    }
 }
