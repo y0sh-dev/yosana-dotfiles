@@ -20,6 +20,30 @@ QtObject {
     property int updateCount: -1 // -1 = unknown / checking
     property bool checkingUpdates: false
 
+    // Capture studio states (C1 Screenshot)
+    property string shotMode: "region"
+    property int shotDelay: 0
+    property string shotOutput: "edit"
+
+    // Capture studio states (C2-4 Record)
+    property string recordMode: "region"
+    property string recordAudio: "off"
+    property int recordFps: 30
+    property string recordFormat: "mp4"
+    property int recordElapsedSeconds: 0
+
+    // Capture studio states (C5 Color Picker)
+    property var colorHistory: []
+
+    // Capture studio states (C6-7 OCR / QR Scan)
+    property string scanMode: "ocr"
+    property string ocrLang: "jpn+eng"
+    property string lastScanText: ""
+
+    onIsRecordingChanged: {
+        if (!isRecording) recordElapsedSeconds = 0;
+    }
+
     // Full module catalog
     readonly property var catalog: [
         { id: "screenshot_region", title: "Region Shot",   icon: "󰩭", category: "CAPTURE", isToggle: false },
@@ -171,6 +195,174 @@ QtObject {
         }
     }
 
+    function formatDuration(sec) {
+        const total = Math.max(0, Math.floor(Number(sec) || 0));
+        const mins = Math.floor(total / 60);
+        const secs = total % 60;
+        return (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
+    }
+
+    function runScreenshot() {
+        const script = [
+            "sleep 0.25",
+            "mode=\"$1\"; delay=\"$2\"; output=\"$3\"",
+            "mkdir -p \"$HOME/Pictures/Screenshots\" || exit 1",
+            "geo=\"\"",
+            "case \"$mode\" in",
+            "  region)",
+            "    geo=$(slurp 2>/dev/null) || exit 0",
+            "    [ -z \"$geo\" ] && exit 0",
+            "    ;;",
+            "  window)",
+            "    geo=$(hyprctl activewindow -j 2>/dev/null | jq -r 'select(.at != null and .size != null) | \"\\(.at[0]),\\(.at[1]) \\(.size[0])x\\(.size[1])\"' 2>/dev/null) || exit 0",
+            "    [ -z \"$geo\" ] || [ \"$geo\" = \"null\" ] && exit 0",
+            "    ;;",
+            "esac",
+            "if [ \"$delay\" -gt 0 ] 2>/dev/null; then sleep \"$delay\"; fi",
+            "capture() {",
+            "  if [ -n \"$geo\" ]; then grim -g \"$geo\" -; else grim -; fi",
+            "}",
+            "case \"$output\" in",
+            "  copy)",
+            "    capture | wl-copy || exit 1",
+            "    notify-send -t 1500 \"Screenshot\" \"Copied to clipboard\"",
+            "    ;;",
+            "  edit)",
+            "    capture | GSK_RENDERER=nglimages satty --filename -",
+            "    ;;",
+            "  *)",
+            "    out=\"$HOME/Pictures/Screenshots/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png\"",
+            "    if [ -n \"$geo\" ]; then grim -g \"$geo\" \"$out\" || exit 1; else grim \"$out\" || exit 1; fi",
+            "    notify-send -t 1500 \"Screenshot\" \"Saved to $out\"",
+            "    ;;",
+            "esac"
+        ].join("\n");
+        closeRequested();
+        Quickshell.execDetached(["sh", "-c", script, "_", shotMode, String(shotDelay), shotOutput]);
+    }
+
+    function startRecording() {
+        const script = [
+            "sleep 0.25",
+            "mode=\"$1\"; audio=\"$2\"; fps=\"$3\"; fmt=\"$4\"",
+            "mkdir -p \"$HOME/Pictures/Screenshots\" || exit 1",
+            "geo=\"\"",
+            "if [ \"$mode\" = \"region\" ]; then",
+            "  geo=$(slurp 2>/dev/null) || exit 0",
+            "  [ -z \"$geo\" ] && exit 0",
+            "fi",
+            "audio_dev=\"\"",
+            "if [ \"$audio\" = \"system\" ]; then",
+            "  sink=$(pactl get-default-sink 2>/dev/null)",
+            "  [ -n \"$sink\" ] && audio_dev=\"$sink.monitor\"",
+            "elif [ \"$audio\" = \"mic\" ]; then",
+            "  audio_dev=$(pactl get-default-source 2>/dev/null)",
+            "fi",
+            "stamp=$(date +%Y-%m-%d_%H-%M-%S)",
+            "if [ \"$fmt\" = \"gif\" ]; then",
+            "  mkdir -p /tmp/qs-record",
+            "  out=\"/tmp/qs-record/capture.mp4\"",
+            "else",
+            "  out=\"$HOME/Pictures/Screenshots/recording-$stamp.$fmt\"",
+            "fi",
+            "if [ -n \"$geo\" ]; then",
+            "  if [ -n \"$audio_dev\" ]; then",
+            "    wf-recorder -r \"$fps\" --audio=\"$audio_dev\" -g \"$geo\" -f \"$out\"",
+            "  else",
+            "    wf-recorder -r \"$fps\" -g \"$geo\" -f \"$out\"",
+            "  fi",
+            "else",
+            "  if [ -n \"$audio_dev\" ]; then",
+            "    wf-recorder -r \"$fps\" --audio=\"$audio_dev\" -f \"$out\"",
+            "  else",
+            "    wf-recorder -r \"$fps\" -f \"$out\"",
+            "  fi",
+            "fi"
+        ].join("\n");
+        closeRequested();
+        Quickshell.execDetached(["sh", "-c", script, "_", recordMode, recordAudio, String(recordFps), recordFormat]);
+        recordElapsedSeconds = 0;
+        isRecording = true;
+    }
+
+    function stopRecording() {
+        const fmt = recordFormat;
+        Quickshell.execDetached(["pkill", "-INT", "-x", "wf-recorder"]);
+        isRecording = false;
+        recordElapsedSeconds = 0;
+        if (fmt === "gif") {
+            const script = [
+                "sleep 1",
+                "mkdir -p \"$HOME/Pictures/Screenshots\"",
+                "out=\"$HOME/Pictures/Screenshots/recording-$(date +%Y-%m-%d_%H-%M-%S).gif\"",
+                "if [ -f /tmp/qs-record/capture.mp4 ]; then",
+                "  ffmpeg -y -i /tmp/qs-record/capture.mp4 -vf \"fps=15,scale=960:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse\" \"$out\" >/dev/null 2>&1 && rm -f /tmp/qs-record/capture.mp4 && notify-send -t 2000 \"Recording\" \"Saved to $out\"",
+                "fi"
+            ].join("\n");
+            Quickshell.execDetached(["sh", "-c", script]);
+        }
+    }
+
+    function toggleRecording() {
+        if (isRecording) stopRecording();
+        else startRecording();
+    }
+
+    function pickColor() {
+        closeRequested();
+        if (!colorProc.running) colorProc.running = true;
+    }
+
+    function commitColor(raw) {
+        let hex = (raw || "").toString().trim().split(/\s+/)[0] || "";
+        if (!hex) return;
+        if (hex.charAt(0) !== "#") hex = "#" + hex;
+        if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+        hex = hex.toLowerCase();
+        const next = [hex];
+        for (let i = 0; i < colorHistory.length && next.length < 5; i++) {
+            const existing = ("" + colorHistory[i]).toLowerCase();
+            if (existing !== hex) next.push(existing);
+        }
+        colorHistory = next;
+        saveConfig();
+        Quickshell.execDetached(["notify-send", "-t", "1500", "Color Picked", hex]);
+    }
+
+    function copyColor(hex) {
+        Quickshell.execDetached(["wl-copy", hex]);
+        Quickshell.execDetached(["notify-send", "-t", "1500", "Color Copied", hex]);
+    }
+
+    function runScan() {
+        const script = [
+            "sleep 0.25",
+            "mode=\"$1\"; lang=\"$2\"",
+            "geo=$(slurp 2>/dev/null) || exit 2",
+            "[ -z \"$geo\" ] && exit 2",
+            "if [ \"$mode\" = \"qr\" ]; then",
+            "  command -v zbarimg >/dev/null 2>&1 || { notify-send -t 1500 \"Scan\" \"zbarimg is not installed\"; exit 1; }",
+            "else",
+            "  command -v tesseract >/dev/null 2>&1 || { notify-send -t 1500 \"Scan\" \"tesseract is not installed\"; exit 1; }",
+            "fi",
+            "command -v grim >/dev/null 2>&1 || { notify-send -t 1500 \"Scan\" \"grim is not installed\"; exit 1; }",
+            "if [ \"$mode\" = \"qr\" ]; then",
+            "  grim -g \"$geo\" - 2>/dev/null | zbarimg -q --raw - 2>/dev/null",
+            "else",
+            "  grim -g \"$geo\" - 2>/dev/null | tesseract stdin stdout -l \"$lang\" 2>/dev/null",
+            "fi"
+        ].join("\n");
+        scanProc.command = ["sh", "-c", script, "_", scanMode, ocrLang];
+        closeRequested();
+        if (!scanProc.running) scanProc.running = true;
+    }
+
+    function copyScanText() {
+        if (!lastScanText) return;
+        Quickshell.execDetached(["wl-copy", lastScanText]);
+        Quickshell.execDetached(["notify-send", "-t", "1500", "Scan", "Copied to clipboard"]);
+    }
+
     function syncStates() {
         if (!stateProc.running) stateProc.running = true;
         if (!checkingUpdates && !updatesProc.running) {
@@ -180,7 +372,7 @@ QtObject {
     }
 
     function saveConfig() {
-        var json = JSON.stringify({ enabledIds: enabledIds });
+        var json = JSON.stringify({ enabledIds: enabledIds, colorHistory: colorHistory });
         saveProc.command = ["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s\n' \"$2\" > \"$1\"", "_", stateFile, json];
         saveProc.running = true;
     }
@@ -252,10 +444,56 @@ QtObject {
                     if (parsed && Array.isArray(parsed.enabledIds) && parsed.enabledIds.length > 0) {
                         ctrl.enabledIds = parsed.enabledIds;
                     }
+                    if (parsed && Array.isArray(parsed.colorHistory)) {
+                        const hist = [];
+                        for (let i = 0; i < parsed.colorHistory.length && hist.length < 5; i++) {
+                            const h = ("" + parsed.colorHistory[i]).trim().toLowerCase();
+                            if (/^#[0-9a-f]{6}$/.test(h) && hist.indexOf(h) === -1) hist.push(h);
+                        }
+                        ctrl.colorHistory = hist;
+                    }
                 } catch (e) {
                     console.warn("ControlCenterService config parse error:", e);
                 }
             }
+        }
+    }
+
+    property var recordTimer: Timer {
+        interval: 1000
+        repeat: true
+        running: ctrl.isRecording
+        onTriggered: ctrl.recordElapsedSeconds += 1
+    }
+
+    property var colorProc: Process {
+        id: colorProcess
+        command: ["sh", "-c", "sleep 0.25; exec hyprpicker -a -q"]
+        stdout: StdioCollector {
+            id: colorCollector
+        }
+        onExited: function(exitCode, exitStatus) {
+            if (exitCode === 0) ctrl.commitColor(colorCollector.data);
+        }
+    }
+
+    property var scanProc: Process {
+        id: scanProcess
+        stdout: StdioCollector {
+            id: scanCollector
+        }
+        onExited: function(exitCode, exitStatus) {
+            if (exitCode !== 0) return;
+            const raw = (scanCollector.data || "").toString().trim();
+            if (!raw) {
+                Quickshell.execDetached(["notify-send", "-t", "1500", "Scan", "Nothing recognized"]);
+                return;
+            }
+            let preview = raw.replace(/\s+/g, " ").trim();
+            if (preview.length > 200) preview = preview.slice(0, 199) + "…";
+            ctrl.lastScanText = preview;
+            Quickshell.execDetached(["wl-copy", raw]);
+            Quickshell.execDetached(["notify-send", "-t", "1500", "Scan", "Copied to clipboard"]);
         }
     }
 
