@@ -156,7 +156,7 @@ Item {
                                 Text {
                                     Layout.alignment: Qt.AlignVCenter
                                     text: focusTile.modelData.icon
-                                    color: focusTile.active ? Theme.accent : (focusMouse.containsMouse ? Theme.fgSoft : Theme.subtext)
+                                    color: focusTile.active ? Theme.accent : (focusMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim)
                                     font.family: Theme.fontFamily
                                     font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                                 }
@@ -165,7 +165,7 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.alignment: Qt.AlignVCenter
                                     text: focusTile.modelData.title
-                                    color: focusTile.active ? Theme.fgSoft : Theme.subtext
+                                    color: focusTile.active ? Theme.fgSoft : Theme.subtextDim
                                     font.family: Theme.fontFamily
                                     font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                     font.weight: Font.DemiBold
@@ -242,7 +242,7 @@ Item {
                             Text {
                                 Layout.alignment: Qt.AlignVCenter
                                 text: jumpCard.modelData.icon
-                                color: jumpCard.alert ? Theme.urgent : (jumpMouse.containsMouse ? Theme.accent : Theme.subtext)
+                                color: jumpCard.alert ? Theme.urgent : (jumpMouse.containsMouse ? Theme.accent : Theme.subtextDim)
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                             }
@@ -265,7 +265,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: jumpCard.summary
-                                    color: jumpCard.alert ? Theme.urgent : Theme.subtext
+                                    color: jumpCard.alert ? Theme.urgent : Theme.subtextDim
                                     font.family: Theme.fontFamily
                                     font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                     font.weight: jumpCard.alert ? Font.DemiBold : Font.Normal
@@ -336,7 +336,7 @@ Item {
                                 id: copyMemoLabel
                                 anchors.centerIn: parent
                                 text: "󰆏 Copy"
-                                color: copyMemoMouse.containsMouse ? Theme.accent : Theme.subtext
+                                color: copyMemoMouse.containsMouse ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.weight: Font.DemiBold
@@ -363,7 +363,7 @@ Item {
                                 id: editMemoLabel
                                 anchors.centerIn: parent
                                 text: "󰏫 Edit ↗"
-                                color: editMemoMouse.containsMouse ? Theme.accent : Theme.subtext
+                                color: editMemoMouse.containsMouse ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.weight: Font.DemiBold

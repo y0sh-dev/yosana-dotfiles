@@ -9,6 +9,10 @@ import "../../services"
 Item {
     id: toolsTabRoot
 
+    function ctaInk(bg) {
+        return Theme.relativeLuminance(bg) > 0.35 ? "#0b0e14" : "#f0f4f8";
+    }
+
     property bool active: false
     property int cardGap: 0
     property var timerPresets: []
@@ -264,7 +268,7 @@ Item {
                         text: toolsTabRoot.notifyDrawerOpen ? "v" : ">"
                         color: notifyToggleMouse.containsMouse
                             ? Theme.accent
-                            : Theme.subtext
+                            : Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.Bold
@@ -319,7 +323,7 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 text: timeModePill.modelData.label
-                                color: timeModePill.selected ? Theme.fgSoft : Theme.subtext
+                                color: timeModePill.selected ? Theme.fgSoft : Theme.subtextDim
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.weight: Font.DemiBold
@@ -400,7 +404,7 @@ Item {
                                     id: toolsPresetLabel
                                     anchors.centerIn: parent
                                     text: toolsPresetPill.modelData + "m"
-                                    color: toolsPresetPill.selected ? Theme.fgSoft : Theme.subtext
+                                    color: toolsPresetPill.selected ? Theme.fgSoft : Theme.subtextDim
                                     font.family: Theme.fontFamily
                                     font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                     font.weight: Font.DemiBold
@@ -669,7 +673,7 @@ Item {
                         text: toolsTabRoot.stopwatchLaps.length > 0
                             ? toolsTabRoot.stopwatchLaps[0]
                             : ""
-                        color: Theme.subtext
+                        color: Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
@@ -693,8 +697,8 @@ Item {
                             ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
                             : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10))
                         : (toolsStartMouse.containsMouse
-                            ? Qt.lighter(Theme.fgSoft, 1.12)
-                            : Theme.fgSoft)
+                            ? Qt.lighter(Theme.accent, 1.12)
+                            : Theme.accent)
                     border.width: 0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -705,7 +709,7 @@ Item {
                         text: toolsTabRoot.timeActiveRunning ? "Pause" : "Start"
                         color: toolsTabRoot.timeActiveRunning
                             ? Theme.accent
-                            : "#0b0e14"
+                            : toolsTabRoot.ctaInk(Theme.accent)
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
@@ -743,7 +747,7 @@ Item {
                         id: toolsSkipLabel
                         anchors.centerIn: parent
                         text: "Skip"
-                        color: toolsSkipMouse.containsMouse ? Theme.accent : Theme.subtext
+                        color: toolsSkipMouse.containsMouse ? Theme.accent : Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
@@ -776,7 +780,7 @@ Item {
                         text: "Lap"
                         color: toolsLapMouse.containsMouse && toolsTabRoot.stopwatchSeconds > 0
                             ? Theme.accent
-                            : Theme.subtext
+                            : Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
@@ -806,7 +810,7 @@ Item {
                         id: toolsResetLabel
                         anchors.centerIn: parent
                         text: "Reset"
-                        color: toolsResetMouse.containsMouse ? Theme.accent : Theme.subtext
+                        color: toolsResetMouse.containsMouse ? Theme.accent : Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
@@ -884,7 +888,7 @@ Item {
 
                             Text {
                                 text: "Sound"
-                                color: Theme.subtext
+                                color: Theme.subtextDim
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.weight: Font.DemiBold
@@ -907,7 +911,7 @@ Item {
                                 Text {
                                     anchors.centerIn: parent
                                     text: ControlCenterService.timeNotifySound ? "ON" : "OFF"
-                                    color: ControlCenterService.timeNotifySound ? Theme.accent : Theme.subtext
+                                    color: ControlCenterService.timeNotifySound ? Theme.accent : Theme.subtextDim
                                     font.family: Theme.fontFamily
                                     font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                     font.weight: Font.DemiBold
@@ -966,7 +970,7 @@ Item {
 
                             Text {
                                 text: "Preset"
-                                color: Theme.subtext
+                                color: Theme.subtextDim
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.weight: Font.DemiBold
@@ -1001,7 +1005,7 @@ Item {
                                         id: soundPresetLabel
                                         anchors.centerIn: parent
                                         text: soundPresetPill.modelData.label
-                                        color: soundPresetPill.selected ? Theme.fgSoft : Theme.subtext
+                                        color: soundPresetPill.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                         font.weight: Font.DemiBold
@@ -1027,7 +1031,7 @@ Item {
 
                             Text {
                                 text: "Style"
-                                color: Theme.subtext
+                                color: Theme.subtextDim
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.weight: Font.DemiBold
@@ -1064,7 +1068,7 @@ Item {
                                             id: styleLabel
                                             anchors.centerIn: parent
                                             text: stylePill.modelData.label
-                                            color: stylePill.selected ? Theme.fgSoft : Theme.subtext
+                                            color: stylePill.selected ? Theme.fgSoft : Theme.subtextDim
                                             font.family: Theme.fontFamily
                                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                             font.weight: Font.DemiBold
@@ -1094,7 +1098,7 @@ Item {
 
                             Text {
                                 text: "Path"
-                                color: Theme.subtext
+                                color: Theme.subtextDim
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.weight: Font.DemiBold
@@ -1190,7 +1194,7 @@ Item {
                             text: ControlCenterService.checkingUpdates ? "󰑐 Checking" : "󰑐 Refresh"
                             color: refreshMouse.containsMouse && !ControlCenterService.checkingUpdates
                                 ? Theme.accent
-                                : Theme.subtext
+                                : Theme.subtextDim
                             opacity: ControlCenterService.checkingUpdates ? 0.5 : 1
                             font.family: Theme.fontFamily
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
@@ -1225,7 +1229,7 @@ Item {
                         Text {
                             Layout.alignment: Qt.AlignVCenter
                             text: "󰏖 pacman"
-                            color: Theme.subtext
+                            color: Theme.subtextDim
                             font.family: Theme.fontFamily
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.weight: Font.DemiBold
@@ -1294,7 +1298,7 @@ Item {
                         Text {
                             Layout.alignment: Qt.AlignVCenter
                             text: "󰣇 AUR"
-                            color: Theme.subtext
+                            color: Theme.subtextDim
                             font.family: Theme.fontFamily
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.weight: Font.DemiBold
@@ -1417,7 +1421,7 @@ Item {
                             id: copyMemoLabel
                             anchors.centerIn: parent
                             text: "󰆏 Copy"
-                            color: copyMemoMouse.containsMouse ? Theme.accent : Theme.subtext
+                            color: copyMemoMouse.containsMouse ? Theme.accent : Theme.subtextDim
                             font.family: Theme.fontFamily
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.weight: Font.DemiBold
@@ -1446,7 +1450,7 @@ Item {
                             id: clearMemoLabel
                             anchors.centerIn: parent
                             text: "󰃢 Clear"
-                            color: clearMemoMouse.containsMouse ? Theme.urgent : Theme.subtext
+                            color: clearMemoMouse.containsMouse ? Theme.urgent : Theme.subtextDim
                             font.family: Theme.fontFamily
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.weight: Font.DemiBold
@@ -1557,7 +1561,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: dropdownOption.modelData.label
-                    color: dropdownOption.selected ? Theme.fgSoft : Theme.subtext
+                    color: dropdownOption.selected ? Theme.fgSoft : Theme.subtextDim
                     font.family: Theme.fontFamily
                     font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                     font.weight: Font.DemiBold

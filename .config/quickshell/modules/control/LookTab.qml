@@ -147,7 +147,7 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: "󰃟"
-                        color: Theme.subtext
+                        color: Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                     }
@@ -209,7 +209,7 @@ Item {
                                     width: Math.min(implicitWidth, parent.width)
                                     horizontalAlignment: Text.AlignHCenter
                                     text: nightSeg.modelData.label
-                                    color: nightSeg.selected ? Theme.fgSoft : Theme.subtext
+                                    color: nightSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                     font.family: Theme.fontFamily
                                     font.pixelSize: lookTabRoot.captionSize
                                     font.weight: Font.DemiBold
@@ -248,7 +248,7 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: lookTabRoot.previewGamma + "% · " + (ControlCenterService.hasBacklight ? "Backlight" : "Gamma")
-                        color: Theme.subtext
+                        color: Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: lookTabRoot.captionSize
                         font.weight: Font.DemiBold
@@ -270,7 +270,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: "󰍷"
-                            color: Theme.subtext
+                            color: Theme.subtextDim
                             font.family: Theme.fontFamily
                             font.pixelSize: lookTabRoot.captionSize
                         }
@@ -362,7 +362,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: "󰍸"
-                            color: Theme.subtext
+                            color: Theme.subtextDim
                             font.family: Theme.fontFamily
                             font.pixelSize: lookTabRoot.captionSize
                         }
@@ -407,7 +407,7 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: "󰖯"
-                        color: Theme.subtext
+                        color: Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                     }
@@ -469,7 +469,7 @@ Item {
                                     width: Math.min(implicitWidth, parent.width)
                                     horizontalAlignment: Text.AlignHCenter
                                     text: compSeg.modelData.label
-                                    color: compSeg.selected ? Theme.fgSoft : Theme.subtext
+                                    color: compSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                     font.family: Theme.fontFamily
                                     font.pixelSize: lookTabRoot.captionSize
                                     font.weight: Font.DemiBold
@@ -527,7 +527,7 @@ Item {
                                 width: Math.min(implicitWidth, parent.width - Math.round(Theme.spaceSM * Theme.uiScale))
                                 horizontalAlignment: Text.AlignHCenter
                                 text: toggleTile.modelData.label
-                                color: toggleTile.on ? Theme.fgSoft : Theme.subtext
+                                color: toggleTile.on ? Theme.fgSoft : Theme.subtextDim
                                 font.family: Theme.fontFamily
                                 font.pixelSize: lookTabRoot.captionSize
                                 font.weight: Font.DemiBold
@@ -575,7 +575,7 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: "󰓅"
-                        color: Theme.subtext
+                        color: Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                     }
@@ -644,7 +644,7 @@ Item {
                                     width: Math.min(implicitWidth, parent.width)
                                     horizontalAlignment: Text.AlignHCenter
                                     text: powerSeg.modelData.label
-                                    color: powerSeg.selected ? Theme.fgSoft : Theme.subtext
+                                    color: powerSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                     font.family: Theme.fontFamily
                                     font.pixelSize: lookTabRoot.captionSize
                                     font.weight: Font.DemiBold
@@ -716,7 +716,7 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: "󰸉"
-                        color: Theme.subtext
+                        color: Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                     }
@@ -775,7 +775,7 @@ Item {
                                 Text {
                                     Layout.alignment: Qt.AlignHCenter
                                     text: macroButton.modelData.icon
-                                    color: macroButton.selected ? Theme.accent : Theme.subtext
+                                    color: macroButton.selected ? Theme.accent : Theme.subtextDim
                                     font.family: Theme.fontFamily
                                     font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                                 }
@@ -797,7 +797,7 @@ Item {
                                     Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignHCenter
                                     text: macroButton.modelData.subtitle
-                                    color: macroButton.selected ? Theme.subtext : Theme.subtextDim
+                                    color: Theme.subtextDim
                                     font.family: Theme.fontFamily
                                     font.pixelSize: lookTabRoot.captionSize
                                     elide: Text.ElideRight
@@ -831,7 +831,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: "󰸉 Change Wallpaper"
-                        color: wallpaperMouse.containsMouse ? Theme.accent : Theme.subtext
+                        color: wallpaperMouse.containsMouse ? Theme.accent : Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: lookTabRoot.captionSize
                         font.weight: Font.DemiBold

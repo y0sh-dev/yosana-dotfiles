@@ -7,6 +7,10 @@ import "../../services"
 Item {
     id: captureTabRoot
 
+    function ctaInk(bg) {
+        return Theme.relativeLuminance(bg) > 0.35 ? "#0b0e14" : "#f0f4f8";
+    }
+
     property bool active: false
     property var captureItems: []
     property int cardGap: 0
@@ -166,7 +170,7 @@ Item {
                                     Text {
                                         anchors.centerIn: parent
                                         text: shotModeSeg.modelData.label
-                                        color: shotModeSeg.selected ? Theme.fgSoft : Theme.subtext
+                                        color: shotModeSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                         font.weight: Font.DemiBold
@@ -234,7 +238,7 @@ Item {
                                     Text {
                                         anchors.centerIn: parent
                                         text: shotDelaySeg.modelData.label
-                                        color: shotDelaySeg.selected ? Theme.fgSoft : Theme.subtext
+                                        color: shotDelaySeg.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                         font.weight: Font.DemiBold
@@ -302,7 +306,7 @@ Item {
                                     Text {
                                         anchors.centerIn: parent
                                         text: shotOutputSeg.modelData.label
-                                        color: shotOutputSeg.selected ? Theme.fgSoft : Theme.subtext
+                                        color: shotOutputSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                         font.weight: Font.DemiBold
@@ -329,8 +333,8 @@ Item {
                     Layout.preferredHeight: Math.round(Theme.space3XL * Theme.uiScale)
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: shotCaptureMouse.containsMouse
-                        ? Qt.lighter(Theme.fgSoft, 1.12)
-                        : Theme.fgSoft
+                        ? Qt.lighter(Theme.accent, 1.12)
+                        : Theme.accent
                     border.width: 0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -338,7 +342,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: "󰄀 Capture"
-                        color: "#0b0e14"
+                        color: captureTabRoot.ctaInk(Theme.accent)
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
@@ -469,7 +473,7 @@ Item {
                                     Text {
                                         anchors.centerIn: parent
                                         text: recModeSeg.modelData.label
-                                        color: recModeSeg.selected ? Theme.fgSoft : Theme.subtext
+                                        color: recModeSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                         font.weight: Font.DemiBold
@@ -537,7 +541,7 @@ Item {
                                     Text {
                                         anchors.centerIn: parent
                                         text: recAudioSeg.modelData.label
-                                        color: recAudioSeg.selected ? Theme.fgSoft : Theme.subtext
+                                        color: recAudioSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                         font.weight: Font.DemiBold
@@ -649,8 +653,8 @@ Item {
                             ? Qt.lighter(Theme.urgent, 1.10)
                             : Theme.urgent)
                         : (recToggleMouse.containsMouse
-                            ? Qt.lighter(Theme.fgSoft, 1.12)
-                            : Theme.fgSoft)
+                            ? Qt.lighter(Theme.accent, 1.12)
+                            : Theme.accent)
                     border.width: 0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -658,7 +662,9 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: ControlCenterService.isRecording ? "󰓛 Stop" : "󰑊 Record"
-                        color: "#0b0e14"
+                        color: ControlCenterService.isRecording
+                            ? captureTabRoot.ctaInk(Theme.urgent)
+                            : captureTabRoot.ctaInk(Theme.accent)
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
@@ -801,8 +807,8 @@ Item {
                         Layout.alignment: Qt.AlignVCenter
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                         color: pickColorMouse.containsMouse
-                            ? Qt.lighter(Theme.fgSoft, 1.12)
-                            : Theme.fgSoft
+                            ? Qt.lighter(Theme.accent, 1.12)
+                            : Theme.accent
                         border.width: 0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -811,7 +817,7 @@ Item {
                             id: pickColorLabel
                             anchors.centerIn: parent
                             text: "󰴱 Pick Color"
-                            color: "#0b0e14"
+                            color: captureTabRoot.ctaInk(Theme.accent)
                             font.family: Theme.fontFamily
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.weight: Font.DemiBold
@@ -920,7 +926,7 @@ Item {
                                     Text {
                                         anchors.centerIn: parent
                                         text: scanModeSeg.modelData.label
-                                        color: scanModeSeg.selected ? Theme.fgSoft : Theme.subtext
+                                        color: scanModeSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                         font.weight: Font.DemiBold
@@ -989,7 +995,7 @@ Item {
                                     Text {
                                         anchors.centerIn: parent
                                         text: ocrLangSeg.modelData.label
-                                        color: ocrLangSeg.selected ? Theme.fgSoft : Theme.subtext
+                                        color: ocrLangSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                         font.weight: Font.DemiBold
@@ -1027,8 +1033,8 @@ Item {
                     Layout.preferredHeight: Math.round(Theme.space3XL * Theme.uiScale)
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: scanActionMouse.containsMouse
-                        ? Qt.lighter(Theme.fgSoft, 1.12)
-                        : Theme.fgSoft
+                        ? Qt.lighter(Theme.accent, 1.12)
+                        : Theme.accent
                     border.width: 0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -1036,7 +1042,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: "󰐲 Scan Region"
-                        color: "#0b0e14"
+                        color: captureTabRoot.ctaInk(Theme.accent)
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
@@ -1093,7 +1099,7 @@ Item {
                                 id: scanCopyLabel
                                 anchors.centerIn: parent
                                 text: "󰆏 Copy"
-                                color: scanCopyMouse.containsMouse ? Theme.accent : Theme.subtext
+                                color: scanCopyMouse.containsMouse ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.weight: Font.DemiBold
@@ -1174,7 +1180,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: formatOption.modelData.label
-                        color: formatOption.selected ? Theme.fgSoft : Theme.subtext
+                        color: formatOption.selected ? Theme.fgSoft : Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
@@ -1243,7 +1249,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: fpsOption.modelData.label
-                        color: fpsOption.selected ? Theme.fgSoft : Theme.subtext
+                        color: fpsOption.selected ? Theme.fgSoft : Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
