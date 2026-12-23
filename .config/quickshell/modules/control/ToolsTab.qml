@@ -372,7 +372,7 @@ Item {
 
                     // Timer presets
                     RowLayout {
-                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignHCenter
                         Layout.preferredHeight: Math.round(32 * Theme.uiScale)
                         spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
@@ -420,14 +420,12 @@ Item {
                                 }
                             }
                         }
-
-                        Item { Layout.fillWidth: true }
                     }
 
                     // Custom timer duration (borderless dropdowns)
                     RowLayout {
                         visible: toolsTabRoot.timeMode === "timer" && !toolsTabRoot.timerRunning
-                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignHCenter
                         Layout.preferredHeight: Math.round(28 * Theme.uiScale)
                         spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
@@ -510,8 +508,6 @@ Item {
                                 onClicked: toolsTabRoot.toggleDropdown("timerSec")
                             }
                         }
-
-                        Item { Layout.fillWidth: true }
                     }
 
                 }
@@ -526,7 +522,7 @@ Item {
 
                     // Pomodoro phase badge
                     RowLayout {
-                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignHCenter
                         spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
                         Text {
@@ -545,14 +541,12 @@ Item {
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.weight: Font.DemiBold
                         }
-
-                        Item { Layout.fillWidth: true }
                     }
 
                     // Pomodoro duration dropdowns (stopped only)
                     RowLayout {
                         visible: toolsTabRoot.timeMode === "pomodoro" && !toolsTabRoot.pomodoroRunning
-                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignHCenter
                         Layout.preferredHeight: Math.round(28 * Theme.uiScale)
                         spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
@@ -643,8 +637,6 @@ Item {
                                 onClicked: toolsTabRoot.toggleDropdown("pomoBreak")
                             }
                         }
-
-                        Item { Layout.fillWidth: true }
                     }
 
                 }
@@ -687,7 +679,7 @@ Item {
 
             // Primary action row
             RowLayout {
-                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignHCenter
                 Layout.preferredHeight: Math.round(40 * Theme.uiScale)
                 spacing: Math.round(Theme.spaceMD * Theme.uiScale)
 
@@ -696,11 +688,13 @@ Item {
                     Layout.preferredHeight: Math.round(36 * Theme.uiScale)
                     Layout.alignment: Qt.AlignVCenter
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: toolsStartMouse.containsMouse
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                        : (toolsTabRoot.timeActiveRunning
-                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10)
-                            : Qt.rgba(1, 1, 1, 0.045))
+                    color: toolsTabRoot.timeActiveRunning
+                        ? (toolsStartMouse.containsMouse
+                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                            : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10))
+                        : (toolsStartMouse.containsMouse
+                            ? Qt.lighter(Theme.fgSoft, 1.12)
+                            : Theme.fgSoft)
                     border.width: 0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -709,9 +703,9 @@ Item {
                         id: toolsStartLabel
                         anchors.centerIn: parent
                         text: toolsTabRoot.timeActiveRunning ? "Pause" : "Start"
-                        color: toolsTabRoot.timeActiveRunning || toolsStartMouse.containsMouse
+                        color: toolsTabRoot.timeActiveRunning
                             ? Theme.accent
-                            : Theme.fgSoft
+                            : "#0b0e14"
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
@@ -834,8 +828,6 @@ Item {
                         }
                     }
                 }
-
-                Item { Layout.fillWidth: true }
             }
 
             // Secondary area: stopwatch lap list + notification settings overlay
@@ -1148,17 +1140,17 @@ Item {
         }
     }
 
-    // ── Right column (~45%): Updates + Memo stack ───────────────────────
+    // ── Right column (~42%): Updates + Memo stack ───────────────────────
     ColumnLayout {
-        Layout.preferredWidth: Math.round(540 * Theme.uiScale)
+        Layout.preferredWidth: Math.round(400 * Theme.uiScale)
         Layout.fillHeight: true
         spacing: toolsTabRoot.cardGap
 
-        // Top: T5 Updates card
+        // Top: T5 Updates card (compact horizontal rows)
         Rectangle {
             id: toolsUpdatesCard
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.round(196 * Theme.uiScale)
+            Layout.preferredHeight: Math.round(156 * Theme.uiScale)
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
             color: Qt.rgba(1, 1, 1, 0.045)
             border.width: 0
@@ -1216,177 +1208,166 @@ Item {
                     }
                 }
 
-                RowLayout {
+                // pacman compact row
+                Rectangle {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: Math.round(Theme.spaceMD * Theme.uiScale)
+                    Layout.preferredHeight: Math.round(36 * Theme.uiScale)
+                    radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                    color: Qt.rgba(0, 0, 0, 0.28)
+                    border.width: 0
 
-                    // pacman sub-card
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.28)
-                        border.width: 0
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                        anchors.rightMargin: Math.round(Theme.spaceXS * Theme.uiScale)
+                        spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: Math.round(Theme.spaceMD * Theme.uiScale)
-                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+                        Text {
+                            Layout.alignment: Qt.AlignVCenter
+                            text: "󰏖 pacman"
+                            color: Theme.subtext
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.weight: Font.DemiBold
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Text {
+                            Layout.alignment: Qt.AlignVCenter
+                            text: String(ControlCenterService.pacmanUpdateCount)
+                            color: ControlCenterService.pacmanUpdateCount > 0
+                                ? Theme.accent
+                                : Theme.fgSoft
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                            font.weight: Font.Bold
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: pacUpdateLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                            Layout.preferredHeight: Math.round(26 * Theme.uiScale)
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: pacUpdateMouse.containsMouse
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                                : Qt.rgba(1, 1, 1, 0.045)
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
 
                             Text {
-                                Layout.fillWidth: true
-                                text: "pacman"
-                                color: Theme.subtext
+                                id: pacUpdateLabel
+                                anchors.centerIn: parent
+                                text: "Update"
+                                color: pacUpdateMouse.containsMouse ? Theme.accent : Theme.fgSoft
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.weight: Font.DemiBold
                             }
 
-                            Item { Layout.fillHeight: true }
-
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignHCenter
-                                text: String(ControlCenterService.pacmanUpdateCount)
-                                color: ControlCenterService.pacmanUpdateCount > 0
-                                    ? Theme.accent
-                                    : Theme.fgSoft
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(40 * Theme.uiScale)
-                                font.weight: Font.Bold
-                            }
-
-                            Item { Layout.fillHeight: true }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Math.round(30 * Theme.uiScale)
-                                radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                                color: pacUpdateMouse.containsMouse
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                                    : Qt.rgba(1, 1, 1, 0.045)
-                                border.width: 0
-
-                                Behavior on color { ColorAnimation { duration: 120 } }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "Update"
-                                    color: pacUpdateMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                    font.weight: Font.DemiBold
-                                }
-
-                                MouseArea {
-                                    id: pacUpdateMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: ControlCenterService.runPacmanUpdate()
-                                }
+                            MouseArea {
+                                id: pacUpdateMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ControlCenterService.runPacmanUpdate()
                             }
                         }
                     }
+                }
 
-                    // AUR sub-card
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.28)
-                        border.width: 0
+                // AUR compact row
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.round(36 * Theme.uiScale)
+                    radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                    color: Qt.rgba(0, 0, 0, 0.28)
+                    border.width: 0
 
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: Math.round(Theme.spaceMD * Theme.uiScale)
-                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                        anchors.rightMargin: Math.round(Theme.spaceXS * Theme.uiScale)
+                        spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+                        Text {
+                            Layout.alignment: Qt.AlignVCenter
+                            text: "󰣇 AUR"
+                            color: Theme.subtext
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.weight: Font.DemiBold
+                        }
 
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: "AUR"
-                                    color: Theme.subtext
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                    font.weight: Font.DemiBold
-                                }
-
-                                Rectangle {
-                                    Layout.preferredWidth: aurHelperLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
-                                    Layout.preferredHeight: Math.round(20 * Theme.uiScale)
-                                    Layout.alignment: Qt.AlignVCenter
-                                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                                    color: Qt.rgba(1, 1, 1, 0.05)
-                                    border.width: 0
-
-                                    Text {
-                                        id: aurHelperLabel
-                                        anchors.centerIn: parent
-                                        text: ControlCenterService.aurHelper !== ""
-                                            ? ControlCenterService.aurHelper
-                                            : "missing"
-                                        color: ControlCenterService.aurHelper !== ""
-                                            ? Theme.subtextDim
-                                            : Theme.urgent
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                        font.weight: Font.DemiBold
-                                    }
-                                }
-                            }
-
-                            Item { Layout.fillHeight: true }
+                        Rectangle {
+                            Layout.preferredWidth: aurHelperLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
+                            Layout.preferredHeight: Math.round(20 * Theme.uiScale)
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: Qt.rgba(1, 1, 1, 0.05)
+                            border.width: 0
 
                             Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignHCenter
-                                text: String(ControlCenterService.aurUpdateCount)
-                                color: ControlCenterService.aurUpdateCount > 0
+                                id: aurHelperLabel
+                                anchors.centerIn: parent
+                                text: ControlCenterService.aurHelper !== ""
+                                    ? ControlCenterService.aurHelper
+                                    : "missing"
+                                color: ControlCenterService.aurHelper !== ""
+                                    ? Theme.subtextDim
+                                    : Theme.urgent
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.weight: Font.DemiBold
+                            }
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Text {
+                            Layout.alignment: Qt.AlignVCenter
+                            text: String(ControlCenterService.aurUpdateCount)
+                            color: ControlCenterService.aurUpdateCount > 0
+                                ? Theme.accent
+                                : Theme.fgSoft
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                            font.weight: Font.Bold
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: aurUpdateLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                            Layout.preferredHeight: Math.round(26 * Theme.uiScale)
+                            Layout.alignment: Qt.AlignVCenter
+                            opacity: ControlCenterService.aurHelper !== "" ? 1 : 0.4
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: aurUpdateMouse.containsMouse && ControlCenterService.aurHelper !== ""
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                                : Qt.rgba(1, 1, 1, 0.045)
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                id: aurUpdateLabel
+                                anchors.centerIn: parent
+                                text: "Update"
+                                color: aurUpdateMouse.containsMouse && ControlCenterService.aurHelper !== ""
                                     ? Theme.accent
                                     : Theme.fgSoft
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(40 * Theme.uiScale)
-                                font.weight: Font.Bold
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.weight: Font.DemiBold
                             }
 
-                            Item { Layout.fillHeight: true }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Math.round(30 * Theme.uiScale)
-                                opacity: ControlCenterService.aurHelper !== "" ? 1 : 0.4
-                                radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                                color: aurUpdateMouse.containsMouse && ControlCenterService.aurHelper !== ""
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                                    : Qt.rgba(1, 1, 1, 0.045)
-                                border.width: 0
-
-                                Behavior on color { ColorAnimation { duration: 120 } }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "Update"
-                                    color: aurUpdateMouse.containsMouse && ControlCenterService.aurHelper !== ""
-                                        ? Theme.accent
-                                        : Theme.fgSoft
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                    font.weight: Font.DemiBold
-                                }
-
-                                MouseArea {
-                                    id: aurUpdateMouse
-                                    anchors.fill: parent
-                                    enabled: ControlCenterService.aurHelper !== ""
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: ControlCenterService.runAurUpdate()
-                                }
+                            MouseArea {
+                                id: aurUpdateMouse
+                                anchors.fill: parent
+                                enabled: ControlCenterService.aurHelper !== ""
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ControlCenterService.runAurUpdate()
                             }
                         }
                     }

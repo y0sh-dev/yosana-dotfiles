@@ -7,7 +7,7 @@ import "../modules/control"
 
 // ─────────────────────────────────────────────────────────────────────────
 // CONTROL CENTER PANEL (MainMenu Island)
-// Screen-centered borderless Bento hub locked to a fixed 1280x~700 deck
+// Screen-centered borderless Bento hub locked to a fixed 1000x560 deck
 // (scaled by Theme.uiScale). External floating tab blocks sit below a
 // fixed-size main card; content panes clip cleanly inside the deck and
 // never resize the panel across tabs, inline expand, or Edit mode.
@@ -348,15 +348,14 @@ PanelWindow {
         || focusModesSummary.length > 0
 
     // Fixed deck metrics (all scale with uiScale)
-    readonly property int panelWidth: Math.round(1280 * Theme.uiScale)
-    readonly property int mainContainerHeight: Math.round(640 * Theme.uiScale)
-    readonly property int contentPadding: Math.round(Theme.space3XL * Theme.uiScale)
+    readonly property int panelWidth: Math.round(1000 * Theme.uiScale)
+    readonly property int mainContainerHeight: Math.round(560 * Theme.uiScale)
+    readonly property int contentPadding: Math.round(22 * Theme.uiScale)
     readonly property int cardPadding: Math.round(18 * Theme.uiScale)
     readonly property int cardGap: Math.round(Theme.spaceXL * Theme.uiScale)
-    readonly property int tabGap: Math.round(Theme.spaceMD * Theme.uiScale)
-    readonly property int tabHeight: Math.round(52 * Theme.uiScale)
-    readonly property int tabBlockWidth: Math.round(220 * Theme.uiScale)
-    readonly property int footerHeight: Math.round(36 * Theme.uiScale)
+    readonly property int tabGap: Math.round(Theme.spaceSM * Theme.uiScale)
+    readonly property int tabHeight: Math.round(48 * Theme.uiScale)
+    readonly property int tabBlockWidth: Math.round(176 * Theme.uiScale)
     readonly property int timerCollapsedHeight: Math.round(56 * Theme.uiScale)
     readonly property int timerExpandedHeight: Math.round(96 * Theme.uiScale)
     readonly property int editRowHeight: Math.round(48 * Theme.uiScale)
@@ -474,6 +473,60 @@ PanelWindow {
                     }
                 }
             }
+
+            // Quiet live status badge (only while a live timer / recording is active)
+            Text {
+                anchors.left: parent.left
+                anchors.leftMargin: controlRoot.contentPadding
+                anchors.verticalCenter: parent.verticalCenter
+                visible: ControlCenterService.isRecording || controlRoot.timerVisible
+                text: ControlCenterService.isRecording
+                    ? "REC"
+                    : "TIMER " + controlRoot.formatTimer(controlRoot.timerRemaining)
+                color: ControlCenterService.isRecording ? Theme.urgent : Theme.accent
+                font.family: Theme.fontFamily
+                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                font.weight: Font.Bold
+                font.letterSpacing: 0.9
+            }
+
+            // Compact floating EDIT / DONE pill anchored to the right of the tab row
+            Rectangle {
+                id: editPill
+                anchors.right: parent.right
+                anchors.rightMargin: controlRoot.contentPadding
+                anchors.verticalCenter: parent.verticalCenter
+                width: editPillLabel.implicitWidth + Math.round(Theme.spaceLG * 2 * Theme.uiScale)
+                height: Math.round(32 * Theme.uiScale)
+                radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                color: controlRoot.editMode
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                    : (editPillMouse.containsMouse ? Qt.rgba(0, 0, 0, 0.74) : Qt.rgba(0, 0, 0, 0.62))
+                border.width: 0
+
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                Text {
+                    id: editPillLabel
+                    anchors.centerIn: parent
+                    text: controlRoot.editMode ? "DONE" : "EDIT"
+                    color: controlRoot.editMode || editPillMouse.containsMouse
+                        ? Theme.accent
+                        : Theme.subtext
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                    font.weight: Font.Bold
+                    font.letterSpacing: 0.9
+                }
+
+                MouseArea {
+                    id: editPillMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: controlRoot.editMode = !controlRoot.editMode
+                }
+            }
         }
 
         // ── Main Panel Body (strict fixed size) ──
@@ -579,122 +632,6 @@ PanelWindow {
                         cardGap: controlRoot.cardGap
                         cardPadding: controlRoot.cardPadding
                         editRowHeight: controlRoot.editRowHeight
-                    }
-                }
-
-                // ── Persistent Bottom Bar (all tabs) ──
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: controlRoot.footerHeight
-                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: Qt.rgba(1, 1, 1, 0.045)
-                    border.width: 0
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: Math.round(18 * Theme.uiScale)
-                        anchors.rightMargin: Math.round(18 * Theme.uiScale)
-                        spacing: Math.round(Theme.spaceSM * Theme.uiScale)
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            spacing: Math.round(Theme.spaceSM * Theme.uiScale)
-
-                            Text {
-                                visible: ControlCenterService.isRecording
-                                Layout.alignment: Qt.AlignVCenter
-                                text: "REC"
-                                color: Theme.urgent
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                font.weight: Font.Bold
-                            }
-
-                            Text {
-                                visible: controlRoot.timerVisible
-                                Layout.alignment: Qt.AlignVCenter
-                                text: "TIMER " + controlRoot.formatTimer(controlRoot.timerRemaining)
-                                color: Theme.accent
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                font.weight: Font.DemiBold
-                            }
-
-                            Text {
-                                visible: controlRoot.pomodoroVisible
-                                Layout.alignment: Qt.AlignVCenter
-                                text: "POMO " + controlRoot.pomodoroPhase.toUpperCase()
-                                    + " " + controlRoot.formatTimer(controlRoot.pomodoroRemaining)
-                                color: Theme.accent
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                font.weight: Font.DemiBold
-                            }
-
-                            Text {
-                                visible: controlRoot.stopwatchVisible
-                                Layout.alignment: Qt.AlignVCenter
-                                text: "SW " + controlRoot.formatStopwatch(controlRoot.stopwatchSeconds)
-                                color: Theme.accent
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                font.weight: Font.DemiBold
-                            }
-
-                            Text {
-                                visible: controlRoot.focusModesSummary.length > 0
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                text: controlRoot.focusModesSummary
-                                color: Theme.fgSoft
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                font.weight: Font.DemiBold
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                visible: !controlRoot.hasLiveStatus
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                text: "STANDBY"
-                                color: Theme.subtextDim
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                font.weight: Font.DemiBold
-                            }
-                        }
-
-                        Rectangle {
-                            Layout.preferredHeight: Math.round(28 * Theme.uiScale)
-                            Layout.preferredWidth: editBtnLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
-                            Layout.alignment: Qt.AlignVCenter
-                            color: "transparent"
-                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                            border.width: 0
-
-                            Text {
-                                id: editBtnLabel
-                                anchors.centerIn: parent
-                                text: controlRoot.editMode ? "DONE" : "EDIT"
-                                color: editBtnMouse.containsMouse
-                                    ? Theme.accent
-                                    : (controlRoot.editMode ? Theme.fgSoft : Theme.subtext)
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                font.weight: Font.Bold
-                                font.letterSpacing: 0.9
-                            }
-
-                            MouseArea {
-                                id: editBtnMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: controlRoot.editMode = !controlRoot.editMode
-                            }
-                        }
                     }
                 }
             }

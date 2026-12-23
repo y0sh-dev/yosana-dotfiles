@@ -284,31 +284,53 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    Item {
                         id: brightTrack
                         readonly property int minPct: ControlCenterService.hasBacklight ? 10 : 50
                         readonly property real ratio: Math.max(0, Math.min(1,
                             (lookTabRoot.previewGamma - brightTrack.minPct) / (100 - brightTrack.minPct)))
+                        readonly property int thumbSize: Math.round(18 * Theme.uiScale)
+                        readonly property int trackHeight: Math.round(8 * Theme.uiScale)
+                        readonly property int travel: Math.max(0, width - brightTrack.thumbSize)
 
                         Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
-                        border.width: 0
+                        Layout.preferredHeight: lookTabRoot.controlHeight
 
                         Rectangle {
+                            id: brightBg
                             anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            anchors.leftMargin: lookTabRoot.segmentPad
-                            anchors.topMargin: lookTabRoot.segmentPad
-                            anchors.bottomMargin: lookTabRoot.segmentPad
-                            width: Math.max(0, (brightTrack.width - 2 * lookTabRoot.segmentPad) * brightTrack.ratio)
-                            radius: lookTabRoot.segmentRadius
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.72)
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: brightTrack.trackHeight
+                            radius: Math.round(4 * Theme.uiScale)
+                            color: Qt.rgba(0, 0, 0, 0.38)
                             border.width: 0
 
-                            Behavior on width { NumberAnimation { duration: 90 } }
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                width: Math.max(brightBg.height,
+                                    brightTrack.ratio * brightTrack.travel + brightTrack.thumbSize / 2)
+                                radius: Math.round(4 * Theme.uiScale)
+                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.72)
+                                border.width: 0
+
+                                Behavior on width { NumberAnimation { duration: 90 } }
+                            }
+                        }
+
+                        Rectangle {
+                            id: brightThumb
+                            width: brightTrack.thumbSize
+                            height: brightTrack.thumbSize
+                            radius: width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: brightTrack.ratio * brightTrack.travel
+                            color: Theme.fgSoft
+                            border.width: 0
+
+                            Behavior on x { NumberAnimation { duration: 90 } }
                         }
 
                         MouseArea {
@@ -317,13 +339,13 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (mouse) => lookTabRoot.setBrightnessFromX(
-                                mouse.x - lookTabRoot.segmentPad,
-                                brightTrack.width - 2 * lookTabRoot.segmentPad)
+                                mouse.x - brightTrack.thumbSize / 2,
+                                brightTrack.travel)
                             onPositionChanged: (mouse) => {
                                 if (brightMouse.pressed) {
                                     lookTabRoot.setBrightnessFromX(
-                                        mouse.x - lookTabRoot.segmentPad,
-                                        brightTrack.width - 2 * lookTabRoot.segmentPad);
+                                        mouse.x - brightTrack.thumbSize / 2,
+                                        brightTrack.travel);
                                 }
                             }
                             onReleased: lookTabRoot.flushBrightness()
