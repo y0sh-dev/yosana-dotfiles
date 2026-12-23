@@ -39,6 +39,8 @@ QtObject {
     property string scanMode: "ocr"
     property string ocrLang: "jpn+eng"
     property string lastScanText: ""
+    readonly property string lastScanFile: "/tmp/qs-capture/last_scan.txt"
+    readonly property string lastColorFile: "/tmp/qs-capture/last_color.txt"
 
     onIsRecordingChanged: {
         if (!isRecording) recordElapsedSeconds = 0;
@@ -210,6 +212,7 @@ QtObject {
             "geo=\"\"",
             "case \"$mode\" in",
             "  region)",
+            "    pkill -x slurp >/dev/null 2>&1 || true",
             "    geo=$(slurp 2>/dev/null) || exit 0",
             "    [ -z \"$geo\" ] && exit 0",
             "    ;;",
@@ -309,12 +312,20 @@ QtObject {
     }
 
     function pickColor() {
+        const script = [
+            "pkill -x hyprpicker >/dev/null 2>&1 || true",
+            "mkdir -p /tmp/qs-capture",
+            "sleep 0.35",
+            "hex=$(hyprpicker -a -b -f hex -l 2>/dev/null | head -n 1 | tr -d '[:space:]')",
+            "[ -z \"$hex\" ] && exit 0",
+            "printf '%s\\n' \"$hex\" > \"$1\""
+        ].join("\n");
         closeRequested();
-        if (!colorProc.running) colorProc.running = true;
+        Quickshell.execDetached(["sh", "-c", script, "_", lastColorFile]);
     }
 
     function commitColor(raw) {
-        let hex = (raw || "").toString().trim().split(/\s+/)[0] || "";
+        let hex = (raw || "").toString().replace(/\x1b\[[0-9;]*m/g, "").trim().split(/\s+/)[0] || "";
         if (!hex) return;
         if (hex.charAt(0) !== "#") hex = "#" + hex;
         if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
@@ -334,27 +345,71 @@ QtObject {
         Quickshell.execDetached(["notify-send", "-t", "1500", "Color Copied", hex]);
     }
 
+    function applyScanText(raw) {
+        const text = (raw || "").toString().trim();
+        if (!text) return;
+        let preview = text.replace(/\s+/g, " ").trim();
+        if (preview.length > 80) preview = preview.slice(0, 79) + "…";
+        lastScanText = preview;
+    }
+
     function runScan() {
         const script = [
-            "sleep 0.25",
+            "pkill -x slurp >/dev/null 2>&1 || true",
+            "mkdir -p /tmp/qs-capture",
+            "sleep 0.35",
             "mode=\"$1\"; lang=\"$2\"",
-            "geo=$(slurp 2>/dev/null) || exit 2",
-            "[ -z \"$geo\" ] && exit 2",
+            "notify-send -t 1500 \"Scan\" \"Drag region to scan (Esc to cancel)\"",
+            "geo=$(slurp) || exit 0",
+            "[ -z \"$geo\" ] && exit 0",
             "if [ \"$mode\" = \"qr\" ]; then",
-            "  command -v zbarimg >/dev/null 2>&1 || { notify-send -t 1500 \"Scan\" \"zbarimg is not installed\"; exit 1; }",
+            "  command -v zbarimg >/dev/null 2>&1 || { notify-send -t 1500 \"Scan\" \"zbarimg is not installed\"; exit 0; }",
             "else",
-            "  command -v tesseract >/dev/null 2>&1 || { notify-send -t 1500 \"Scan\" \"tesseract is not installed\"; exit 1; }",
+            "  command -v tesseract >/dev/null 2>&1 || { notify-send -t 1500 \"Scan\" \"tesseract is not installed\"; exit 0; }",
             "fi",
-            "command -v grim >/dev/null 2>&1 || { notify-send -t 1500 \"Scan\" \"grim is not installed\"; exit 1; }",
+            "command -v grim >/dev/null 2>&1 || { notify-send -t 1500 \"Scan\" \"grim is not installed\"; exit 0; }",
             "if [ \"$mode\" = \"qr\" ]; then",
-            "  grim -g \"$geo\" - 2>/dev/null | zbarimg -q --raw - 2>/dev/null",
+            "  out=$(grim -g \"$geo\" - 2>/dev/null | zbarimg -q --raw - 2>/dev/null)",
+            "  rc=$?",
             "else",
-            "  grim -g \"$geo\" - 2>/dev/null | tesseract stdin stdout -l \"$lang\" 2>/dev/null",
-            "fi"
+            "  if command -v magick >/dev/null 2>&1; then",
+            "    in=/tmp/qs-capture/ocr_in.png; prep=/tmp/qs-capture/ocr_prep.png",
+            "    if grim -g \"$geo\" \"$in\" 2>/dev/null; then",
+            "      magick \"$in\" -colorspace Gray \"$in\" 2>/dev/null",
+            "      mean=$(magick \"$in\" -format \"%[fx:mean]\" info: 2>/dev/null)",
+            "      dark=$(awk -v m=\"$mean\" 'BEGIN { print (m+0 < 0.5) ? 1 : 0 }' 2>/dev/null)",
+            "      [ \"$dark\" = \"1\" ] && magick \"$in\" -negate \"$in\" 2>/dev/null",
+            "      magick \"$in\" -resize 250% -auto-level -sharpen 0x1 -bordercolor white -border 20 \"$prep\" 2>/dev/null",
+            "      if [ -f \"$prep\" ]; then",
+            "        out=$(tesseract \"$prep\" stdout --oem 1 --psm 6 -l \"$lang\" -c preserve_interword_spaces=1 2>/dev/null)",
+            "      else",
+            "        out=$(tesseract \"$in\" stdout --oem 1 --psm 6 -l \"$lang\" -c preserve_interword_spaces=1 2>/dev/null)",
+            "      fi",
+            "      rc=$?",
+            "      rm -f \"$in\" \"$prep\"",
+            "    else",
+            "      out=\"\"; rc=1",
+            "    fi",
+            "  else",
+            "    out=$(grim -g \"$geo\" - 2>/dev/null | tesseract stdin stdout --oem 1 --psm 6 -l \"$lang\" -c preserve_interword_spaces=1 2>/dev/null)",
+            "    rc=$?",
+            "  fi",
+            "fi",
+            "trimmed=$(printf '%s' \"$out\" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')",
+            "if [ \"$mode\" = \"qr\" ]; then",
+            "  if [ \"$rc\" -eq 4 ] || [ -z \"$trimmed\" ]; then notify-send -t 1800 \"Scan\" \"Nothing recognized\"; exit 0; fi",
+            "else",
+            "  if [ \"$rc\" -ne 0 ] || [ -z \"$trimmed\" ]; then notify-send -t 1800 \"Scan\" \"Nothing recognized\"; exit 0; fi",
+            "fi",
+            "printf '%s\\n' \"$out\" > \"$3\"",
+            "printf '%s' \"$out\" | wl-copy",
+            "preview=$(printf '%s' \"$trimmed\" | tr -s '[:space:]' ' ')",
+            "if [ \"${#preview}\" -gt 80 ]; then preview=\"$(printf '%s' \"$preview\" | cut -c1-79)…\"; fi",
+            "notify-send -t 1800 \"Scan\" \"$preview\"",
+            "exit 0"
         ].join("\n");
-        scanProc.command = ["sh", "-c", script, "_", scanMode, ocrLang];
         closeRequested();
-        if (!scanProc.running) scanProc.running = true;
+        Quickshell.execDetached(["sh", "-c", script, "_", scanMode, ocrLang, lastScanFile]);
     }
 
     function copyScanText() {
@@ -365,6 +420,7 @@ QtObject {
 
     function syncStates() {
         if (!stateProc.running) stateProc.running = true;
+        if (!scanLoadProc.running) scanLoadProc.running = true;
         if (!checkingUpdates && !updatesProc.running) {
             checkingUpdates = true;
             updatesProc.running = true;
@@ -383,6 +439,7 @@ QtObject {
 
     Component.onCompleted: {
         loadConfig();
+        captureInitProc.running = true;
     }
 
     property var delayTimer: Timer {
@@ -466,34 +523,77 @@ QtObject {
         onTriggered: ctrl.recordElapsedSeconds += 1
     }
 
-    property var colorProc: Process {
-        id: colorProcess
-        command: ["sh", "-c", "sleep 0.25; exec hyprpicker -a -q"]
-        stdout: StdioCollector {
-            id: colorCollector
-        }
-        onExited: function(exitCode, exitStatus) {
-            if (exitCode === 0) ctrl.commitColor(colorCollector.data);
+    // Handoff files under /tmp/qs-capture are created on startup so FileView
+    // watchers attach without errors and scripts can write results atomically.
+    property bool captureFilesReady: false
+
+    property var captureInitProc: Process {
+        command: ["sh", "-c", "mkdir -p /tmp/qs-capture; for f in \"$1\" \"$2\"; do [ -f \"$f\" ] || : > \"$f\"; done", "_", ctrl.lastScanFile, ctrl.lastColorFile]
+        onExited: ctrl.captureFilesReady = true
+    }
+
+    property var colorFileView: FileView {
+        path: ctrl.captureFilesReady ? ctrl.lastColorFile : ""
+        blockLoading: true
+        printErrors: false
+        watchChanges: true
+        onFileChanged: ctrl.colorReadTimer.restart()
+    }
+
+    property var colorReadTimer: Timer {
+        interval: 60
+        repeat: false
+        onTriggered: {
+            if (!ctrl.colorReadProc.running) ctrl.colorReadProc.running = true;
         }
     }
 
-    property var scanProc: Process {
-        id: scanProcess
+    property var colorReadProc: Process {
+        command: ["cat", ctrl.lastColorFile]
         stdout: StdioCollector {
-            id: scanCollector
-        }
-        onExited: function(exitCode, exitStatus) {
-            if (exitCode !== 0) return;
-            const raw = (scanCollector.data || "").toString().trim();
-            if (!raw) {
-                Quickshell.execDetached(["notify-send", "-t", "1500", "Scan", "Nothing recognized"]);
-                return;
+            waitForEnd: true
+            onStreamFinished: {
+                var raw = (data || "").toString().replace(/\x1b\[[0-9;]*m/g, "").trim();
+                if (raw) ctrl.commitColor(raw);
             }
-            let preview = raw.replace(/\s+/g, " ").trim();
-            if (preview.length > 200) preview = preview.slice(0, 199) + "…";
-            ctrl.lastScanText = preview;
-            Quickshell.execDetached(["wl-copy", raw]);
-            Quickshell.execDetached(["notify-send", "-t", "1500", "Scan", "Copied to clipboard"]);
+        }
+    }
+
+    property var scanFileView: FileView {
+        path: ctrl.captureFilesReady ? ctrl.lastScanFile : ""
+        blockLoading: true
+        printErrors: false
+        watchChanges: true
+        onFileChanged: ctrl.scanReadTimer.restart()
+    }
+
+    property var scanReadTimer: Timer {
+        interval: 60
+        repeat: false
+        onTriggered: {
+            if (!ctrl.scanReadProc.running) ctrl.scanReadProc.running = true;
+        }
+    }
+
+    property var scanReadProc: Process {
+        command: ["cat", ctrl.lastScanFile]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                var raw = (data || "").toString();
+                if (raw.trim()) ctrl.applyScanText(raw);
+            }
+        }
+    }
+
+    property var scanLoadProc: Process {
+        command: ["sh", "-c", "[ -f \"$1\" ] && cat \"$1\"", "_", ctrl.lastScanFile]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                var raw = (data || "").toString();
+                if (raw.trim()) ctrl.applyScanText(raw);
+            }
         }
     }
 
