@@ -26,7 +26,10 @@ ShellRoot {
         onMenuClicked: {
             controlCenterPanel.isOpen = !controlCenterPanel.isOpen
             if (controlCenterPanel.isOpen) {
+                telemetryPanel.isOpen = false
                 calendarPopup.isOpen = false
+                audioPanel.isOpen = false
+                networkPanel.isOpen = false
                 powerMenu.isOpen = false
             }
         }
