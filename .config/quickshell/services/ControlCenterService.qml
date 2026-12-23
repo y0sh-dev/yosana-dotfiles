@@ -18,6 +18,8 @@ QtObject {
     property bool isCaffeine: false
     property string powerProfile: "balanced"
     property bool powerProfileAvailable: false
+    property string powerBackend: "none"
+    property bool powerProfileCanSwitch: false
     property int updateCount: -1 // -1 = unknown / checking
     property bool checkingUpdates: false
 
@@ -168,13 +170,7 @@ QtObject {
             runDelayedAfterClose(["hyprpicker", "-a"]);
             break;
         case "night_light":
-            if (isNightLight) {
-                Quickshell.execDetached(["pkill", "-x", "hyprsunset"]);
-                isNightLight = false;
-            } else {
-                Quickshell.execDetached(["hyprsunset", "-t", "4500"]);
-                isNightLight = true;
-            }
+            setNightTemp(isNightLight ? 0 : 4000);
             break;
         case "dnd":
             Quickshell.execDetached(["swaync-client", "-d"]);
@@ -194,8 +190,7 @@ QtObject {
             if (powerProfile === "power-saver") nextProf = "balanced";
             else if (powerProfile === "balanced") nextProf = "performance";
             else nextProf = "power-saver";
-            Quickshell.execDetached(["powerprofilesctl", "set", nextProf]);
-            powerProfile = nextProf;
+            setPowerProfile(nextProf);
             break;
         case "wallpaper":
             runDelayedAfterClose(["sh", "-c", "\"$HOME/.config/hypr/scripts/wallpaper_selector_pv.sh\""]);
@@ -213,17 +208,26 @@ QtObject {
     }
 
     // L2-3 Display: Night Light temperature and software gamma / backlight brightness
+    // Race-free hyprsunset control via IPC (single gamma-control client; avoid pkill respawn races).
+    function applyHyprsunset(temp, gamma) {
+        const t = Math.max(0, Number(temp) || 0);
+        const g = Math.max(1, Math.min(100, Math.round(Number(gamma) || 100)));
+        let cmd = "if ! pgrep -x hyprsunset >/dev/null 2>&1; then "
+            + "setsid -f hyprsunset >/dev/null 2>&1; "
+            + "for i in $(seq 1 20); do hyprctl hyprsunset gamma 100 >/dev/null 2>&1 && break; sleep 0.05; done; "
+            + "fi; ";
+        cmd += t > 0
+            ? "hyprctl hyprsunset temperature " + t + "; "
+            : "hyprctl hyprsunset identity; ";
+        cmd += "hyprctl hyprsunset gamma " + g;
+        Quickshell.execDetached(["sh", "-c", cmd]);
+    }
+
     function setNightTemp(temp) {
         const t = Math.max(0, Number(temp) || 0);
         nightTemp = t;
         isNightLight = t > 0;
-        if (t > 0 || displayGamma < 100) {
-            const args = t > 0 ? ["-t", String(t)] : ["-i"];
-            args.push("-g", String(displayGamma));
-            Quickshell.execDetached(["sh", "-c", "pkill -x hyprsunset >/dev/null 2>&1 || true; exec hyprsunset \"$@\"", "_"].concat(args));
-        } else {
-            Quickshell.execDetached(["sh", "-c", "pkill -x hyprsunset >/dev/null 2>&1 || true"]);
-        }
+        applyHyprsunset(t, displayGamma);
     }
 
     function setDisplayBrightness(pct) {
@@ -233,7 +237,7 @@ QtObject {
         if (hasBacklight) {
             Quickshell.execDetached(["brightnessctl", "set", String(p) + "%"]);
         } else {
-            setNightTemp(nightTemp);
+            applyHyprsunset(nightTemp, p);
         }
     }
 
@@ -275,16 +279,29 @@ QtObject {
         Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:enabled", blurEnabled ? "true" : "false"]);
     }
 
-    // L6 Power Profile: guarded against a masked or missing daemon
+    // L6 Power Profile: supports power-profiles-daemon or cpupower
     function setPowerProfile(prof) {
         const valid = ["power-saver", "balanced", "performance"];
         if (valid.indexOf(prof) === -1) return;
-        if (!powerProfileAvailable) {
-            Quickshell.execDetached(["notify-send", "-t", "1500", "Power Profile", "power-profiles-daemon unavailable"]);
+        if (powerBackend === "ppd") {
+            Quickshell.execDetached(["powerprofilesctl", "set", prof]);
+            powerProfile = prof;
             return;
         }
-        Quickshell.execDetached(["powerprofilesctl", "set", prof]);
-        powerProfile = prof;
+        if (powerBackend === "cpupower") {
+            if (!powerProfileCanSwitch) {
+                Quickshell.execDetached(["notify-send", "-t", "2500", "Power Profile", "Configure sudoers NOPASSWD for cpupower to switch"]);
+                return;
+            }
+            const gov = prof === "performance" ? "performance" : "powersave";
+            Quickshell.execDetached(["sudo", "-n", "cpupower", "frequency-set", "-g", gov]);
+            const eppMap = { "power-saver": "power", "balanced": "balance_performance", "performance": "performance" };
+            const eppPath = "/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference";
+            Quickshell.execDetached(["sh", "-c", "[ -w \"$1\" ] && printf '%s' \"$2\" > \"$1\" 2>/dev/null || true", "_", eppPath, eppMap[prof]]);
+            powerProfile = prof;
+            return;
+        }
+        Quickshell.execDetached(["notify-send", "-t", "1500", "Power Profile", "Power profile backend unavailable"]);
     }
 
     // L7 Mode Macros: one-shot atmosphere presets
@@ -576,22 +593,32 @@ QtObject {
             "sun=0; pgrep -x hyprsunset >/dev/null 2>&1 && sun=1;",
             "idl=1; pgrep -x hypridle >/dev/null 2>&1 || idl=0;",
             "dnd=$(swaync-client -D 2>/dev/null || echo false);",
-            "prof=$(powerprofilesctl get 2>/dev/null || echo balanced);",
-            "pwr=0; powerprofilesctl get >/dev/null 2>&1 && pwr=1;",
+            "prof=balanced; pwr=0; backend=none; cansw=0;",
+            "if powerprofilesctl get >/dev/null 2>&1; then backend=ppd; prof=$(powerprofilesctl get); pwr=1; cansw=1;",
+            "elif command -v cpupower >/dev/null 2>&1; then backend=cpupower; pwr=1;",
+            "gov=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null);",
+            "epp=$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null);",
+            "if [ \"$gov\" = performance ] || [ \"$epp\" = performance ]; then prof=performance;",
+            "elif [ \"$epp\" = power ]; then prof=power-saver;",
+            "else prof=balanced; fi;",
+            "sudo -n cpupower frequency-info >/dev/null 2>&1 && cansw=1;",
+            "fi;",
             "bl=0; brightnessctl -c backlight -m >/dev/null 2>&1 && bl=1;",
-            "printf '%s|%s|%s|%s|%s|%s|%s\\n' \"$rec\" \"$sun\" \"$idl\" \"$dnd\" \"$prof\" \"$pwr\" \"$bl\""
+            "printf '%s|%s|%s|%s|%s|%s|%s|%s|%s\\n' \"$rec\" \"$sun\" \"$idl\" \"$dnd\" \"$prof\" \"$pwr\" \"$bl\" \"$backend\" \"$cansw\""
         ].join(" ")]
         stdout: StdioCollector {
             onDataChanged: {
                 var parts = (data || "").toString().trim().split("|");
-                if (parts.length >= 7) {
+                if (parts.length >= 9) {
                     ctrl.isRecording = parts[0] === "1";
                     ctrl.isNightLight = parts[1] === "1";
                     ctrl.isCaffeine = parts[2] === "0";
                     ctrl.isDnd = parts[3].trim() === "true";
                     ctrl.powerProfile = parts[4].trim() || "balanced";
-                    ctrl.powerProfileAvailable = parts[5] === "1";
+                    ctrl.powerProfileAvailable = parts[7].trim() !== "none";
                     ctrl.hasBacklight = parts[6] === "1";
+                    ctrl.powerBackend = parts[7].trim() || "none";
+                    ctrl.powerProfileCanSwitch = parts[8].trim() === "1";
                 }
             }
         }

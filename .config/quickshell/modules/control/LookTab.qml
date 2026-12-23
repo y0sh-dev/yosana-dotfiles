@@ -53,14 +53,52 @@ Item {
 
     visible: active
 
+    property int previewGamma: ControlCenterService.displayGamma
+    property int pendingBrightness: ControlCenterService.displayGamma
+
+    Connections {
+        target: ControlCenterService
+        function onDisplayGammaChanged() {
+            lookTabRoot.previewGamma = ControlCenterService.displayGamma;
+            if (!brightTimer.running) lookTabRoot.pendingBrightness = ControlCenterService.displayGamma;
+        }
+    }
+
+    Timer {
+        id: brightTimer
+        interval: 50
+        repeat: false
+        onTriggered: {
+            if (lookTabRoot.pendingBrightness !== ControlCenterService.displayGamma)
+                ControlCenterService.setDisplayBrightness(lookTabRoot.pendingBrightness);
+        }
+    }
+
+    function queueBrightness(pct) {
+        const minPct = ControlCenterService.hasBacklight ? 10 : 50;
+        const p = Math.max(minPct, Math.min(100, Math.round(Number(pct) || minPct)));
+        lookTabRoot.previewGamma = p;
+        lookTabRoot.pendingBrightness = p;
+        if (!brightTimer.running) {
+            ControlCenterService.setDisplayBrightness(p);
+            brightTimer.start();
+        }
+    }
+
+    function flushBrightness() {
+        if (brightTimer.running) brightTimer.stop();
+        if (lookTabRoot.pendingBrightness !== ControlCenterService.displayGamma)
+            ControlCenterService.setDisplayBrightness(lookTabRoot.pendingBrightness);
+    }
+
     function setBrightnessFromX(x, width) {
         const minPct = ControlCenterService.hasBacklight ? 10 : 50;
         const ratio = Math.max(0, Math.min(1, x / Math.max(1, width)));
-        ControlCenterService.setDisplayBrightness(Math.round(minPct + ratio * (100 - minPct)));
+        lookTabRoot.queueBrightness(Math.round(minPct + ratio * (100 - minPct)));
     }
 
     function stepBrightness(delta) {
-        ControlCenterService.setDisplayBrightness(ControlCenterService.displayGamma + delta);
+        lookTabRoot.queueBrightness(lookTabRoot.previewGamma + delta);
     }
 
     function toggleActive(key) {
@@ -209,7 +247,7 @@ Item {
 
                     Text {
                         Layout.alignment: Qt.AlignVCenter
-                        text: ControlCenterService.displayGamma + "% · " + (ControlCenterService.hasBacklight ? "Backlight" : "Gamma")
+                        text: lookTabRoot.previewGamma + "% · " + (ControlCenterService.hasBacklight ? "Backlight" : "Gamma")
                         color: Theme.subtext
                         font.family: Theme.fontFamily
                         font.pixelSize: lookTabRoot.captionSize
@@ -250,7 +288,7 @@ Item {
                         id: brightTrack
                         readonly property int minPct: ControlCenterService.hasBacklight ? 10 : 50
                         readonly property real ratio: Math.max(0, Math.min(1,
-                            (ControlCenterService.displayGamma - brightTrack.minPct) / (100 - brightTrack.minPct)))
+                            (lookTabRoot.previewGamma - brightTrack.minPct) / (100 - brightTrack.minPct)))
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -288,6 +326,7 @@ Item {
                                         brightTrack.width - 2 * lookTabRoot.segmentPad);
                                 }
                             }
+                            onReleased: lookTabRoot.flushBrightness()
                         }
                     }
 
@@ -529,6 +568,15 @@ Item {
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                     }
+
+                    Text {
+                        Layout.alignment: Qt.AlignVCenter
+                        visible: ControlCenterService.powerBackend !== "none"
+                        text: ControlCenterService.powerBackend === "ppd" ? "PPD" : "cpupower"
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: lookTabRoot.captionSize
+                    }
                 }
 
                 Rectangle {
@@ -552,14 +600,17 @@ Item {
                                 id: powerSeg
                                 required property var modelData
                                 readonly property bool selected: ControlCenterService.powerProfile === powerSeg.modelData.value
+                                readonly property bool canSwitch: ControlCenterService.powerProfileAvailable
+                                    && (ControlCenterService.powerBackend !== "cpupower" || ControlCenterService.powerProfileCanSwitch)
 
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 Layout.minimumWidth: 0
                                 radius: lookTabRoot.segmentRadius
+                                opacity: powerSeg.selected ? 1 : (powerSeg.canSwitch ? 1 : 0.55)
                                 color: powerSeg.selected
                                     ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                    : (powerMouse.containsMouse && ControlCenterService.powerProfileAvailable
+                                    : (powerMouse.containsMouse && powerSeg.canSwitch
                                         ? Qt.rgba(1, 1, 1, 0.08)
                                         : "transparent")
                                 border.width: 0
@@ -581,7 +632,7 @@ Item {
                                 MouseArea {
                                     id: powerMouse
                                     anchors.fill: parent
-                                    enabled: ControlCenterService.powerProfileAvailable
+                                    enabled: powerSeg.canSwitch
                                     hoverEnabled: true
                                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                     onClicked: ControlCenterService.setPowerProfile(powerSeg.modelData.value)
@@ -589,6 +640,16 @@ Item {
                             }
                         }
                     }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    visible: ControlCenterService.powerBackend === "cpupower" && !ControlCenterService.powerProfileCanSwitch
+                    text: "Read-only: allow sudoers NOPASSWD for cpupower to switch"
+                    color: Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: lookTabRoot.captionSize
+                    elide: Text.ElideRight
                 }
 
                 Text {
