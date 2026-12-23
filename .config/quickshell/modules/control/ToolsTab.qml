@@ -337,285 +337,10 @@ Item {
                 }
             }
 
-            // Expandable notification settings drawer
-            Rectangle {
-                visible: toolsTabRoot.notifyDrawerOpen
-                Layout.fillWidth: true
-                Layout.preferredHeight: toolsTabRoot.notifyDrawerOpen
-                    ? Math.round(156 * Theme.uiScale)
-                    : 0
-                radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                color: Qt.rgba(0, 0, 0, 0.30)
-                border.width: 0
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: Math.round(Theme.spaceMD * Theme.uiScale)
-                    spacing: Math.round(Theme.spaceSM * Theme.uiScale)
-
-                    // Sound toggle + Test action
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(Theme.spaceMD * Theme.uiScale)
-
-                        Text {
-                            text: "Sound"
-                            color: Theme.subtext
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                            font.weight: Font.DemiBold
-                        }
-
-                        Rectangle {
-                            Layout.preferredWidth: Math.round(58 * Theme.uiScale)
-                            Layout.preferredHeight: Math.round(26 * Theme.uiScale)
-                            Layout.alignment: Qt.AlignVCenter
-                            radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                            color: ControlCenterService.timeNotifySound
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                                : (soundToggleMouse.containsMouse
-                                    ? Qt.rgba(1, 1, 1, 0.055)
-                                    : Qt.rgba(1, 1, 1, 0.035))
-                            border.width: 0
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: ControlCenterService.timeNotifySound ? "ON" : "OFF"
-                                color: ControlCenterService.timeNotifySound ? Theme.accent : Theme.subtext
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                font.weight: Font.DemiBold
-                            }
-
-                            MouseArea {
-                                id: soundToggleMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    ControlCenterService.timeNotifySound = !ControlCenterService.timeNotifySound;
-                                    ControlCenterService.saveConfig();
-                                }
-                            }
-                        }
-
-                        Item { Layout.fillWidth: true }
-
-                        Rectangle {
-                            Layout.preferredWidth: toolsTestLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
-                            Layout.preferredHeight: Math.round(26 * Theme.uiScale)
-                            Layout.alignment: Qt.AlignVCenter
-                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                            color: toolsTestMouse.containsMouse
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                                : Qt.rgba(1, 1, 1, 0.045)
-                            border.width: 0
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                            Text {
-                                id: toolsTestLabel
-                                anchors.centerIn: parent
-                                text: "󰕾 Test"
-                                color: toolsTestMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                font.weight: Font.DemiBold
-                            }
-
-                            MouseArea {
-                                id: toolsTestMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: ControlCenterService.testTimeNotification()
-                            }
-                        }
-                    }
-
-                    // Sound preset segmented control
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(Theme.spaceXS * Theme.uiScale)
-
-                        Text {
-                            text: "Preset"
-                            color: Theme.subtext
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                            font.weight: Font.DemiBold
-                        }
-
-                        Repeater {
-                            model: [
-                                { label: "Complete", path: "/usr/share/sounds/freedesktop/stereo/complete.oga" },
-                                { label: "Alarm", path: "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga" },
-                                { label: "Bell", path: "/usr/share/sounds/freedesktop/stereo/bell.oga" },
-                                { label: "Message", path: "/usr/share/sounds/freedesktop/stereo/message.oga" }
-                            ]
-                            delegate: Rectangle {
-                                id: soundPresetPill
-                                required property var modelData
-                                readonly property bool selected: ControlCenterService.timeNotifySoundPath === soundPresetPill.modelData.path
-
-                                Layout.preferredWidth: soundPresetLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
-                                Layout.preferredHeight: Math.round(26 * Theme.uiScale)
-                                Layout.alignment: Qt.AlignVCenter
-                                radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                                color: soundPresetPill.selected
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                                    : (soundPresetMouse.containsMouse
-                                        ? Qt.rgba(1, 1, 1, 0.055)
-                                        : "transparent")
-                                border.width: 0
-
-                                Behavior on color { ColorAnimation { duration: 120 } }
-
-                                Text {
-                                    id: soundPresetLabel
-                                    anchors.centerIn: parent
-                                    text: soundPresetPill.modelData.label
-                                    color: soundPresetPill.selected ? Theme.fgSoft : Theme.subtext
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                    font.weight: Font.DemiBold
-                                }
-
-                                MouseArea {
-                                    id: soundPresetMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: toolsTabRoot.selectSoundPreset(soundPresetPill.modelData.path)
-                                }
-                            }
-                        }
-
-                        Item { Layout.fillWidth: true }
-                    }
-
-                    // Style + custom sound path
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(Theme.spaceSM * Theme.uiScale)
-
-                        Text {
-                            text: "Style"
-                            color: Theme.subtext
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                            font.weight: Font.DemiBold
-                        }
-
-                        RowLayout {
-                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
-
-                            Repeater {
-                                model: [
-                                    { label: "Normal", value: "normal" },
-                                    { label: "Urgent", value: "urgent" },
-                                    { label: "Persistent", value: "persistent" }
-                                ]
-                                delegate: Rectangle {
-                                    id: stylePill
-                                    required property var modelData
-                                    readonly property bool selected: ControlCenterService.timeNotifyStyle === stylePill.modelData.value
-
-                                    Layout.preferredWidth: styleLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
-                                    Layout.preferredHeight: Math.round(26 * Theme.uiScale)
-                                    Layout.alignment: Qt.AlignVCenter
-                                    radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                                    color: stylePill.selected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                                        : (styleMouse.containsMouse
-                                            ? Qt.rgba(1, 1, 1, 0.055)
-                                            : "transparent")
-                                    border.width: 0
-
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-
-                                    Text {
-                                        id: styleLabel
-                                        anchors.centerIn: parent
-                                        text: stylePill.modelData.label
-                                        color: stylePill.selected ? Theme.fgSoft : Theme.subtext
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                        font.weight: Font.DemiBold
-                                    }
-
-                                    MouseArea {
-                                        id: styleMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            ControlCenterService.timeNotifyStyle = stylePill.modelData.value;
-                                            ControlCenterService.saveConfig();
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        Item { Layout.fillWidth: true }
-                    }
-
-                    // Optional custom sound path (press Enter or blur to save)
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(Theme.spaceXS * Theme.uiScale)
-
-                        Text {
-                            text: "Path"
-                            color: Theme.subtext
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                            font.weight: Font.DemiBold
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Math.round(26 * Theme.uiScale)
-                            Layout.alignment: Qt.AlignVCenter
-                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                            color: Qt.rgba(0, 0, 0, 0.26)
-                            border.width: 0
-
-                            TextInput {
-                                id: soundPathInput
-                                anchors.fill: parent
-                                anchors.leftMargin: Math.round(Theme.spaceSM * Theme.uiScale)
-                                anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
-                                verticalAlignment: TextInput.AlignVCenter
-                                text: ControlCenterService.timeNotifySoundPath
-                                color: Theme.fgSoft
-                                selectionColor: Theme.accent
-                                selectedTextColor: Theme.fgSoft
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                clip: true
-                                selectByMouse: true
-
-                                onAccepted: {
-                                    toolsTabRoot.saveCustomSoundPath();
-                                    focus = false;
-                                }
-                                onActiveFocusChanged: {
-                                    if (!activeFocus) toolsTabRoot.saveCustomSoundPath();
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Hero numeral
+            // Hero numeral (fixed slot across all modes)
             Item {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                Layout.preferredHeight: Math.round(92 * Theme.uiScale)
 
                 Text {
                     anchors.centerIn: parent
@@ -632,275 +357,338 @@ Item {
                 }
             }
 
-            // Timer presets
-            RowLayout {
-                visible: toolsTabRoot.timeMode === "timer"
+            // Sub-controls / config slot (fixed height across all modes)
+            Item {
                 Layout.fillWidth: true
-                spacing: Math.round(Theme.spaceSM * Theme.uiScale)
+                Layout.preferredHeight: Math.round(72 * Theme.uiScale)
 
-                Repeater {
-                    model: toolsTabRoot.timerPresets
-                    delegate: Rectangle {
-                        id: toolsPresetPill
-                        required property var modelData
-                        readonly property bool selected: toolsTabRoot.timerPresetMinutes === toolsPresetPill.modelData
+                // Timer: presets + custom duration dropdowns
+                ColumnLayout {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: toolsTabRoot.timeMode === "timer"
+                    spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
-                        Layout.preferredWidth: toolsPresetLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                    // Timer presets
+                    RowLayout {
+                        Layout.fillWidth: true
                         Layout.preferredHeight: Math.round(32 * Theme.uiScale)
-                        Layout.alignment: Qt.AlignVCenter
-                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: toolsPresetPill.selected
-                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                            : (toolsPresetMouse.containsMouse
-                                ? Qt.rgba(1, 1, 1, 0.055)
-                                : "transparent")
-                        border.width: 0
+                        spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Repeater {
+                            model: toolsTabRoot.timerPresets
+                            delegate: Rectangle {
+                                id: toolsPresetPill
+                                required property var modelData
+                                readonly property bool selected: toolsTabRoot.timerPresetMinutes === toolsPresetPill.modelData
+
+                                Layout.preferredWidth: toolsPresetLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                                Layout.preferredHeight: Math.round(32 * Theme.uiScale)
+                                Layout.alignment: Qt.AlignVCenter
+                                radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                                color: toolsPresetPill.selected
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                    : (toolsPresetMouse.containsMouse
+                                        ? Qt.rgba(1, 1, 1, 0.055)
+                                        : "transparent")
+                                border.width: 0
+
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Text {
+                                    id: toolsPresetLabel
+                                    anchors.centerIn: parent
+                                    text: toolsPresetPill.modelData + "m"
+                                    color: toolsPresetPill.selected ? Theme.fgSoft : Theme.subtext
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    font.weight: Font.DemiBold
+                                }
+
+                                MouseArea {
+                                    id: toolsPresetMouse
+                                    anchors.fill: parent
+                                    enabled: !toolsTabRoot.timerRunning
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        toolsTabRoot.customMinutes = toolsPresetPill.modelData;
+                                        toolsTabRoot.customSeconds = 0;
+                                        toolsTabRoot.timerPresetSelected(toolsPresetPill.modelData);
+                                    }
+                                }
+                            }
+                        }
+
+                        Item { Layout.fillWidth: true }
+                    }
+
+                    // Custom timer duration (borderless dropdowns)
+                    RowLayout {
+                        visible: toolsTabRoot.timeMode === "timer" && !toolsTabRoot.timerRunning
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.round(28 * Theme.uiScale)
+                        spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
                         Text {
-                            id: toolsPresetLabel
-                            anchors.centerIn: parent
-                            text: toolsPresetPill.modelData + "m"
-                            color: toolsPresetPill.selected ? Theme.fgSoft : Theme.subtext
+                            text: "Custom"
+                            color: Theme.subtextDim
                             font.family: Theme.fontFamily
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.weight: Font.DemiBold
                         }
 
-                        MouseArea {
-                            id: toolsPresetMouse
-                            anchors.fill: parent
-                            enabled: !toolsTabRoot.timerRunning
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                toolsTabRoot.customMinutes = toolsPresetPill.modelData;
-                                toolsTabRoot.customSeconds = 0;
-                                toolsTabRoot.timerPresetSelected(toolsPresetPill.modelData);
+                        Item { Layout.preferredWidth: Math.round(Theme.spaceXS * Theme.uiScale) }
+
+                        Rectangle {
+                            id: timerMinButton
+                            Layout.preferredWidth: timerMinButtonLabel.implicitWidth
+                                + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                            Layout.preferredHeight: Math.round(28 * Theme.uiScale)
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: timerMinMouse.containsMouse || toolsTabRoot.openDropdown === "timerMin"
+                                ? Qt.rgba(1, 1, 1, 0.08)
+                                : Qt.rgba(0, 0, 0, 0.38)
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                id: timerMinButtonLabel
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                                text: toolsTabRoot.customMinutes + " min ▾"
+                                color: Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.weight: Font.DemiBold
+                            }
+
+                            MouseArea {
+                                id: timerMinMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: toolsTabRoot.toggleDropdown("timerMin")
                             }
                         }
+
+                        Rectangle {
+                            id: timerSecButton
+                            Layout.preferredWidth: timerSecButtonLabel.implicitWidth
+                                + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                            Layout.preferredHeight: Math.round(28 * Theme.uiScale)
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: timerSecMouse.containsMouse || toolsTabRoot.openDropdown === "timerSec"
+                                ? Qt.rgba(1, 1, 1, 0.08)
+                                : Qt.rgba(0, 0, 0, 0.38)
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                id: timerSecButtonLabel
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                                text: toolsTabRoot.pad2(toolsTabRoot.customSeconds) + " sec ▾"
+                                color: Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.weight: Font.DemiBold
+                            }
+
+                            MouseArea {
+                                id: timerSecMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: toolsTabRoot.toggleDropdown("timerSec")
+                            }
+                        }
+
+                        Item { Layout.fillWidth: true }
                     }
+
                 }
 
-                Item { Layout.fillWidth: true }
-            }
+                // Pomodoro: phase/round badge + focus/break dropdowns
+                ColumnLayout {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: toolsTabRoot.timeMode === "pomodoro"
+                    spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
-            // Custom timer duration (borderless dropdowns)
-            RowLayout {
-                visible: toolsTabRoot.timeMode === "timer" && !toolsTabRoot.timerRunning
-                Layout.fillWidth: true
-                spacing: Math.round(Theme.spaceSM * Theme.uiScale)
+                    // Pomodoro phase badge
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
-                Text {
-                    text: "Custom"
-                    color: Theme.subtextDim
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                    font.weight: Font.DemiBold
+                        Text {
+                            text: toolsTabRoot.pomodoroPhase === "focus" ? "FOCUS" : "BREAK"
+                            color: toolsTabRoot.pomodoroPhase === "focus" ? Theme.accent : Theme.warning
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.weight: Font.Bold
+                            font.letterSpacing: 1.1
+                        }
+
+                        Text {
+                            text: "Round #" + toolsTabRoot.pomodoroRound
+                            color: Theme.subtextDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.weight: Font.DemiBold
+                        }
+
+                        Item { Layout.fillWidth: true }
+                    }
+
+                    // Pomodoro duration dropdowns (stopped only)
+                    RowLayout {
+                        visible: toolsTabRoot.timeMode === "pomodoro" && !toolsTabRoot.pomodoroRunning
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.round(28 * Theme.uiScale)
+                        spacing: Math.round(Theme.spaceSM * Theme.uiScale)
+
+                        Text {
+                            text: "Focus"
+                            color: Theme.subtextDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.weight: Font.DemiBold
+                        }
+
+                        Rectangle {
+                            id: pomoFocusButton
+                            Layout.preferredWidth: pomoFocusButtonLabel.implicitWidth
+                                + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                            Layout.preferredHeight: Math.round(28 * Theme.uiScale)
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: pomoFocusMouse.containsMouse || toolsTabRoot.openDropdown === "pomoFocus"
+                                ? Qt.rgba(1, 1, 1, 0.08)
+                                : Qt.rgba(0, 0, 0, 0.38)
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                id: pomoFocusButtonLabel
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                                text: toolsTabRoot.pomodoroFocusMinutes + "m ▾"
+                                color: Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.weight: Font.DemiBold
+                            }
+
+                            MouseArea {
+                                id: pomoFocusMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: toolsTabRoot.toggleDropdown("pomoFocus")
+                            }
+                        }
+
+                        Item { Layout.preferredWidth: Math.round(Theme.spaceXS * Theme.uiScale) }
+
+                        Text {
+                            text: "Break"
+                            color: Theme.subtextDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.weight: Font.DemiBold
+                        }
+
+                        Rectangle {
+                            id: pomoBreakButton
+                            Layout.preferredWidth: pomoBreakButtonLabel.implicitWidth
+                                + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                            Layout.preferredHeight: Math.round(28 * Theme.uiScale)
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: pomoBreakMouse.containsMouse || toolsTabRoot.openDropdown === "pomoBreak"
+                                ? Qt.rgba(1, 1, 1, 0.08)
+                                : Qt.rgba(0, 0, 0, 0.38)
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                id: pomoBreakButtonLabel
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                                text: toolsTabRoot.pomodoroBreakMinutes + "m ▾"
+                                color: Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.weight: Font.DemiBold
+                            }
+
+                            MouseArea {
+                                id: pomoBreakMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: toolsTabRoot.toggleDropdown("pomoBreak")
+                            }
+                        }
+
+                        Item { Layout.fillWidth: true }
+                    }
+
                 }
 
-                Item { Layout.preferredWidth: Math.round(Theme.spaceXS * Theme.uiScale) }
-
-                Rectangle {
-                    id: timerMinButton
-                    Layout.preferredWidth: timerMinButtonLabel.implicitWidth
-                        + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
-                    Layout.preferredHeight: Math.round(28 * Theme.uiScale)
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: timerMinMouse.containsMouse || toolsTabRoot.openDropdown === "timerMin"
-                        ? Qt.rgba(1, 1, 1, 0.08)
-                        : Qt.rgba(0, 0, 0, 0.38)
-                    border.width: 0
-
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                // Stopwatch: compact lap summary occupying the same reserved slot
+                RowLayout {
+                    anchors.centerIn: parent
+                    visible: toolsTabRoot.timeMode === "stopwatch"
+                    spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
                     Text {
-                        id: timerMinButtonLabel
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                        text: toolsTabRoot.customMinutes + " min ▾"
+                        text: "LAPS"
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1.1
+                    }
+
+                    Text {
+                        text: toolsTabRoot.pad2(toolsTabRoot.stopwatchLaps.length)
                         color: Theme.fgSoft
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
                     }
 
-                    MouseArea {
-                        id: timerMinMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: toolsTabRoot.toggleDropdown("timerMin")
-                    }
-                }
-
-                Rectangle {
-                    id: timerSecButton
-                    Layout.preferredWidth: timerSecButtonLabel.implicitWidth
-                        + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
-                    Layout.preferredHeight: Math.round(28 * Theme.uiScale)
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: timerSecMouse.containsMouse || toolsTabRoot.openDropdown === "timerSec"
-                        ? Qt.rgba(1, 1, 1, 0.08)
-                        : Qt.rgba(0, 0, 0, 0.38)
-                    border.width: 0
-
-                    Behavior on color { ColorAnimation { duration: 120 } }
-
                     Text {
-                        id: timerSecButtonLabel
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                        text: toolsTabRoot.pad2(toolsTabRoot.customSeconds) + " sec ▾"
-                        color: Theme.fgSoft
+                        visible: toolsTabRoot.stopwatchLaps.length > 0
+                        text: toolsTabRoot.stopwatchLaps.length > 0
+                            ? toolsTabRoot.stopwatchLaps[0]
+                            : ""
+                        color: Theme.subtext
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
                     }
-
-                    MouseArea {
-                        id: timerSecMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: toolsTabRoot.toggleDropdown("timerSec")
-                    }
                 }
-
-                Item { Layout.fillWidth: true }
-            }
-
-            // Pomodoro phase badge
-            RowLayout {
-                visible: toolsTabRoot.timeMode === "pomodoro"
-                Layout.fillWidth: true
-                spacing: Math.round(Theme.spaceSM * Theme.uiScale)
-
-                Text {
-                    text: toolsTabRoot.pomodoroPhase === "focus" ? "FOCUS" : "BREAK"
-                    color: toolsTabRoot.pomodoroPhase === "focus" ? Theme.accent : Theme.warning
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                    font.weight: Font.Bold
-                    font.letterSpacing: 1.1
-                }
-
-                Text {
-                    text: "Round #" + toolsTabRoot.pomodoroRound
-                    color: Theme.subtextDim
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                    font.weight: Font.DemiBold
-                }
-
-                Item { Layout.fillWidth: true }
-            }
-
-            // Pomodoro duration dropdowns (stopped only)
-            RowLayout {
-                visible: toolsTabRoot.timeMode === "pomodoro" && !toolsTabRoot.pomodoroRunning
-                Layout.fillWidth: true
-                spacing: Math.round(Theme.spaceSM * Theme.uiScale)
-
-                Text {
-                    text: "Focus"
-                    color: Theme.subtextDim
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                    font.weight: Font.DemiBold
-                }
-
-                Rectangle {
-                    id: pomoFocusButton
-                    Layout.preferredWidth: pomoFocusButtonLabel.implicitWidth
-                        + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
-                    Layout.preferredHeight: Math.round(28 * Theme.uiScale)
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: pomoFocusMouse.containsMouse || toolsTabRoot.openDropdown === "pomoFocus"
-                        ? Qt.rgba(1, 1, 1, 0.08)
-                        : Qt.rgba(0, 0, 0, 0.38)
-                    border.width: 0
-
-                    Behavior on color { ColorAnimation { duration: 120 } }
-
-                    Text {
-                        id: pomoFocusButtonLabel
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                        text: toolsTabRoot.pomodoroFocusMinutes + "m ▾"
-                        color: Theme.fgSoft
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                        font.weight: Font.DemiBold
-                    }
-
-                    MouseArea {
-                        id: pomoFocusMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: toolsTabRoot.toggleDropdown("pomoFocus")
-                    }
-                }
-
-                Item { Layout.preferredWidth: Math.round(Theme.spaceXS * Theme.uiScale) }
-
-                Text {
-                    text: "Break"
-                    color: Theme.subtextDim
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                    font.weight: Font.DemiBold
-                }
-
-                Rectangle {
-                    id: pomoBreakButton
-                    Layout.preferredWidth: pomoBreakButtonLabel.implicitWidth
-                        + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
-                    Layout.preferredHeight: Math.round(28 * Theme.uiScale)
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: pomoBreakMouse.containsMouse || toolsTabRoot.openDropdown === "pomoBreak"
-                        ? Qt.rgba(1, 1, 1, 0.08)
-                        : Qt.rgba(0, 0, 0, 0.38)
-                    border.width: 0
-
-                    Behavior on color { ColorAnimation { duration: 120 } }
-
-                    Text {
-                        id: pomoBreakButtonLabel
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                        text: toolsTabRoot.pomodoroBreakMinutes + "m ▾"
-                        color: Theme.fgSoft
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                        font.weight: Font.DemiBold
-                    }
-
-                    MouseArea {
-                        id: pomoBreakMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: toolsTabRoot.toggleDropdown("pomoBreak")
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
             }
 
             // Primary action row
             RowLayout {
                 Layout.fillWidth: true
+                Layout.preferredHeight: Math.round(40 * Theme.uiScale)
                 spacing: Math.round(Theme.spaceMD * Theme.uiScale)
 
                 Rectangle {
@@ -1050,34 +838,312 @@ Item {
                 Item { Layout.fillWidth: true }
             }
 
-            // Stopwatch lap list (latest 6, capped/scrollable)
-            ListView {
-                visible: toolsTabRoot.timeMode === "stopwatch"
+            // Secondary area: stopwatch lap list + notification settings overlay
+            Item {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.round(76 * Theme.uiScale)
-                clip: true
-                spacing: Math.round(Theme.spaceXS * Theme.uiScale)
-                model: toolsTabRoot.stopwatchLaps
+                Layout.fillHeight: true
 
-                delegate: Rectangle {
-                    required property var modelData
-                    width: ListView.view.width
-                    height: Math.round(22 * Theme.uiScale)
-                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: Qt.rgba(1, 1, 1, 0.03)
-                    border.width: 0
+                // Stopwatch lap list (latest 6, capped/scrollable)
+                ListView {
+                    anchors.fill: parent
+                    visible: toolsTabRoot.timeMode === "stopwatch" && !toolsTabRoot.notifyDrawerOpen
+                    clip: true
+                    spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+                    model: toolsTabRoot.stopwatchLaps
 
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.leftMargin: Math.round(Theme.spaceSM * Theme.uiScale)
-                        text: "LAP " + modelData
-                        color: Theme.subtextDim
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                        font.weight: Font.DemiBold
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: ListView.view.width
+                        height: Math.round(22 * Theme.uiScale)
+                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                        color: Qt.rgba(1, 1, 1, 0.03)
+                        border.width: 0
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: parent.left
+                            anchors.leftMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                            text: "LAP " + modelData
+                            color: Theme.subtextDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.weight: Font.DemiBold
+                        }
                     }
                 }
+
+                // Notification settings drawer (overlay; never pushes hero/actions)
+                Rectangle {
+                    anchors.fill: parent
+                    visible: toolsTabRoot.notifyDrawerOpen
+                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                    color: Qt.rgba(0, 0, 0, 0.30)
+                    border.width: 0
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: Math.round(Theme.spaceSM * Theme.uiScale)
+                        spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                        // Sound toggle + Test action
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Math.round(Theme.spaceMD * Theme.uiScale)
+
+                            Text {
+                                text: "Sound"
+                                color: Theme.subtext
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.weight: Font.DemiBold
+                            }
+
+                            Rectangle {
+                                Layout.preferredWidth: Math.round(58 * Theme.uiScale)
+                                Layout.preferredHeight: Math.round(26 * Theme.uiScale)
+                                Layout.alignment: Qt.AlignVCenter
+                                radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                                color: ControlCenterService.timeNotifySound
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                    : (soundToggleMouse.containsMouse
+                                        ? Qt.rgba(1, 1, 1, 0.055)
+                                        : Qt.rgba(1, 1, 1, 0.035))
+                                border.width: 0
+
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: ControlCenterService.timeNotifySound ? "ON" : "OFF"
+                                    color: ControlCenterService.timeNotifySound ? Theme.accent : Theme.subtext
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    font.weight: Font.DemiBold
+                                }
+
+                                MouseArea {
+                                    id: soundToggleMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        ControlCenterService.timeNotifySound = !ControlCenterService.timeNotifySound;
+                                        ControlCenterService.saveConfig();
+                                    }
+                                }
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                Layout.preferredWidth: toolsTestLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                                Layout.preferredHeight: Math.round(26 * Theme.uiScale)
+                                Layout.alignment: Qt.AlignVCenter
+                                radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                                color: toolsTestMouse.containsMouse
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                                    : Qt.rgba(1, 1, 1, 0.045)
+                                border.width: 0
+
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Text {
+                                    id: toolsTestLabel
+                                    anchors.centerIn: parent
+                                    text: "󰕾 Test"
+                                    color: toolsTestMouse.containsMouse ? Theme.accent : Theme.fgSoft
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    font.weight: Font.DemiBold
+                                }
+
+                                MouseArea {
+                                    id: toolsTestMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ControlCenterService.testTimeNotification()
+                                }
+                            }
+                        }
+
+                        // Sound preset segmented control
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                            Text {
+                                text: "Preset"
+                                color: Theme.subtext
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.weight: Font.DemiBold
+                            }
+
+                            Repeater {
+                                model: [
+                                    { label: "Complete", path: "/usr/share/sounds/freedesktop/stereo/complete.oga" },
+                                    { label: "Alarm", path: "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga" },
+                                    { label: "Bell", path: "/usr/share/sounds/freedesktop/stereo/bell.oga" },
+                                    { label: "Message", path: "/usr/share/sounds/freedesktop/stereo/message.oga" }
+                                ]
+                                delegate: Rectangle {
+                                    id: soundPresetPill
+                                    required property var modelData
+                                    readonly property bool selected: ControlCenterService.timeNotifySoundPath === soundPresetPill.modelData.path
+
+                                    Layout.preferredWidth: soundPresetLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                                    Layout.preferredHeight: Math.round(26 * Theme.uiScale)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                                    color: soundPresetPill.selected
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                        : (soundPresetMouse.containsMouse
+                                            ? Qt.rgba(1, 1, 1, 0.055)
+                                            : "transparent")
+                                    border.width: 0
+
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                    Text {
+                                        id: soundPresetLabel
+                                        anchors.centerIn: parent
+                                        text: soundPresetPill.modelData.label
+                                        color: soundPresetPill.selected ? Theme.fgSoft : Theme.subtext
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                        font.weight: Font.DemiBold
+                                    }
+
+                                    MouseArea {
+                                        id: soundPresetMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: toolsTabRoot.selectSoundPreset(soundPresetPill.modelData.path)
+                                    }
+                                }
+                            }
+
+                            Item { Layout.fillWidth: true }
+                        }
+
+                        // Style + custom sound path
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Math.round(Theme.spaceSM * Theme.uiScale)
+
+                            Text {
+                                text: "Style"
+                                color: Theme.subtext
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.weight: Font.DemiBold
+                            }
+
+                            RowLayout {
+                                spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                                Repeater {
+                                    model: [
+                                        { label: "Normal", value: "normal" },
+                                        { label: "Urgent", value: "urgent" },
+                                        { label: "Persistent", value: "persistent" }
+                                    ]
+                                    delegate: Rectangle {
+                                        id: stylePill
+                                        required property var modelData
+                                        readonly property bool selected: ControlCenterService.timeNotifyStyle === stylePill.modelData.value
+
+                                        Layout.preferredWidth: styleLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                                        Layout.preferredHeight: Math.round(26 * Theme.uiScale)
+                                        Layout.alignment: Qt.AlignVCenter
+                                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                                        color: stylePill.selected
+                                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                            : (styleMouse.containsMouse
+                                                ? Qt.rgba(1, 1, 1, 0.055)
+                                                : "transparent")
+                                        border.width: 0
+
+                                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                                        Text {
+                                            id: styleLabel
+                                            anchors.centerIn: parent
+                                            text: stylePill.modelData.label
+                                            color: stylePill.selected ? Theme.fgSoft : Theme.subtext
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                            font.weight: Font.DemiBold
+                                        }
+
+                                        MouseArea {
+                                            id: styleMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                ControlCenterService.timeNotifyStyle = stylePill.modelData.value;
+                                                ControlCenterService.saveConfig();
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Item { Layout.fillWidth: true }
+                        }
+
+                        // Optional custom sound path (press Enter or blur to save)
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                            Text {
+                                text: "Path"
+                                color: Theme.subtext
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.weight: Font.DemiBold
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Math.round(26 * Theme.uiScale)
+                                Layout.alignment: Qt.AlignVCenter
+                                radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                                color: Qt.rgba(0, 0, 0, 0.26)
+                                border.width: 0
+
+                                TextInput {
+                                    id: soundPathInput
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                                    anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    text: ControlCenterService.timeNotifySoundPath
+                                    color: Theme.fgSoft
+                                    selectionColor: Theme.accent
+                                    selectedTextColor: Theme.fgSoft
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    clip: true
+                                    selectByMouse: true
+
+                                    onAccepted: {
+                                        toolsTabRoot.saveCustomSoundPath();
+                                        focus = false;
+                                    }
+                                    onActiveFocusChanged: {
+                                        if (!activeFocus) toolsTabRoot.saveCustomSoundPath();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
             }
         }
     }
