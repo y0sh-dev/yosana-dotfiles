@@ -10,6 +10,7 @@ QtObject {
 
     readonly property string homeDir: (Quickshell.env("HOME") || "")
     readonly property string stateFile: homeDir + "/.local/state/quickshell/control_center.json"
+    readonly property string memoFile: homeDir + "/.local/state/quickshell/control_center_memo.txt"
 
     // Live states
     property bool isRecording: false
@@ -20,8 +21,18 @@ QtObject {
     property bool powerProfileAvailable: false
     property string powerBackend: "none"
     property bool powerProfileCanSwitch: false
-    property int updateCount: -1 // -1 = unknown / checking
+    property int updateCount: -1 // -1 = unknown / checking (pacman + AUR)
     property bool checkingUpdates: false
+    property int pacmanUpdateCount: 0
+    property int aurUpdateCount: 0
+    property string aurHelper: ""
+
+    // T7 Scratchpad memo state
+    property string memoText: ""
+
+    // T1-3 Time notification preferences
+    property bool timeNotifySound: true
+    property string timeNotifyStyle: "normal"
 
     // Look studio states (L2-3 Display)
     property int nightTemp: 0
@@ -552,17 +563,76 @@ QtObject {
         Quickshell.execDetached(["notify-send", "-t", "1500", "Scan", "Copied to clipboard"]);
     }
 
-    function syncStates() {
-        if (!stateProc.running) stateProc.running = true;
-        if (!scanLoadProc.running) scanLoadProc.running = true;
-        if (!checkingUpdates && !updatesProc.running) {
-            checkingUpdates = true;
-            updatesProc.running = true;
+    function refreshUpdates() {
+        if (checkingUpdates || updatesProc.running) return;
+        checkingUpdates = true;
+        updatesProc.running = true;
+    }
+
+    function runPacmanUpdate() {
+        closeRequested();
+        Quickshell.execDetached([
+            "kitty", "-e", "sh", "-c",
+            "sudo pacman -Syu; echo \"Press Enter to close...\"; read -r _"
+        ]);
+    }
+
+    function runAurUpdate() {
+        if (!aurHelper) return;
+        closeRequested();
+        Quickshell.execDetached([
+            "kitty", "-e", "sh", "-c",
+            "\"$1\" -Sua; echo \"Press Enter to close...\"; read -r _",
+            "_", aurHelper
+        ]);
+    }
+
+    function saveMemo(text) {
+        memoText = text;
+        memoWriteTimer.restart();
+    }
+
+    function copyMemo() {
+        if (!memoText) return;
+        Quickshell.execDetached(["wl-copy", memoText]);
+        Quickshell.execDetached(["notify-send", "-t", "1500", "Memo", "Copied to clipboard"]);
+    }
+
+    function notifyTimeEvent(title, body) {
+        var urgency = "normal";
+        var timeout = "3000";
+        if (timeNotifyStyle === "urgent") {
+            urgency = "critical";
+            timeout = "5000";
+        } else if (timeNotifyStyle === "persistent") {
+            urgency = "critical";
+            timeout = "0";
+        }
+        Quickshell.execDetached([
+            "notify-send", "-u", urgency, "-t", timeout, title, body
+        ]);
+        if (timeNotifySound) {
+            Quickshell.execDetached([
+                "sh", "-c",
+                "if command -v pw-play >/dev/null 2>&1; then pw-play \"$1\" >/dev/null 2>&1; elif command -v paplay >/dev/null 2>&1; then paplay \"$1\" >/dev/null 2>&1; fi",
+                "_", "/usr/share/sounds/freedesktop/stereo/complete.oga"
+            ]);
         }
     }
 
+    function syncStates() {
+        if (!stateProc.running) stateProc.running = true;
+        if (!scanLoadProc.running) scanLoadProc.running = true;
+        refreshUpdates();
+    }
+
     function saveConfig() {
-        var json = JSON.stringify({ enabledIds: enabledIds, colorHistory: colorHistory });
+        var json = JSON.stringify({
+            enabledIds: enabledIds,
+            colorHistory: colorHistory,
+            timeNotifySound: timeNotifySound,
+            timeNotifyStyle: timeNotifyStyle
+        });
         saveProc.command = ["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s\n' \"$2\" > \"$1\"", "_", stateFile, json];
         saveProc.running = true;
     }
@@ -574,7 +644,34 @@ QtObject {
     Component.onCompleted: {
         loadConfig();
         captureInitProc.running = true;
+        memoLoadProc.running = true;
     }
+
+    property var memoLoadProc: Process {
+        command: ["sh", "-c", "[ -f \"$1\" ] && cat \"$1\"", "_", ctrl.memoFile]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                var raw = (data || "").toString();
+                if (raw.length > 0) ctrl.memoText = raw;
+            }
+        }
+    }
+
+    property var memoWriteTimer: Timer {
+        interval: 400
+        repeat: false
+        onTriggered: {
+            ctrl.memoWriteProc.command = [
+                "sh", "-c",
+                "mkdir -p \"$(dirname \"$1\")\" && printf \"%s\" \"$2\" > \"$1\"",
+                "_", ctrl.memoFile, ctrl.memoText
+            ];
+            ctrl.memoWriteProc.running = true;
+        }
+    }
+
+    property var memoWriteProc: Process {}
 
     property var delayTimer: Timer {
         interval: 260
@@ -625,11 +722,29 @@ QtObject {
     }
 
     property var updatesProc: Process {
-        command: ["sh", "-c", "checkupdates 2>/dev/null | wc -l"]
+        command: ["sh", "-c", [
+            "pac=$(checkupdates 2>/dev/null | wc -l);",
+            "helper=\"\";",
+            "if command -v paru >/dev/null 2>&1; then helper=paru;",
+            "elif command -v yay >/dev/null 2>&1; then helper=yay; fi;",
+            "aur=0;",
+            "if [ -n \"$helper\" ]; then aur=$(\"$helper\" -Qua 2>/dev/null | wc -l); fi;",
+            "printf '%s|%s|%s\\n' \"$pac\" \"$aur\" \"$helper\""
+        ].join(" ")]
         stdout: StdioCollector {
-            onDataChanged: {
-                var n = parseInt((data || "").toString().trim(), 10);
-                if (!isNaN(n)) ctrl.updateCount = n;
+            waitForEnd: true
+            onStreamFinished: {
+                var parts = (data || "").toString().trim().split("|");
+                if (parts.length >= 3) {
+                    var pac = parseInt(parts[0], 10);
+                    var aur = parseInt(parts[1], 10);
+                    if (!isNaN(pac)) ctrl.pacmanUpdateCount = pac;
+                    if (!isNaN(aur)) ctrl.aurUpdateCount = aur;
+                    ctrl.aurHelper = parts[2].trim();
+                    if (!isNaN(pac) && !isNaN(aur)) {
+                        ctrl.updateCount = pac + aur;
+                    }
+                }
                 ctrl.checkingUpdates = false;
             }
         }
@@ -656,6 +771,14 @@ QtObject {
                             if (/^#[0-9a-f]{6}$/.test(h) && hist.indexOf(h) === -1) hist.push(h);
                         }
                         ctrl.colorHistory = hist;
+                    }
+                    if (parsed && typeof parsed.timeNotifySound === "boolean") {
+                        ctrl.timeNotifySound = parsed.timeNotifySound;
+                    }
+                    if (parsed && (parsed.timeNotifyStyle === "normal"
+                            || parsed.timeNotifyStyle === "urgent"
+                            || parsed.timeNotifyStyle === "persistent")) {
+                        ctrl.timeNotifyStyle = parsed.timeNotifyStyle;
                     }
                 } catch (e) {
                     console.warn("ControlCenterService config parse error:", e);

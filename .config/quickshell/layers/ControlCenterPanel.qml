@@ -27,11 +27,38 @@ PanelWindow {
     property bool timerStarted: false
     readonly property var timerPresets: [5, 15, 25, 45]
 
+    // Shared Pomodoro state
+    property string pomodoroPhase: "focus"
+    property int pomodoroRound: 1
+    property int pomodoroRemaining: 25 * 60
+    property bool pomodoroRunning: false
+    readonly property bool pomodoroVisible: pomodoroRunning
+        || pomodoroRemaining < 25 * 60
+        || pomodoroRound > 1
+
+    // Shared Stopwatch state
+    property int stopwatchSeconds: 0
+    property bool stopwatchRunning: false
+    property var stopwatchLaps: []
+    property int stopwatchLapCounter: 0
+    readonly property bool stopwatchVisible: stopwatchRunning || stopwatchSeconds > 0
+
     function formatTimer(seconds) {
         var s = Math.max(0, Math.round(seconds));
         var mins = Math.floor(s / 60);
         var secs = s % 60;
         return (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
+    }
+
+    function formatStopwatch(seconds) {
+        var s = Math.max(0, Math.round(seconds));
+        var h = Math.floor(s / 3600);
+        var m = Math.floor((s % 3600) / 60);
+        var sec = s % 60;
+        var mm = (m < 10 ? "0" : "") + m;
+        var ss = (sec < 10 ? "0" : "") + sec;
+        if (h > 0) return (h < 10 ? "0" : "") + h + ":" + mm + ":" + ss;
+        return mm + ":" + ss;
     }
 
     readonly property bool timerVisible: (timerRunning || timerStarted) && timerRemaining > 0
@@ -61,6 +88,73 @@ PanelWindow {
         controlRoot.timerRemaining = controlRoot.timerPresetMinutes * 60;
     }
 
+    function pomodoroDuration(phase) {
+        return (phase === "focus" ? 25 : 5) * 60;
+    }
+
+    function togglePomodoro() {
+        if (controlRoot.pomodoroRunning) {
+            controlRoot.pomodoroRunning = false;
+            return;
+        }
+        if (controlRoot.pomodoroRemaining <= 0) {
+            controlRoot.pomodoroRemaining = controlRoot.pomodoroDuration(controlRoot.pomodoroPhase);
+        }
+        controlRoot.pomodoroRunning = true;
+    }
+
+    function skipPomodoro() {
+        controlRoot.pomodoroRunning = false;
+        if (controlRoot.pomodoroPhase === "focus") {
+            controlRoot.pomodoroPhase = "break";
+        } else {
+            controlRoot.pomodoroPhase = "focus";
+            controlRoot.pomodoroRound += 1;
+        }
+        controlRoot.pomodoroRemaining = controlRoot.pomodoroDuration(controlRoot.pomodoroPhase);
+    }
+
+    function resetPomodoro() {
+        controlRoot.pomodoroRunning = false;
+        controlRoot.pomodoroPhase = "focus";
+        controlRoot.pomodoroRound = 1;
+        controlRoot.pomodoroRemaining = 25 * 60;
+    }
+
+    function completePomodoroPhase() {
+        controlRoot.pomodoroRunning = false;
+        if (controlRoot.pomodoroPhase === "focus") {
+            controlRoot.pomodoroPhase = "break";
+            controlRoot.pomodoroRemaining = 5 * 60;
+            ControlCenterService.notifyTimeEvent("Pomodoro", "Focus complete - take a break");
+        } else {
+            controlRoot.pomodoroPhase = "focus";
+            controlRoot.pomodoroRound += 1;
+            controlRoot.pomodoroRemaining = 25 * 60;
+            ControlCenterService.notifyTimeEvent("Pomodoro", "Break complete - back to focus");
+        }
+    }
+
+    function toggleStopwatch() {
+        controlRoot.stopwatchRunning = !controlRoot.stopwatchRunning;
+    }
+
+    function lapStopwatch() {
+        if (controlRoot.stopwatchSeconds <= 0) return;
+        controlRoot.stopwatchLapCounter += 1;
+        var next = controlRoot.stopwatchLaps.slice();
+        next.unshift(controlRoot.stopwatchLapCounter + "   " + controlRoot.formatStopwatch(controlRoot.stopwatchSeconds));
+        if (next.length > 6) next.pop();
+        controlRoot.stopwatchLaps = next;
+    }
+
+    function resetStopwatch() {
+        controlRoot.stopwatchRunning = false;
+        controlRoot.stopwatchSeconds = 0;
+        controlRoot.stopwatchLaps = [];
+        controlRoot.stopwatchLapCounter = 0;
+    }
+
     Timer {
         id: countdownTimer
         interval: 1000
@@ -74,8 +168,33 @@ PanelWindow {
                 controlRoot.timerRunning = false;
                 controlRoot.timerStarted = false;
                 controlRoot.timerRemaining = controlRoot.timerPresetMinutes * 60;
-                Quickshell.execDetached(["notify-send", "Control Center", "Timer finished"]);
+                ControlCenterService.notifyTimeEvent("Control Center", "Timer finished");
             }
+        }
+    }
+
+    Timer {
+        id: pomodoroTimer
+        interval: 1000
+        repeat: true
+        running: controlRoot.pomodoroRunning
+        onTriggered: {
+            if (controlRoot.pomodoroRemaining > 0) {
+                controlRoot.pomodoroRemaining -= 1;
+            }
+            if (controlRoot.pomodoroRemaining <= 0) {
+                controlRoot.completePomodoroPhase();
+            }
+        }
+    }
+
+    Timer {
+        id: stopwatchTimer
+        interval: 1000
+        repeat: true
+        running: controlRoot.stopwatchRunning
+        onTriggered: {
+            controlRoot.stopwatchSeconds += 1;
         }
     }
 
@@ -185,6 +304,8 @@ PanelWindow {
 
     readonly property bool hasLiveStatus: ControlCenterService.isRecording
         || timerVisible
+        || pomodoroVisible
+        || stopwatchVisible
         || focusModesSummary.length > 0
 
     // Fixed deck metrics (all scale with uiScale)
@@ -385,17 +506,27 @@ PanelWindow {
                     ToolsTab {
                         anchors.fill: parent
                         active: !controlRoot.editMode && controlRoot.activeTab === "TOOLS"
-                        utilityItems: controlRoot.utilityItems
                         cardGap: controlRoot.cardGap
-                        cardPadding: controlRoot.cardPadding
                         timerPresets: controlRoot.timerPresets
                         timerPresetMinutes: controlRoot.timerPresetMinutes
                         timerRunning: controlRoot.timerRunning
-                        timerVisible: controlRoot.timerVisible
                         timerText: controlRoot.formatTimer(controlRoot.timerRemaining)
+                        pomodoroPhase: controlRoot.pomodoroPhase
+                        pomodoroRound: controlRoot.pomodoroRound
+                        pomodoroRemaining: controlRoot.pomodoroRemaining
+                        pomodoroRunning: controlRoot.pomodoroRunning
+                        stopwatchSeconds: controlRoot.stopwatchSeconds
+                        stopwatchRunning: controlRoot.stopwatchRunning
+                        stopwatchLaps: controlRoot.stopwatchLaps
                         onTimerPresetSelected: function(minutes) { controlRoot.selectTimerPreset(minutes) }
                         onTimerToggled: controlRoot.toggleTimer()
                         onTimerResetRequested: controlRoot.resetTimer()
+                        onPomodoroToggled: controlRoot.togglePomodoro()
+                        onPomodoroSkipped: controlRoot.skipPomodoro()
+                        onPomodoroResetRequested: controlRoot.resetPomodoro()
+                        onStopwatchToggled: controlRoot.toggleStopwatch()
+                        onStopwatchLapRequested: controlRoot.lapStopwatch()
+                        onStopwatchResetRequested: controlRoot.resetStopwatch()
                     }
 
                     // ── Edit Mode: 3-column grouped Bento checklist ──
@@ -442,6 +573,27 @@ PanelWindow {
                                 visible: controlRoot.timerVisible
                                 Layout.alignment: Qt.AlignVCenter
                                 text: "TIMER " + controlRoot.formatTimer(controlRoot.timerRemaining)
+                                color: Theme.accent
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.weight: Font.DemiBold
+                            }
+
+                            Text {
+                                visible: controlRoot.pomodoroVisible
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "POMO " + controlRoot.pomodoroPhase.toUpperCase()
+                                    + " " + controlRoot.formatTimer(controlRoot.pomodoroRemaining)
+                                color: Theme.accent
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.weight: Font.DemiBold
+                            }
+
+                            Text {
+                                visible: controlRoot.stopwatchVisible
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "SW " + controlRoot.formatStopwatch(controlRoot.stopwatchSeconds)
                                 color: Theme.accent
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
