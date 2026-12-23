@@ -1,96 +1,767 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../../services"
 
-// LOOK tab: spacious 3-column Bento grid of appearance controls.
-RowLayout {
+// LOOK tab: full-height, borderless 2x2 Bento studio.
+// L2-3 Display | L4-5 Compositor
+// L6 Power     | L7 Atmosphere
+Item {
     id: lookTabRoot
 
     property bool active: false
     property var lookItems: []
     property int cardGap: 0
 
-    visible: active
-    spacing: lookTabRoot.cardGap
+    readonly property int gap: lookTabRoot.cardGap > 0
+        ? lookTabRoot.cardGap
+        : Math.round(Theme.spaceXL * Theme.uiScale)
+    readonly property int pad: Math.round(18 * Theme.uiScale)
+    readonly property real unit: Theme.uiScale
+    readonly property int controlHeight: Math.round((Theme.space2XL + Theme.spaceXS) * Theme.uiScale)
+    readonly property int segmentPad: Math.round(Theme.spaceXS * 0.75 * Theme.uiScale)
+    readonly property int segmentRadius: Math.max(0, Math.round(Theme.radiusSmall * Theme.uiScale))
+    readonly property int headerHeight: Math.round(Theme.space2XL * Theme.uiScale)
+    readonly property int captionSize: Math.round(Theme.fontCaption * Theme.uiScale)
 
-    Repeater {
-        model: lookTabRoot.lookItems
-        delegate: Rectangle {
-            id: lookCard
-            required property var modelData
-            readonly property bool active: ControlCenterService.isActive(lookCard.modelData.id)
+    readonly property var nightOptions: [
+        { value: 0, label: "󰃟 Off" },
+        { value: 5000, label: "󰖔 5000K" },
+        { value: 4000, label: "󰖔 4000K" },
+        { value: 3200, label: "󰖔 3200K" }
+    ]
+    readonly property var compositorOptions: [
+        { value: "normal", label: "󰖯 Normal" },
+        { value: "quiet", label: "󰖁 Quiet" },
+        { value: "game", label: "󰊗 Game" }
+    ]
+    readonly property var decorationToggles: [
+        { key: "gaps", label: "󰓡 Gaps" },
+        { key: "rounding", label: "󰘇 Rounding" },
+        { key: "blur", label: "󰂵 Blur" }
+    ]
+    readonly property var powerOptions: [
+        { value: "power-saver", label: "󰌪 Saver" },
+        { value: "balanced", label: "󰓅 Balanced" },
+        { value: "performance", label: "󱐋 Perf" }
+    ]
+    readonly property var macroOptions: [
+        { value: "normal", icon: "󰋼", label: "Normal", subtitle: "Daily" },
+        { value: "focus", icon: "󰈈", label: "Focus", subtitle: "Deep" },
+        { value: "present", icon: "󰍹", label: "Present", subtitle: "Stage" }
+    ]
+
+    visible: active
+
+    function setBrightnessFromX(x, width) {
+        const minPct = ControlCenterService.hasBacklight ? 10 : 50;
+        const ratio = Math.max(0, Math.min(1, x / Math.max(1, width)));
+        ControlCenterService.setDisplayBrightness(Math.round(minPct + ratio * (100 - minPct)));
+    }
+
+    function stepBrightness(delta) {
+        ControlCenterService.setDisplayBrightness(ControlCenterService.displayGamma + delta);
+    }
+
+    function toggleActive(key) {
+        if (key === "gaps") return ControlCenterService.gapsEnabled;
+        if (key === "rounding") return ControlCenterService.roundingEnabled;
+        return ControlCenterService.blurEnabled;
+    }
+
+    function toggleCompositor(key) {
+        if (key === "gaps") ControlCenterService.toggleGaps();
+        else if (key === "rounding") ControlCenterService.toggleRounding();
+        else ControlCenterService.toggleBlur();
+    }
+
+    GridLayout {
+        anchors.fill: parent
+        columns: 2
+        columnSpacing: lookTabRoot.gap
+        rowSpacing: lookTabRoot.gap
+
+        // ── Top-Left: L2-3 Display ──
+        Rectangle {
+            id: displayCard
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.preferredWidth: Math.round(360 * Theme.uiScale)
+            Layout.minimumWidth: 0
+            Layout.minimumHeight: 0
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-            color: lookCard.active
-                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, lookMouse.containsMouse ? 0.20 : 0.15)
-                : (lookMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.045))
+            color: Qt.rgba(1, 1, 1, 0.045)
             border.width: 0
-
-            Behavior on color { ColorAnimation { duration: 120 } }
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: Math.round(Theme.space2XL * Theme.uiScale)
-                spacing: Math.round(Theme.spaceSM * Theme.uiScale)
+                anchors.leftMargin: lookTabRoot.pad
+                anchors.rightMargin: lookTabRoot.pad
+                anchors.topMargin: Math.max(0, lookTabRoot.pad - Math.round(5 * Theme.uiScale))
+                anchors.bottomMargin: lookTabRoot.pad
+                spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: Math.round(Theme.spaceSM * Theme.uiScale)
+                    Layout.preferredHeight: lookTabRoot.headerHeight
+                    spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
 
                     Text {
-                        text: lookCard.modelData.icon
-                        color: lookCard.active
-                            ? Theme.accent
-                            : (lookMouse.containsMouse ? Theme.accent : Theme.subtext)
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontTitle * 2 * Theme.uiScale)
                         Layout.alignment: Qt.AlignVCenter
+                        text: "󰃟"
+                        color: Theme.accent
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                     }
 
-                    Item { Layout.fillWidth: true }
-
-                    Rectangle {
-                        visible: lookCard.active
-                        Layout.preferredWidth: Math.round(8 * Theme.uiScale)
-                        Layout.preferredHeight: Math.round(8 * Theme.uiScale)
+                    Text {
+                        Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
-                        radius: width / 2
-                        color: Theme.accent
-                        border.width: 0
+                        text: "DISPLAY"
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: lookTabRoot.captionSize
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1.2
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "NIGHT LIGHT"
+                    color: Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: lookTabRoot.captionSize
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 0.8
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: lookTabRoot.controlHeight
+                    radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                    color: Qt.rgba(0, 0, 0, 0.38)
+                    border.width: 0
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: lookTabRoot.segmentPad
+                        spacing: 0
+
+                        Repeater {
+                            model: lookTabRoot.nightOptions
+                            delegate: Rectangle {
+                                id: nightSeg
+                                required property var modelData
+                                readonly property bool selected: ControlCenterService.nightTemp === nightSeg.modelData.value
+
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.minimumWidth: 0
+                                radius: lookTabRoot.segmentRadius
+                                color: nightSeg.selected
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                    : (nightMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                border.width: 0
+
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    width: Math.min(implicitWidth, parent.width)
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: nightSeg.modelData.label
+                                    color: nightSeg.selected ? Theme.fgSoft : Theme.subtext
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: lookTabRoot.captionSize
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                MouseArea {
+                                    id: nightMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ControlCenterService.setNightTemp(nightSeg.modelData.value)
+                                }
+                            }
+                        }
                     }
                 }
 
                 Item { Layout.fillHeight: true }
 
-                Text {
+                RowLayout {
                     Layout.fillWidth: true
-                    text: lookCard.modelData.title
-                    color: lookMouse.containsMouse ? Theme.accent : Theme.fgSoft
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
+                    spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        text: "BRIGHTNESS"
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: lookTabRoot.captionSize
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                    }
+
+                    Text {
+                        Layout.alignment: Qt.AlignVCenter
+                        text: ControlCenterService.displayGamma + "% · " + (ControlCenterService.hasBacklight ? "Backlight" : "Gamma")
+                        color: Theme.subtext
+                        font.family: Theme.fontFamily
+                        font.pixelSize: lookTabRoot.captionSize
+                        font.weight: Font.DemiBold
+                    }
                 }
 
-                Text {
+                RowLayout {
                     Layout.fillWidth: true
-                    text: ControlCenterService.subtitleFor(lookCard.modelData.id)
-                    color: lookCard.active ? Theme.subtext : Theme.subtextDim
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                    elide: Text.ElideRight
+                    Layout.preferredHeight: lookTabRoot.controlHeight
+                    spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
+
+                    Rectangle {
+                        Layout.preferredWidth: lookTabRoot.controlHeight
+                        Layout.preferredHeight: lookTabRoot.controlHeight
+                        radius: lookTabRoot.segmentRadius
+                        color: minusMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.30)
+                        border.width: 0
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰍷"
+                            color: Theme.subtext
+                            font.family: Theme.fontFamily
+                            font.pixelSize: lookTabRoot.captionSize
+                        }
+
+                        MouseArea {
+                            id: minusMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: lookTabRoot.stepBrightness(-5)
+                        }
+                    }
+
+                    Rectangle {
+                        id: brightTrack
+                        readonly property int minPct: ControlCenterService.hasBacklight ? 10 : 50
+                        readonly property real ratio: Math.max(0, Math.min(1,
+                            (ControlCenterService.displayGamma - brightTrack.minPct) / (100 - brightTrack.minPct)))
+
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                        color: Qt.rgba(0, 0, 0, 0.38)
+                        border.width: 0
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            anchors.leftMargin: lookTabRoot.segmentPad
+                            anchors.topMargin: lookTabRoot.segmentPad
+                            anchors.bottomMargin: lookTabRoot.segmentPad
+                            width: Math.max(0, (brightTrack.width - 2 * lookTabRoot.segmentPad) * brightTrack.ratio)
+                            radius: lookTabRoot.segmentRadius
+                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.72)
+                            border.width: 0
+
+                            Behavior on width { NumberAnimation { duration: 90 } }
+                        }
+
+                        MouseArea {
+                            id: brightMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: (mouse) => lookTabRoot.setBrightnessFromX(
+                                mouse.x - lookTabRoot.segmentPad,
+                                brightTrack.width - 2 * lookTabRoot.segmentPad)
+                            onPositionChanged: (mouse) => {
+                                if (brightMouse.pressed) {
+                                    lookTabRoot.setBrightnessFromX(
+                                        mouse.x - lookTabRoot.segmentPad,
+                                        brightTrack.width - 2 * lookTabRoot.segmentPad);
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: lookTabRoot.controlHeight
+                        Layout.preferredHeight: lookTabRoot.controlHeight
+                        radius: lookTabRoot.segmentRadius
+                        color: plusMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.30)
+                        border.width: 0
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰍸"
+                            color: Theme.subtext
+                            font.family: Theme.fontFamily
+                            font.pixelSize: lookTabRoot.captionSize
+                        }
+
+                        MouseArea {
+                            id: plusMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: lookTabRoot.stepBrightness(5)
+                        }
+                    }
                 }
             }
+        }
 
-            MouseArea {
-                id: lookMouse
+        // ── Top-Right: L4-5 Compositor ──
+        Rectangle {
+            id: compositorCard
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumWidth: 0
+            Layout.minimumHeight: 0
+            radius: Math.round(Theme.radiusWindow * Theme.uiScale)
+            color: Qt.rgba(1, 1, 1, 0.045)
+            border.width: 0
+
+            ColumnLayout {
                 anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: ControlCenterService.trigger(lookCard.modelData.id)
+                anchors.leftMargin: lookTabRoot.pad
+                anchors.rightMargin: lookTabRoot.pad
+                anchors.topMargin: Math.max(0, lookTabRoot.pad - Math.round(5 * Theme.uiScale))
+                anchors.bottomMargin: lookTabRoot.pad
+                spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: lookTabRoot.headerHeight
+                    spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
+
+                    Text {
+                        Layout.alignment: Qt.AlignVCenter
+                        text: "󰖯"
+                        color: Theme.accent
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        text: "COMPOSITOR"
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: lookTabRoot.captionSize
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1.2
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "PRESET"
+                    color: Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: lookTabRoot.captionSize
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 0.8
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: lookTabRoot.controlHeight
+                    radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                    color: Qt.rgba(0, 0, 0, 0.38)
+                    border.width: 0
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: lookTabRoot.segmentPad
+                        spacing: 0
+
+                        Repeater {
+                            model: lookTabRoot.compositorOptions
+                            delegate: Rectangle {
+                                id: compSeg
+                                required property var modelData
+                                readonly property bool selected: ControlCenterService.compositorPreset === compSeg.modelData.value
+
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.minimumWidth: 0
+                                radius: lookTabRoot.segmentRadius
+                                color: compSeg.selected
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                    : (compMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                border.width: 0
+
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    width: Math.min(implicitWidth, parent.width)
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: compSeg.modelData.label
+                                    color: compSeg.selected ? Theme.fgSoft : Theme.subtext
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: lookTabRoot.captionSize
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                MouseArea {
+                                    id: compMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ControlCenterService.applyCompositorPreset(compSeg.modelData.value)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "DECORATION"
+                    color: Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: lookTabRoot.captionSize
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 0.8
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: lookTabRoot.controlHeight
+                    spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
+
+                    Repeater {
+                        model: lookTabRoot.decorationToggles
+                        delegate: Rectangle {
+                            id: toggleTile
+                            required property var modelData
+                            readonly property bool on: lookTabRoot.toggleActive(toggleTile.modelData.key)
+
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.minimumWidth: 0
+                            radius: lookTabRoot.segmentRadius
+                            color: toggleTile.on
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                                : (toggleMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.28))
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                width: Math.min(implicitWidth, parent.width - Math.round(Theme.spaceSM * Theme.uiScale))
+                                horizontalAlignment: Text.AlignHCenter
+                                text: toggleTile.modelData.label
+                                color: toggleTile.on ? Theme.fgSoft : Theme.subtext
+                                font.family: Theme.fontFamily
+                                font.pixelSize: lookTabRoot.captionSize
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            MouseArea {
+                                id: toggleMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: lookTabRoot.toggleCompositor(toggleTile.modelData.key)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Bottom-Left: L6 Power Profile ──
+        Rectangle {
+            id: powerCard
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumWidth: 0
+            Layout.minimumHeight: 0
+            radius: Math.round(Theme.radiusWindow * Theme.uiScale)
+            color: Qt.rgba(1, 1, 1, 0.045)
+            border.width: 0
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.leftMargin: lookTabRoot.pad
+                anchors.rightMargin: lookTabRoot.pad
+                anchors.topMargin: Math.max(0, lookTabRoot.pad - Math.round(5 * Theme.uiScale))
+                anchors.bottomMargin: lookTabRoot.pad
+                spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: lookTabRoot.headerHeight
+                    spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
+
+                    Text {
+                        Layout.alignment: Qt.AlignVCenter
+                        text: "󰓅"
+                        color: Theme.accent
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        text: "POWER PROFILE"
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: lookTabRoot.captionSize
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1.2
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: lookTabRoot.controlHeight
+                    opacity: ControlCenterService.powerProfileAvailable ? 1 : 0.45
+                    radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                    color: Qt.rgba(0, 0, 0, 0.38)
+                    border.width: 0
+
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: lookTabRoot.segmentPad
+                        spacing: 0
+
+                        Repeater {
+                            model: lookTabRoot.powerOptions
+                            delegate: Rectangle {
+                                id: powerSeg
+                                required property var modelData
+                                readonly property bool selected: ControlCenterService.powerProfile === powerSeg.modelData.value
+
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.minimumWidth: 0
+                                radius: lookTabRoot.segmentRadius
+                                color: powerSeg.selected
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                    : (powerMouse.containsMouse && ControlCenterService.powerProfileAvailable
+                                        ? Qt.rgba(1, 1, 1, 0.08)
+                                        : "transparent")
+                                border.width: 0
+
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    width: Math.min(implicitWidth, parent.width)
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: powerSeg.modelData.label
+                                    color: powerSeg.selected ? Theme.fgSoft : Theme.subtext
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: lookTabRoot.captionSize
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                MouseArea {
+                                    id: powerMouse
+                                    anchors.fill: parent
+                                    enabled: ControlCenterService.powerProfileAvailable
+                                    hoverEnabled: true
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: ControlCenterService.setPowerProfile(powerSeg.modelData.value)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    visible: !ControlCenterService.powerProfileAvailable
+                    text: "󰅹 power-profiles-daemon unavailable"
+                    color: Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: lookTabRoot.captionSize
+                    elide: Text.ElideRight
+                }
+
+                Item { Layout.fillHeight: true }
+            }
+        }
+
+        // ── Bottom-Right: L7 Atmosphere (Mode Macros + Wallpaper) ──
+        Rectangle {
+            id: atmosphereCard
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumWidth: 0
+            Layout.minimumHeight: 0
+            radius: Math.round(Theme.radiusWindow * Theme.uiScale)
+            color: Qt.rgba(1, 1, 1, 0.045)
+            border.width: 0
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.leftMargin: lookTabRoot.pad
+                anchors.rightMargin: lookTabRoot.pad
+                anchors.topMargin: Math.max(0, lookTabRoot.pad - Math.round(5 * Theme.uiScale))
+                anchors.bottomMargin: lookTabRoot.pad
+                spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: lookTabRoot.headerHeight
+                    spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
+
+                    Text {
+                        Layout.alignment: Qt.AlignVCenter
+                        text: "󰸉"
+                        color: Theme.accent
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        text: "ATMOSPHERE"
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: lookTabRoot.captionSize
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1.2
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "MODE MACROS"
+                    color: Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: lookTabRoot.captionSize
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 0.8
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: Math.round(Theme.space3XL * 2.4 * Theme.uiScale)
+                    spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
+
+                    Repeater {
+                        model: lookTabRoot.macroOptions
+                        delegate: Rectangle {
+                            id: macroButton
+                            required property var modelData
+                            readonly property bool selected: ControlCenterService.activeMacro === macroButton.modelData.value
+
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.minimumWidth: 0
+                            radius: lookTabRoot.segmentRadius
+                            color: macroButton.selected
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                                : (macroMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.28))
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: Math.round(Theme.spaceXS * Theme.uiScale)
+                                spacing: Math.round(2 * Theme.uiScale)
+
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: macroButton.modelData.icon
+                                    color: macroButton.selected ? Theme.accent : Theme.subtext
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: macroButton.modelData.label
+                                    color: Theme.fgSoft
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: lookTabRoot.captionSize
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: macroButton.modelData.subtitle
+                                    color: macroButton.selected ? Theme.subtext : Theme.subtextDim
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: lookTabRoot.captionSize
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            MouseArea {
+                                id: macroMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ControlCenterService.applyMacro(macroButton.modelData.value)
+                            }
+                        }
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.round(Theme.space3XL * Theme.uiScale)
+                    radius: lookTabRoot.segmentRadius
+                    color: wallpaperMouse.containsMouse
+                        ? Qt.rgba(1, 1, 1, 0.08)
+                        : Qt.rgba(0, 0, 0, 0.22)
+                    border.width: 0
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰸉 Change Wallpaper"
+                        color: wallpaperMouse.containsMouse ? Theme.accent : Theme.subtext
+                        font.family: Theme.fontFamily
+                        font.pixelSize: lookTabRoot.captionSize
+                        font.weight: Font.DemiBold
+                    }
+
+                    MouseArea {
+                        id: wallpaperMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ControlCenterService.trigger("wallpaper")
+                    }
+                }
             }
         }
     }

@@ -17,8 +17,23 @@ QtObject {
     property bool isDnd: false
     property bool isCaffeine: false
     property string powerProfile: "balanced"
+    property bool powerProfileAvailable: false
     property int updateCount: -1 // -1 = unknown / checking
     property bool checkingUpdates: false
+
+    // Look studio states (L2-3 Display)
+    property int nightTemp: 0
+    property int displayGamma: 100
+    property bool hasBacklight: false
+
+    // Look studio states (L4-5 Compositor)
+    property string compositorPreset: "normal"
+    property bool gapsEnabled: true
+    property bool roundingEnabled: true
+    property bool blurEnabled: true
+
+    // Look studio states (L7 Mode Macros)
+    property string activeMacro: "normal"
 
     // Capture studio states (C1 Screenshot)
     property string shotMode: "region"
@@ -194,6 +209,108 @@ QtObject {
         case "hypr_reload":
             Quickshell.execDetached(["hyprctl", "reload"]);
             break;
+        }
+    }
+
+    // L2-3 Display: Night Light temperature and software gamma / backlight brightness
+    function setNightTemp(temp) {
+        const t = Math.max(0, Number(temp) || 0);
+        nightTemp = t;
+        isNightLight = t > 0;
+        if (t > 0 || displayGamma < 100) {
+            const args = t > 0 ? ["-t", String(t)] : ["-i"];
+            args.push("-g", String(displayGamma));
+            Quickshell.execDetached(["sh", "-c", "pkill -x hyprsunset >/dev/null 2>&1 || true; exec hyprsunset \"$@\"", "_"].concat(args));
+        } else {
+            Quickshell.execDetached(["sh", "-c", "pkill -x hyprsunset >/dev/null 2>&1 || true"]);
+        }
+    }
+
+    function setDisplayBrightness(pct) {
+        const minPct = hasBacklight ? 10 : 50;
+        const p = Math.max(minPct, Math.min(100, Math.round(Number(pct) || minPct)));
+        displayGamma = p;
+        if (hasBacklight) {
+            Quickshell.execDetached(["brightnessctl", "set", String(p) + "%"]);
+        } else {
+            setNightTemp(nightTemp);
+        }
+    }
+
+    // L4-5 Compositor: preset modes and quick decoration toggles
+    function applyCompositorPreset(preset) {
+        const valid = ["normal", "quiet", "game"];
+        if (valid.indexOf(preset) === -1) return;
+        compositorPreset = preset;
+        if (preset === "normal") {
+            gapsEnabled = true;
+            roundingEnabled = true;
+            blurEnabled = true;
+            Quickshell.execDetached(["sh", "-c", "hyprctl reload"]);
+        } else if (preset === "quiet") {
+            blurEnabled = false;
+            Quickshell.execDetached(["sh", "-c", "hyprctl --batch \"keyword animations:enabled 0; keyword decoration:blur:enabled 0\""]);
+        } else {
+            gapsEnabled = false;
+            roundingEnabled = false;
+            blurEnabled = false;
+            Quickshell.execDetached(["sh", "-c", "hyprctl --batch \"keyword animations:enabled 0; keyword decoration:blur:enabled 0; keyword decoration:rounding 0; keyword general:gaps_in 0; keyword general:gaps_out 0; keyword decoration:active_opacity 1; keyword decoration:inactive_opacity 1\""]);
+        }
+    }
+
+    function toggleGaps() {
+        gapsEnabled = !gapsEnabled;
+        const gapIn = gapsEnabled ? "6" : "0";
+        const gapOut = gapsEnabled ? "12" : "0";
+        Quickshell.execDetached(["sh", "-c", "hyprctl --batch \"keyword general:gaps_in " + gapIn + "; keyword general:gaps_out " + gapOut + "\""]);
+    }
+
+    function toggleRounding() {
+        roundingEnabled = !roundingEnabled;
+        Quickshell.execDetached(["hyprctl", "keyword", "decoration:rounding", roundingEnabled ? "6" : "0"]);
+    }
+
+    function toggleBlur() {
+        blurEnabled = !blurEnabled;
+        Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:enabled", blurEnabled ? "true" : "false"]);
+    }
+
+    // L6 Power Profile: guarded against a masked or missing daemon
+    function setPowerProfile(prof) {
+        const valid = ["power-saver", "balanced", "performance"];
+        if (valid.indexOf(prof) === -1) return;
+        if (!powerProfileAvailable) {
+            Quickshell.execDetached(["notify-send", "-t", "1500", "Power Profile", "power-profiles-daemon unavailable"]);
+            return;
+        }
+        Quickshell.execDetached(["powerprofilesctl", "set", prof]);
+        powerProfile = prof;
+    }
+
+    // L7 Mode Macros: one-shot atmosphere presets
+    function applyMacro(macro) {
+        const valid = ["normal", "focus", "present"];
+        if (valid.indexOf(macro) === -1) return;
+        activeMacro = macro;
+        if (macro === "normal") {
+            Quickshell.execDetached(["swaync-client", "-df"]);
+            isDnd = false;
+            Quickshell.execDetached(["sh", "-c", "pgrep -x hypridle >/dev/null 2>&1 || exec hypridle"]);
+            isCaffeine = false;
+            setNightTemp(0);
+        } else if (macro === "focus") {
+            Quickshell.execDetached(["swaync-client", "-dn"]);
+            isDnd = true;
+            Quickshell.execDetached(["pkill", "-x", "hypridle"]);
+            isCaffeine = true;
+            setNightTemp(4000);
+        } else {
+            Quickshell.execDetached(["swaync-client", "-dn"]);
+            isDnd = true;
+            Quickshell.execDetached(["pkill", "-x", "hypridle"]);
+            isCaffeine = true;
+            setNightTemp(0);
+            setDisplayBrightness(100);
         }
     }
 
@@ -460,17 +577,21 @@ QtObject {
             "idl=1; pgrep -x hypridle >/dev/null 2>&1 || idl=0;",
             "dnd=$(swaync-client -D 2>/dev/null || echo false);",
             "prof=$(powerprofilesctl get 2>/dev/null || echo balanced);",
-            "printf '%s|%s|%s|%s|%s\\n' \"$rec\" \"$sun\" \"$idl\" \"$dnd\" \"$prof\""
+            "pwr=0; powerprofilesctl get >/dev/null 2>&1 && pwr=1;",
+            "bl=0; brightnessctl -c backlight -m >/dev/null 2>&1 && bl=1;",
+            "printf '%s|%s|%s|%s|%s|%s|%s\\n' \"$rec\" \"$sun\" \"$idl\" \"$dnd\" \"$prof\" \"$pwr\" \"$bl\""
         ].join(" ")]
         stdout: StdioCollector {
             onDataChanged: {
                 var parts = (data || "").toString().trim().split("|");
-                if (parts.length >= 5) {
+                if (parts.length >= 7) {
                     ctrl.isRecording = parts[0] === "1";
                     ctrl.isNightLight = parts[1] === "1";
                     ctrl.isCaffeine = parts[2] === "0";
                     ctrl.isDnd = parts[3].trim() === "true";
                     ctrl.powerProfile = parts[4].trim() || "balanced";
+                    ctrl.powerProfileAvailable = parts[5] === "1";
+                    ctrl.hasBacklight = parts[6] === "1";
                 }
             }
         }
