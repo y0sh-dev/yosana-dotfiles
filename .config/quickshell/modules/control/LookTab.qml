@@ -147,7 +147,7 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: "󰃟"
-                        color: Theme.accent
+                        color: Theme.subtext
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                     }
@@ -385,7 +385,7 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: "󰖯"
-                        color: Theme.accent
+                        color: Theme.subtext
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                     }
@@ -553,7 +553,7 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: "󰓅"
-                        color: Theme.accent
+                        color: Theme.subtext
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                     }
@@ -694,7 +694,7 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: "󰸉"
-                        color: Theme.accent
+                        color: Theme.subtext
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                     }

@@ -351,11 +351,11 @@ PanelWindow {
     readonly property int panelWidth: Math.round(1280 * Theme.uiScale)
     readonly property int mainContainerHeight: Math.round(640 * Theme.uiScale)
     readonly property int contentPadding: Math.round(Theme.space3XL * Theme.uiScale)
-    readonly property int cardPadding: Math.round(Theme.spaceXL * Theme.uiScale)
+    readonly property int cardPadding: Math.round(18 * Theme.uiScale)
     readonly property int cardGap: Math.round(Theme.spaceXL * Theme.uiScale)
-    readonly property int tabGap: Math.round(Theme.spaceSM * Theme.uiScale)
-    readonly property int tabHeight: Math.round(40 * Theme.uiScale)
-    readonly property int tabBlockWidth: Math.round(160 * Theme.uiScale)
+    readonly property int tabGap: Math.round(Theme.spaceMD * Theme.uiScale)
+    readonly property int tabHeight: Math.round(52 * Theme.uiScale)
+    readonly property int tabBlockWidth: Math.round(220 * Theme.uiScale)
     readonly property int footerHeight: Math.round(36 * Theme.uiScale)
     readonly property int timerCollapsedHeight: Math.round(56 * Theme.uiScale)
     readonly property int timerExpandedHeight: Math.round(96 * Theme.uiScale)
@@ -409,7 +409,7 @@ PanelWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
                 height: controlRoot.tabHeight
-                spacing: Math.round(Theme.spaceSM * Theme.uiScale)
+                spacing: controlRoot.tabGap
 
                 Repeater {
                     model: [
@@ -425,7 +425,7 @@ PanelWindow {
 
                         Layout.preferredWidth: controlRoot.tabBlockWidth
                         Layout.preferredHeight: controlRoot.tabHeight
-                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
                         color: tabBlock.active
                             ? Theme.panelBgSoft
                             : (tabMouse.containsMouse
@@ -442,7 +442,7 @@ PanelWindow {
                                 ? Theme.fgSoft
                                 : (tabMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim)
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                             font.weight: tabBlock.active ? Font.Bold : Font.DemiBold
                             font.letterSpacing: 1.1
                         }
@@ -509,8 +509,10 @@ PanelWindow {
                         cardGap: controlRoot.cardGap
                         toolsTimeSummary: controlRoot.toolsTimeSummary
                         onTabRequested: function(tabId) {
+                            const target = (tabId || "").toString().toUpperCase();
+                            if (!["MAIN", "CAPTURE", "LOOK", "TOOLS"].includes(target)) return;
                             controlRoot.editMode = false;
-                            controlRoot.activeTab = tabId;
+                            controlRoot.activeTab = target;
                         }
                     }
 
@@ -590,8 +592,8 @@ PanelWindow {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: Math.round(Theme.spaceLG * Theme.uiScale)
-                        anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                        anchors.leftMargin: Math.round(18 * Theme.uiScale)
+                        anchors.rightMargin: Math.round(18 * Theme.uiScale)
                         spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
                         RowLayout {

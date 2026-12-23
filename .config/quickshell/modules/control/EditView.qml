@@ -11,6 +11,7 @@ RowLayout {
     property int cardGap: 0
     property int cardPadding: 0
     property int editRowHeight: 0
+    readonly property int pad: Math.round(18 * Theme.uiScale)
 
     visible: active
     spacing: editViewRoot.cardGap
@@ -30,7 +31,7 @@ RowLayout {
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: editViewRoot.cardPadding
+                anchors.margins: editViewRoot.cardPadding > 0 ? editViewRoot.cardPadding : editViewRoot.pad
                 spacing: Math.round(Theme.spaceMD * Theme.uiScale)
 
                 Text {

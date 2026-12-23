@@ -213,17 +213,17 @@ Item {
 
                 Repeater {
                     model: [
-                        { tabId: "capture", icon: "󰄀", title: "Capture" },
-                        { tabId: "look", icon: "󰃟", title: "Look" },
-                        { tabId: "tools", icon: "󰒓", title: "Tools" }
+                        { tabId: "CAPTURE", icon: "󰄀", title: "Capture" },
+                        { tabId: "LOOK", icon: "󰃟", title: "Look" },
+                        { tabId: "TOOLS", icon: "󰒓", title: "Tools" }
                     ]
                     delegate: Rectangle {
                         id: jumpCard
                         required property var modelData
-                        readonly property bool alert: jumpCard.modelData.tabId === "capture" && ControlCenterService.isRecording
-                        readonly property string summary: jumpCard.modelData.tabId === "capture"
+                        readonly property bool alert: jumpCard.modelData.tabId === "CAPTURE" && ControlCenterService.isRecording
+                        readonly property string summary: jumpCard.modelData.tabId === "CAPTURE"
                             ? mainTabRoot.captureSummary
-                            : (jumpCard.modelData.tabId === "look" ? mainTabRoot.lookSummary : mainTabRoot.toolsSummary)
+                            : (jumpCard.modelData.tabId === "LOOK" ? mainTabRoot.lookSummary : mainTabRoot.toolsSummary)
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -374,7 +374,7 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: mainTabRoot.tabRequested("tools")
+                                onClicked: mainTabRoot.tabRequested("TOOLS")
                             }
                         }
                     }

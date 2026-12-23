@@ -328,7 +328,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.round(Theme.space3XL * Theme.uiScale)
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, shotCaptureMouse.containsMouse ? 0.22 : 0.15)
+                    color: shotCaptureMouse.containsMouse
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                        : Qt.rgba(1, 1, 1, 0.08)
                     border.width: 0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -336,7 +338,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: "󰄀 Capture"
-                        color: Theme.accent
+                        color: shotCaptureMouse.containsMouse ? Theme.accent : Theme.fgSoft
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
@@ -644,7 +646,9 @@ Item {
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: ControlCenterService.isRecording
                         ? Qt.rgba(Theme.urgent.r, Theme.urgent.g, Theme.urgent.b, recToggleMouse.containsMouse ? 0.22 : 0.15)
-                        : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, recToggleMouse.containsMouse ? 0.22 : 0.15)
+                        : (recToggleMouse.containsMouse
+                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                            : Qt.rgba(1, 1, 1, 0.08))
                     border.width: 0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -652,7 +656,9 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: ControlCenterService.isRecording ? "󰓛 Stop" : "󰑊 Record"
-                        color: ControlCenterService.isRecording ? Theme.urgent : Theme.accent
+                        color: ControlCenterService.isRecording
+                            ? Theme.urgent
+                            : (recToggleMouse.containsMouse ? Theme.accent : Theme.fgSoft)
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
@@ -794,7 +800,9 @@ Item {
                         Layout.preferredHeight: Math.round(Theme.space3XL * Theme.uiScale)
                         Layout.alignment: Qt.AlignVCenter
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, pickColorMouse.containsMouse ? 0.22 : 0.15)
+                        color: pickColorMouse.containsMouse
+                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                            : Qt.rgba(1, 1, 1, 0.08)
                         border.width: 0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -803,7 +811,7 @@ Item {
                             id: pickColorLabel
                             anchors.centerIn: parent
                             text: "󰴱 Pick Color"
-                            color: Theme.accent
+                            color: pickColorMouse.containsMouse ? Theme.accent : Theme.fgSoft
                             font.family: Theme.fontFamily
                             font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                             font.weight: Font.DemiBold
@@ -1018,7 +1026,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.round(Theme.space3XL * Theme.uiScale)
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, scanActionMouse.containsMouse ? 0.22 : 0.15)
+                    color: scanActionMouse.containsMouse
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                        : Qt.rgba(1, 1, 1, 0.08)
                     border.width: 0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -1026,7 +1036,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: "󰐲 Scan Region"
-                        color: Theme.accent
+                        color: scanActionMouse.containsMouse ? Theme.accent : Theme.fgSoft
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.weight: Font.DemiBold
