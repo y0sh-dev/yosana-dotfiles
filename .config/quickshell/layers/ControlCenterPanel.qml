@@ -8,7 +8,7 @@ import "../modules/control"
 // ─────────────────────────────────────────────────────────────────────────
 // CONTROL CENTER PANEL (MainMenu Island)
 // Screen-centered borderless Bento hub locked to a fixed 1280x~700 deck
-// (scaled by Theme.uiScale). External inventory tab blocks sit above a
+// (scaled by Theme.uiScale). External floating tab blocks sit below a
 // fixed-size main card; content panes clip cleanly inside the deck and
 // never resize the panel across tabs, inline expand, or Edit mode.
 // ─────────────────────────────────────────────────────────────────────────
@@ -64,6 +64,14 @@ PanelWindow {
     }
 
     readonly property bool timerVisible: (timerRunning || timerStarted) && timerRemaining > 0
+
+    readonly property string toolsTimeSummary: {
+        var parts = [];
+        if (timerVisible) parts.push("Timer " + formatTimer(timerRemaining));
+        if (pomodoroVisible) parts.push("Pomo " + pomodoroPhase.toUpperCase() + " " + formatTimer(pomodoroRemaining));
+        if (stopwatchVisible) parts.push("SW " + formatStopwatch(stopwatchSeconds));
+        return parts.length > 0 ? parts.join(" · ") : "Timer " + formatTimer(timerRemaining);
+    }
 
     function selectTimerPreset(minutes) {
         if (controlRoot.timerRunning) return;
@@ -345,7 +353,7 @@ PanelWindow {
     readonly property int contentPadding: Math.round(Theme.space3XL * Theme.uiScale)
     readonly property int cardPadding: Math.round(Theme.spaceXL * Theme.uiScale)
     readonly property int cardGap: Math.round(Theme.spaceXL * Theme.uiScale)
-    readonly property int tabGap: Math.round(Theme.spaceMD * Theme.uiScale)
+    readonly property int tabGap: Math.round(Theme.spaceSM * Theme.uiScale)
     readonly property int tabHeight: Math.round(40 * Theme.uiScale)
     readonly property int tabBlockWidth: Math.round(160 * Theme.uiScale)
     readonly property int footerHeight: Math.round(36 * Theme.uiScale)
@@ -386,13 +394,13 @@ PanelWindow {
             }
         }
 
-        // ── External Top Tab Blocks (compact centered inventory style) ──
+        // ── External Bottom Floating Tab Blocks (compact centered inventory style) ──
         Rectangle {
             id: tabStrip
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.bottom: mainContainer.top
-            anchors.bottomMargin: controlRoot.tabGap
+            anchors.top: mainContainer.bottom
+            anchors.topMargin: controlRoot.tabGap
             height: controlRoot.tabHeight
             color: "transparent"
             border.width: 0
@@ -404,11 +412,16 @@ PanelWindow {
                 spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
                 Repeater {
-                    model: ["MAIN", "CAPTURE", "LOOK", "TOOLS"]
+                    model: [
+                        { id: "MAIN", icon: "󰋜", label: "MAIN" },
+                        { id: "CAPTURE", icon: "󰄀", label: "CAPTURE" },
+                        { id: "LOOK", icon: "󰃟", label: "LOOK" },
+                        { id: "TOOLS", icon: "󰒓", label: "TOOLS" }
+                    ]
                     delegate: Rectangle {
                         id: tabBlock
-                        required property string modelData
-                        readonly property bool active: controlRoot.activeTab === tabBlock.modelData
+                        required property var modelData
+                        readonly property bool active: controlRoot.activeTab === tabBlock.modelData.id
 
                         Layout.preferredWidth: controlRoot.tabBlockWidth
                         Layout.preferredHeight: controlRoot.tabHeight
@@ -424,7 +437,7 @@ PanelWindow {
 
                         Text {
                             anchors.centerIn: parent
-                            text: tabBlock.modelData
+                            text: tabBlock.modelData.icon + "  " + tabBlock.modelData.label
                             color: tabBlock.active
                                 ? Theme.fgSoft
                                 : (tabMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim)
@@ -453,8 +466,8 @@ PanelWindow {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 controlRoot.editMode = false;
-                                if (controlRoot.activeTab !== tabBlock.modelData) {
-                                    controlRoot.activeTab = tabBlock.modelData;
+                                if (controlRoot.activeTab !== tabBlock.modelData.id) {
+                                    controlRoot.activeTab = tabBlock.modelData.id;
                                 }
                             }
                         }
@@ -468,7 +481,7 @@ PanelWindow {
             id: mainContainer
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.bottom: parent.bottom
+            anchors.top: parent.top
             height: controlRoot.mainContainerHeight
             radius: Math.round(Theme.radiusPanel * Theme.uiScale)
             color: Theme.panelBgSoft
@@ -493,22 +506,12 @@ PanelWindow {
                     MainTab {
                         anchors.fill: parent
                         active: !controlRoot.editMode && controlRoot.activeTab === "MAIN"
-                        modeItems: controlRoot.modeItems
-                        bentoGroups: controlRoot.bentoGroups
-                        cardPadding: controlRoot.cardPadding
                         cardGap: controlRoot.cardGap
-                        timerCollapsedHeight: controlRoot.timerCollapsedHeight
-                        timerExpandedHeight: controlRoot.timerExpandedHeight
-                        timerExpanded: controlRoot.timerExpanded
-                        timerVisible: controlRoot.timerVisible
-                        timerText: controlRoot.formatTimer(controlRoot.timerRemaining)
-                        timerPresetMinutes: controlRoot.timerPresetMinutes
-                        timerPresets: controlRoot.timerPresets
-                        timerRunning: controlRoot.timerRunning
-                        onTimerExpandedToggled: controlRoot.timerExpanded = !controlRoot.timerExpanded
-                        onTimerPresetSelected: function(minutes) { controlRoot.selectTimerPreset(minutes) }
-                        onTimerToggled: controlRoot.toggleTimer()
-                        onTimerResetRequested: controlRoot.resetTimer()
+                        toolsTimeSummary: controlRoot.toolsTimeSummary
+                        onTabRequested: function(tabId) {
+                            controlRoot.editMode = false;
+                            controlRoot.activeTab = tabId;
+                        }
                     }
 
                     // ═════════════════════════════════════════════════════════
