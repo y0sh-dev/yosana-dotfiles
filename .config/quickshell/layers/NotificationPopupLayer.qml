@@ -47,10 +47,17 @@ PanelWindow {
                 width: toastColumn.width
                 implicitHeight: toastContent.implicitHeight + Math.round(24 * Theme.uiScale)
                 radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-                color: Theme.panelBgSoft
+                color: toastHover.hovered ? Theme.cardBg : Theme.panelBgSoft
                 border.width: 0
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Theme.hoverDuration
+                        easing.type: Easing.OutCubic
+                    }
+                }
 
                 HoverHandler {
+                    id: toastHover
                     onHoveredChanged: {
                         NotificationService.setPopupHovered(toastCard.toastEntry.id, hovered);
                     }
@@ -81,11 +88,11 @@ PanelWindow {
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    anchors.topMargin: Math.round(10 * Theme.uiScale)
-                    anchors.bottomMargin: Math.round(10 * Theme.uiScale)
-                    anchors.leftMargin: 4
-                    width: 3
-                    radius: 2
+                    anchors.topMargin: Math.round(12 * Theme.uiScale)
+                    anchors.bottomMargin: Math.round(12 * Theme.uiScale)
+                    anchors.leftMargin: 6
+                    width: 2
+                    radius: 1
                     color: Theme.urgent
                     border.width: 0
                     visible: toastCard.toastEntry.urgency === "critical"
@@ -96,8 +103,8 @@ PanelWindow {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.leftMargin: Math.round(14 * Theme.uiScale)
-                    anchors.rightMargin: Math.round(12 * Theme.uiScale)
+                    anchors.leftMargin: Math.round(16 * Theme.uiScale)
+                    anchors.rightMargin: Math.round(14 * Theme.uiScale)
                     anchors.topMargin: Math.round(12 * Theme.uiScale)
                     spacing: Math.round(6 * Theme.uiScale)
 
@@ -112,19 +119,41 @@ PanelWindow {
                             text: toastCard.toastEntry.appName || "System"
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
+                            font.weight: Font.Medium
                             color: Theme.subtextDim
                             elide: Text.ElideRight
-                            width: Math.min(implicitWidth, parent.width - timeLabel.implicitWidth - dismissButton.width - 16)
+                            width: Math.min(
+                                implicitWidth,
+                                Math.max(0, parent.width
+                                    - timeLabel.implicitWidth
+                                    - dismissButton.width
+                                    - Math.round(24 * Theme.uiScale)
+                                    - (criticalDot.visible ? criticalDot.width + Math.round(6 * Theme.uiScale) : 0))
+                            )
+                        }
+
+                        Rectangle {
+                            id: criticalDot
+                            anchors.left: appLabel.right
+                            anchors.leftMargin: Math.round(6 * Theme.uiScale)
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.round(6 * Theme.uiScale)
+                            height: width
+                            radius: width / 2
+                            color: Theme.urgent
+                            border.width: 0
+                            visible: toastCard.toastEntry.urgency === "critical"
                         }
 
                         Text {
                             id: timeLabel
-                            anchors.left: appLabel.right
-                            anchors.leftMargin: Math.round(8 * Theme.uiScale)
+                            anchors.right: dismissButton.left
+                            anchors.rightMargin: Math.round(8 * Theme.uiScale)
                             anchors.verticalCenter: parent.verticalCenter
                             text: NotificationService.relativeTime(toastCard.toastEntry.timestamp)
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
+                            font.features: ({ "tnum": 1 })
                             color: Theme.subtextDim
                         }
 
@@ -138,13 +167,25 @@ PanelWindow {
                             color: dismissMouse.pressed ? Theme.cardBgPressed
                                 : dismissMouse.containsMouse ? Theme.cardBgHover : "transparent"
                             border.width: 0
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: Theme.hoverDuration
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "✕"
+                                text: "󰅖"
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 12
+                                font.pixelSize: 14
                                 color: dismissMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: Theme.hoverDuration
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
                             }
 
                             MouseArea {
@@ -183,7 +224,7 @@ PanelWindow {
 
                         Column {
                             width: thumbFrame.visible ? bodyRow.width - thumbFrame.width - bodyRow.spacing : bodyRow.width
-                            spacing: Math.round(4 * Theme.uiScale)
+                            spacing: Math.round(3 * Theme.uiScale)
 
                             Text {
                                 width: parent.width
@@ -205,6 +246,7 @@ PanelWindow {
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 12
                                 color: Theme.subtextDim
+                                lineHeight: 1.25
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 3
                                 elide: Text.ElideRight
@@ -227,10 +269,16 @@ PanelWindow {
 
                                 width: actionLabel.implicitWidth + Math.round(20 * Theme.uiScale)
                                 height: Math.round(26 * Theme.uiScale)
-                                radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                                radius: Math.round(8 * Theme.uiScale)
                                 color: actionMouse.pressed ? Theme.cardBgPressed
                                     : actionMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg
                                 border.width: 0
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: Theme.hoverDuration
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
 
                                 Text {
                                     id: actionLabel
@@ -239,6 +287,12 @@ PanelWindow {
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 12
                                     color: actionMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: Theme.hoverDuration
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
                                 }
 
                                 MouseArea {

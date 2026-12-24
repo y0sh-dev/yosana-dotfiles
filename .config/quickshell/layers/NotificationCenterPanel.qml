@@ -1,7 +1,9 @@
 import QtQuick
+import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
 import "../services"
+import "../components"
 
 PanelWindow {
     id: notifPanelRoot
@@ -113,7 +115,7 @@ PanelWindow {
 
         Item {
             anchors.fill: parent
-            anchors.margins: Math.round(18 * Theme.uiScale)
+            anchors.margins: Math.round(14 * Theme.uiScale)
 
             Item {
                 id: header
@@ -134,15 +136,27 @@ PanelWindow {
                     color: Theme.fgSoft
                 }
 
-                Text {
-                    id: countLabel
+                Rectangle {
+                    id: countBadge
                     anchors.left: titleLabel.right
                     anchors.leftMargin: Math.round(8 * Theme.uiScale)
                     anchors.verticalCenter: parent.verticalCenter
-                    text: NotificationService.history.length > 0 ? String(NotificationService.history.length) : ""
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 12
-                    color: Theme.subtextDim
+                    visible: NotificationService.history.length > 0
+                    width: countLabel.implicitWidth + Math.round(14 * Theme.uiScale)
+                    height: Math.round(20 * Theme.uiScale)
+                    radius: Math.round(9 * Theme.uiScale)
+                    color: Theme.cardInset
+                    border.width: 0
+
+                    Text {
+                        id: countLabel
+                        anchors.centerIn: parent
+                        text: String(NotificationService.history.length)
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                        font.features: ({ "tnum": 1 })
+                        color: Theme.subtextDim
+                    }
                 }
 
                 Row {
@@ -152,21 +166,54 @@ PanelWindow {
 
                     Rectangle {
                         id: dndButton
-                        width: dndLabel.implicitWidth + Math.round(20 * Theme.uiScale)
+                        width: dndRow.implicitWidth + Math.round(20 * Theme.uiScale)
                         height: Math.round(28 * Theme.uiScale)
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
                         color: dndMouse.pressed ? Theme.cardBgPressed
                             : dndMouse.containsMouse ? Theme.cardBgHover
                             : NotificationService.isDnd ? Theme.cardBgHover : Theme.cardBg
                         border.width: 0
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: Theme.hoverDuration
+                                easing.type: Easing.OutCubic
+                            }
+                        }
 
-                        Text {
-                            id: dndLabel
+                        Row {
+                            id: dndRow
                             anchors.centerIn: parent
-                            text: "DND"
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 12
-                            color: NotificationService.isDnd ? Theme.accent : Theme.subtextDim
+                            spacing: Math.round(5 * Theme.uiScale)
+
+                            Text {
+                                id: dndIcon
+                                text: NotificationService.isDnd ? "󰂛" : "󰂚"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 12
+                                color: NotificationService.isDnd ? Theme.accent
+                                    : dndMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: Theme.hoverDuration
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+                            }
+
+                            Text {
+                                id: dndLabel
+                                text: "DND"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 12
+                                color: NotificationService.isDnd ? Theme.accent
+                                    : dndMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: Theme.hoverDuration
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+                            }
                         }
 
                         MouseArea {
@@ -184,9 +231,21 @@ PanelWindow {
                         height: Math.round(28 * Theme.uiScale)
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
                         color: clearMouse.pressed ? Theme.cardBgPressed
-                            : clearMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg
+                            : clearMouse.containsMouse ? Theme.cardBgHover : "transparent"
                         border.width: 0
-                        opacity: clearMouse.enabled ? 1.0 : 0.45
+                        opacity: clearMouse.enabled ? 1.0 : 0.35
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: Theme.hoverDuration
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Theme.hoverDuration
+                                easing.type: Easing.OutCubic
+                            }
+                        }
 
                         Text {
                             id: clearLabel
@@ -195,6 +254,12 @@ PanelWindow {
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             color: clearMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: Theme.hoverDuration
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
                         }
 
                         MouseArea {
@@ -209,22 +274,89 @@ PanelWindow {
                 }
             }
 
+            Item {
+                id: dndSlot
+                anchors.top: header.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: NotificationService.isDnd
+                    ? Math.round(8 * Theme.uiScale) + Math.round(30 * Theme.uiScale)
+                    : 0
+                clip: true
+                Behavior on height {
+                    NumberAnimation {
+                        duration: Theme.hoverDuration
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                Rectangle {
+                    id: dndStrip
+                    anchors.top: parent.top
+                    anchors.topMargin: Math.round(8 * Theme.uiScale)
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: Math.round(30 * Theme.uiScale)
+                    radius: Math.round(10 * Theme.uiScale)
+                    color: Theme.cardInset
+                    border.width: 0
+                    opacity: NotificationService.isDnd ? 1.0 : 0.0
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Theme.hoverDuration
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+
+                    Row {
+                        id: dndStripRow
+                        anchors.centerIn: parent
+                        spacing: Math.round(6 * Theme.uiScale)
+
+                        Text {
+                            id: dndStripIcon
+                            text: "󰂛"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                            color: Theme.accent
+                        }
+
+                        Text {
+                            width: Math.min(
+                                implicitWidth,
+                                dndStrip.width - Math.round(24 * Theme.uiScale)
+                                    - dndStripRow.spacing - dndStripIcon.implicitWidth
+                            )
+                            text: "Do Not Disturb is on — popups muted"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                            color: Theme.subtextDim
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+            }
+
             Flickable {
                 id: historyFlick
 
-                anchors.top: header.bottom
+                anchors.top: dndSlot.bottom
                 anchors.topMargin: Math.round(12 * Theme.uiScale)
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                contentWidth: width
+                contentWidth: width - 8
                 contentHeight: historyColumn.implicitHeight
+
+                ScrollBar.vertical: ModernScrollBar {
+                    targetFlickable: historyFlick
+                }
 
                 Column {
                     id: historyColumn
-                    width: historyFlick.width
+                    width: historyFlick.contentWidth
                     spacing: Math.round(8 * Theme.uiScale)
 
                     Repeater {
@@ -242,19 +374,25 @@ PanelWindow {
 
                             width: historyColumn.width
                             implicitHeight: historyContent.implicitHeight + Math.round(24 * Theme.uiScale)
-                            radius: Math.round(Theme.radiusWindow * Theme.uiScale)
+                            radius: Math.round(12 * Theme.uiScale)
                             color: Theme.cardBg
                             border.width: 0
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: Theme.hoverDuration
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
 
                             Rectangle {
                                 anchors.left: parent.left
                                 anchors.top: parent.top
                                 anchors.bottom: parent.bottom
-                                anchors.topMargin: Math.round(10 * Theme.uiScale)
-                                anchors.bottomMargin: Math.round(10 * Theme.uiScale)
-                                anchors.leftMargin: 4
-                                width: 3
-                                radius: 2
+                                anchors.topMargin: Math.round(12 * Theme.uiScale)
+                                anchors.bottomMargin: Math.round(12 * Theme.uiScale)
+                                anchors.leftMargin: 6
+                                width: 2
+                                radius: 1
                                 color: Theme.urgent
                                 border.width: 0
                                 visible: historyCard.historyEntry.urgency === "critical"
@@ -265,8 +403,8 @@ PanelWindow {
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.top: parent.top
-                                anchors.leftMargin: Math.round(14 * Theme.uiScale)
-                                anchors.rightMargin: Math.round(12 * Theme.uiScale)
+                                anchors.leftMargin: Math.round(16 * Theme.uiScale)
+                                anchors.rightMargin: Math.round(14 * Theme.uiScale)
                                 anchors.topMargin: Math.round(12 * Theme.uiScale)
                                 spacing: Math.round(6 * Theme.uiScale)
 
@@ -281,19 +419,41 @@ PanelWindow {
                                         text: historyCard.historyEntry.appName || "System"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 12
+                                        font.weight: Font.Medium
                                         color: Theme.subtextDim
                                         elide: Text.ElideRight
-                                        width: Math.min(implicitWidth, parent.width - historyTimeLabel.implicitWidth - historyDismissButton.width - 16)
+                                        width: Math.min(
+                                            implicitWidth,
+                                            Math.max(0, parent.width
+                                                - historyTimeLabel.implicitWidth
+                                                - historyDismissButton.width
+                                                - Math.round(24 * Theme.uiScale)
+                                                - (historyCriticalDot.visible ? historyCriticalDot.width + Math.round(6 * Theme.uiScale) : 0))
+                                        )
+                                    }
+
+                                    Rectangle {
+                                        id: historyCriticalDot
+                                        anchors.left: historyAppLabel.right
+                                        anchors.leftMargin: Math.round(6 * Theme.uiScale)
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: Math.round(6 * Theme.uiScale)
+                                        height: width
+                                        radius: width / 2
+                                        color: Theme.urgent
+                                        border.width: 0
+                                        visible: historyCard.historyEntry.urgency === "critical"
                                     }
 
                                     Text {
                                         id: historyTimeLabel
-                                        anchors.left: historyAppLabel.right
-                                        anchors.leftMargin: Math.round(8 * Theme.uiScale)
+                                        anchors.right: historyDismissButton.left
+                                        anchors.rightMargin: Math.round(8 * Theme.uiScale)
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: historyCard.relTime
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 12
+                                        font.features: ({ "tnum": 1 })
                                         color: Theme.subtextDim
                                     }
 
@@ -307,13 +467,25 @@ PanelWindow {
                                         color: historyDismissMouse.pressed ? Theme.cardBgPressed
                                             : historyDismissMouse.containsMouse ? Theme.cardBgHover : "transparent"
                                         border.width: 0
+                                        Behavior on color {
+                                            ColorAnimation {
+                                                duration: Theme.hoverDuration
+                                                easing.type: Easing.OutCubic
+                                            }
+                                        }
 
                                         Text {
                                             anchors.centerIn: parent
-                                            text: "✕"
+                                            text: "󰅖"
                                             font.family: Theme.fontFamily
-                                            font.pixelSize: 12
+                                            font.pixelSize: 14
                                             color: historyDismissMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
+                                            Behavior on color {
+                                                ColorAnimation {
+                                                    duration: Theme.hoverDuration
+                                                    easing.type: Easing.OutCubic
+                                                }
+                                            }
                                         }
 
                                         MouseArea {
@@ -354,7 +526,7 @@ PanelWindow {
                                         width: historyThumbFrame.visible
                                             ? historyBodyRow.width - historyThumbFrame.width - historyBodyRow.spacing
                                             : historyBodyRow.width
-                                        spacing: Math.round(4 * Theme.uiScale)
+                                        spacing: Math.round(3 * Theme.uiScale)
 
                                         Text {
                                             width: parent.width
@@ -374,6 +546,7 @@ PanelWindow {
                                             font.family: Theme.fontFamily
                                             font.pixelSize: 12
                                             color: Theme.subtextDim
+                                            lineHeight: 1.25
                                             wrapMode: Text.Wrap
                                         }
                                     }
@@ -394,10 +567,16 @@ PanelWindow {
 
                                             width: historyActionLabel.implicitWidth + Math.round(20 * Theme.uiScale)
                                             height: Math.round(26 * Theme.uiScale)
-                                            radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                                            radius: Math.round(8 * Theme.uiScale)
                                             color: historyActionMouse.pressed ? Theme.cardBgPressed
                                                 : historyActionMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset
                                             border.width: 0
+                                            Behavior on color {
+                                                ColorAnimation {
+                                                    duration: Theme.hoverDuration
+                                                    easing.type: Easing.OutCubic
+                                                }
+                                            }
 
                                             Text {
                                                 id: historyActionLabel
@@ -406,6 +585,12 @@ PanelWindow {
                                                 font.family: Theme.fontFamily
                                                 font.pixelSize: 12
                                                 color: historyActionMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
+                                                Behavior on color {
+                                                    ColorAnimation {
+                                                        duration: Theme.hoverDuration
+                                                        easing.type: Easing.OutCubic
+                                                    }
+                                                }
                                             }
 
                                             MouseArea {
@@ -427,13 +612,27 @@ PanelWindow {
                 }
             }
 
-            Text {
+            Column {
                 anchors.centerIn: historyFlick
+                spacing: Math.round(8 * Theme.uiScale)
                 visible: NotificationService.history.length === 0
-                text: "Nothing to show"
-                font.family: Theme.fontFamily
-                font.pixelSize: 13
-                color: Theme.subtextDim
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "󰂚"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 28
+                    color: Theme.subtextDim
+                    opacity: 0.5
+                }
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "Nothing to show"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 13
+                    color: Theme.subtextDim
+                }
             }
         }
     }
