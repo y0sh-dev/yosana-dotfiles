@@ -138,11 +138,15 @@ Item {
                         Layout.fillHeight: true
                         radius: Math.round(Theme.radiusWindow * Theme.uiScale)
                         color: focusTile.active
-                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, focusMouse.containsMouse ? 0.22 : 0.16)
-                            : (focusMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Theme.cardBg)
+                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, focusMouse.containsMouse ? 0.26 : 0.16)
+                            : (focusMouse.pressed
+                                ? Theme.cardBgPressed
+                                : (focusMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg))
                         border.width: 0
+                        scale: focusMouse.pressed ? 0.985 : 1.0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 80 } }
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -229,10 +233,14 @@ Item {
                         Layout.fillHeight: true
                         Layout.preferredHeight: Math.round(96 * Theme.uiScale)
                         radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-                        color: jumpMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : Theme.cardBg
+                        color: jumpMouse.pressed
+                            ? Theme.cardBgPressed
+                            : (jumpMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
                         border.width: 0
+                        scale: jumpMouse.pressed ? 0.985 : 1.0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 80 } }
 
                         RowLayout {
                             anchors.fill: parent
@@ -329,7 +337,7 @@ Item {
                             Layout.preferredHeight: Math.round(26 * Theme.uiScale)
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                            color: copyMemoMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.055) : "transparent"
+                            color: copyMemoMouse.pressed ? Theme.cardBgPressed : (copyMemoMouse.containsMouse ? Theme.cardBgHover : "transparent")
                             border.width: 0
 
                             Text {
@@ -356,7 +364,7 @@ Item {
                             Layout.preferredHeight: Math.round(26 * Theme.uiScale)
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                            color: editMemoMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.055) : "transparent"
+                            color: editMemoMouse.pressed ? Theme.cardBgPressed : (editMemoMouse.containsMouse ? Theme.cardBgHover : "transparent")
                             border.width: 0
 
                             Text {

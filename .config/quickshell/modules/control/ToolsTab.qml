@@ -258,9 +258,9 @@ Item {
                     Layout.preferredHeight: Math.round(28 * Theme.uiScale)
                     Layout.alignment: Qt.AlignVCenter
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: notifyToggleMouse.containsMouse
-                        ? Qt.rgba(1, 1, 1, 0.055)
-                        : "transparent"
+                    color: notifyToggleMouse.pressed
+                        ? Theme.cardBgPressed
+                        : (notifyToggleMouse.containsMouse ? Theme.cardBgHover : "transparent")
                     border.width: 0
 
                     Text {
@@ -312,9 +312,9 @@ Item {
                             Layout.fillHeight: true
                             radius: Math.round(Theme.radiusPill * Theme.uiScale)
                             color: timeModePill.selected
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, timeModeMouse.containsMouse ? 0.26 : 0.16)
                                 : (timeModeMouse.containsMouse
-                                    ? Qt.rgba(1, 1, 1, 0.055)
+                                    ? Theme.cardBgHover
                                     : "transparent")
                             border.width: 0
 
@@ -392,9 +392,9 @@ Item {
                                 Layout.alignment: Qt.AlignVCenter
                                 radius: Math.round(Theme.radiusPill * Theme.uiScale)
                                 color: toolsPresetPill.selected
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, toolsPresetMouse.containsMouse ? 0.26 : 0.16)
                                     : (toolsPresetMouse.containsMouse
-                                        ? Qt.rgba(1, 1, 1, 0.055)
+                                        ? Theme.cardBgHover
                                         : "transparent")
                                 border.width: 0
 
@@ -451,7 +451,7 @@ Item {
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: timerMinMouse.containsMouse || toolsTabRoot.openDropdown === "timerMin"
-                                ? Qt.rgba(1, 1, 1, 0.08)
+                                ? Theme.cardBgHover
                                 : Qt.rgba(0, 0, 0, 0.38)
                             border.width: 0
 
@@ -486,7 +486,7 @@ Item {
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: timerSecMouse.containsMouse || toolsTabRoot.openDropdown === "timerSec"
-                                ? Qt.rgba(1, 1, 1, 0.08)
+                                ? Theme.cardBgHover
                                 : Qt.rgba(0, 0, 0, 0.38)
                             border.width: 0
 
@@ -570,7 +570,7 @@ Item {
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: pomoFocusMouse.containsMouse || toolsTabRoot.openDropdown === "pomoFocus"
-                                ? Qt.rgba(1, 1, 1, 0.08)
+                                ? Theme.cardBgHover
                                 : Qt.rgba(0, 0, 0, 0.38)
                             border.width: 0
 
@@ -615,7 +615,7 @@ Item {
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: pomoBreakMouse.containsMouse || toolsTabRoot.openDropdown === "pomoBreak"
-                                ? Qt.rgba(1, 1, 1, 0.08)
+                                ? Theme.cardBgHover
                                 : Qt.rgba(0, 0, 0, 0.38)
                             border.width: 0
 
@@ -694,14 +694,16 @@ Item {
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: toolsTabRoot.timeActiveRunning
                         ? (toolsStartMouse.containsMouse
-                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.26)
                             : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10))
                         : (toolsStartMouse.containsMouse
                             ? Qt.lighter(Theme.accent, 1.12)
                             : Theme.accent)
                     border.width: 0
+                    scale: toolsStartMouse.pressed ? 0.985 : 1.0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on scale { NumberAnimation { duration: 80 } }
 
                     Text {
                         id: toolsStartLabel
@@ -738,10 +740,13 @@ Item {
                     Layout.preferredHeight: Math.round(36 * Theme.uiScale)
                     Layout.alignment: Qt.AlignVCenter
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: toolsSkipMouse.containsMouse
-                        ? Qt.rgba(1, 1, 1, 0.055)
-                        : "transparent"
+                    color: toolsSkipMouse.pressed
+                        ? Theme.cardBgPressed
+                        : (toolsSkipMouse.containsMouse ? Theme.cardBgHover : "transparent")
                     border.width: 0
+                    scale: toolsSkipMouse.pressed ? 0.985 : 1.0
+
+                    Behavior on scale { NumberAnimation { duration: 80 } }
 
                     Text {
                         id: toolsSkipLabel
@@ -770,9 +775,12 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: toolsLapMouse.containsMouse && toolsTabRoot.stopwatchSeconds > 0
-                        ? Qt.rgba(1, 1, 1, 0.055)
+                        ? (toolsLapMouse.pressed ? Theme.cardBgPressed : Theme.cardBgHover)
                         : "transparent"
                     border.width: 0
+                    scale: toolsLapMouse.pressed ? 0.985 : 1.0
+
+                    Behavior on scale { NumberAnimation { duration: 80 } }
 
                     Text {
                         id: toolsLapLabel
@@ -801,10 +809,13 @@ Item {
                     Layout.preferredHeight: Math.round(36 * Theme.uiScale)
                     Layout.alignment: Qt.AlignVCenter
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: toolsResetMouse.containsMouse
-                        ? Qt.rgba(1, 1, 1, 0.055)
-                        : "transparent"
+                    color: toolsResetMouse.pressed
+                        ? Theme.cardBgPressed
+                        : (toolsResetMouse.containsMouse ? Theme.cardBgHover : "transparent")
                     border.width: 0
+                    scale: toolsResetMouse.pressed ? 0.985 : 1.0
+
+                    Behavior on scale { NumberAnimation { duration: 80 } }
 
                     Text {
                         id: toolsResetLabel
@@ -900,10 +911,10 @@ Item {
                                 Layout.alignment: Qt.AlignVCenter
                                 radius: Math.round(Theme.radiusPill * Theme.uiScale)
                                 color: ControlCenterService.timeNotifySound
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                                    : (soundToggleMouse.containsMouse
-                                        ? Qt.rgba(1, 1, 1, 0.055)
-                                        : Qt.rgba(1, 1, 1, 0.035))
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, soundToggleMouse.containsMouse ? 0.26 : 0.16)
+                                    : (soundToggleMouse.pressed
+                                        ? Theme.cardBgPressed
+                                        : (soundToggleMouse.containsMouse ? Theme.cardBgHover : Qt.rgba(1, 1, 1, 0.035)))
                                 border.width: 0
 
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -940,8 +951,10 @@ Item {
                                     ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
                                     : Theme.cardBg
                                 border.width: 0
+                                scale: toolsTestMouse.pressed ? 0.985 : 1.0
 
                                 Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on scale { NumberAnimation { duration: 80 } }
 
                                 Text {
                                     id: toolsTestLabel
@@ -993,9 +1006,9 @@ Item {
                                     Layout.alignment: Qt.AlignVCenter
                                     radius: Math.round(Theme.radiusPill * Theme.uiScale)
                                     color: soundPresetPill.selected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, soundPresetMouse.containsMouse ? 0.26 : 0.16)
                                         : (soundPresetMouse.containsMouse
-                                            ? Qt.rgba(1, 1, 1, 0.055)
+                                            ? Theme.cardBgHover
                                             : "transparent")
                                     border.width: 0
 
@@ -1056,9 +1069,9 @@ Item {
                                         Layout.alignment: Qt.AlignVCenter
                                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
                                         color: stylePill.selected
-                                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, styleMouse.containsMouse ? 0.26 : 0.16)
                                             : (styleMouse.containsMouse
-                                                ? Qt.rgba(1, 1, 1, 0.055)
+                                                ? Theme.cardBgHover
                                                 : "transparent")
                                         border.width: 0
 
@@ -1183,9 +1196,11 @@ Item {
                         Layout.preferredHeight: Math.round(26 * Theme.uiScale)
                         Layout.alignment: Qt.AlignVCenter
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                        color: refreshMouse.containsMouse && !ControlCenterService.checkingUpdates
-                            ? Qt.rgba(1, 1, 1, 0.055)
-                            : "transparent"
+                        color: refreshMouse.pressed && !ControlCenterService.checkingUpdates
+                            ? Theme.cardBgPressed
+                            : (refreshMouse.containsMouse && !ControlCenterService.checkingUpdates
+                                ? Theme.cardBgHover
+                                : "transparent")
                         border.width: 0
 
                         Text {
@@ -1253,12 +1268,14 @@ Item {
                             Layout.preferredHeight: Math.round(26 * Theme.uiScale)
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                            color: pacUpdateMouse.containsMouse
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                                : Theme.cardBg
+                            color: pacUpdateMouse.pressed
+                                ? Theme.cardBgPressed
+                                : (pacUpdateMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
                             border.width: 0
+                            scale: pacUpdateMouse.pressed ? 0.985 : 1.0
 
                             Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on scale { NumberAnimation { duration: 80 } }
 
                             Text {
                                 id: pacUpdateLabel
@@ -1347,11 +1364,13 @@ Item {
                             opacity: ControlCenterService.aurHelper !== "" ? 1 : 0.4
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: aurUpdateMouse.containsMouse && ControlCenterService.aurHelper !== ""
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                                ? (aurUpdateMouse.pressed ? Theme.cardBgPressed : Theme.cardBgHover)
                                 : Theme.cardBg
                             border.width: 0
+                            scale: aurUpdateMouse.pressed ? 0.985 : 1.0
 
                             Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on scale { NumberAnimation { duration: 80 } }
 
                             Text {
                                 id: aurUpdateLabel
@@ -1412,9 +1431,9 @@ Item {
                         Layout.preferredHeight: Math.round(26 * Theme.uiScale)
                         Layout.alignment: Qt.AlignVCenter
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                        color: copyMemoMouse.containsMouse
-                            ? Qt.rgba(1, 1, 1, 0.055)
-                            : "transparent"
+                        color: copyMemoMouse.pressed
+                            ? Theme.cardBgPressed
+                            : (copyMemoMouse.containsMouse ? Theme.cardBgHover : "transparent")
                         border.width: 0
 
                         Text {
@@ -1441,9 +1460,9 @@ Item {
                         Layout.preferredHeight: Math.round(26 * Theme.uiScale)
                         Layout.alignment: Qt.AlignVCenter
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                        color: clearMemoMouse.containsMouse
-                            ? Qt.rgba(1, 1, 1, 0.055)
-                            : "transparent"
+                        color: clearMemoMouse.pressed
+                            ? Theme.cardBgPressed
+                            : (clearMemoMouse.containsMouse ? Theme.cardBgHover : "transparent")
                         border.width: 0
 
                         Text {
@@ -1552,8 +1571,8 @@ Item {
                 height: toolsTabRoot.dropdownRowHeight
                 radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                 color: dropdownOption.selected
-                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                    : (dropdownOptionMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, dropdownOptionMouse.containsMouse ? 0.30 : 0.22)
+                    : (dropdownOptionMouse.containsMouse ? Theme.cardBgHover : "transparent")
                 border.width: 0
 
                 Behavior on color { ColorAnimation { duration: 120 } }

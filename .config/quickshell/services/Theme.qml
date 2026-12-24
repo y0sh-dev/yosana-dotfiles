@@ -80,6 +80,10 @@ QtObject {
     readonly property color panelBg: Qt.rgba(0, 0, 0, 0.88)
     readonly property color panelBgSoft: Qt.rgba(0, 0, 0, 0.84)
     readonly property color cardBg: Qt.rgba(1, 1, 1, 0.055)
+    readonly property color cardBgHover: Qt.rgba(1, 1, 1, 0.11)
+    readonly property color cardBgPressed: Qt.rgba(1, 1, 1, 0.15)
+    readonly property color cardHighlightTop: Qt.rgba(1, 1, 1, 0.08)
+    readonly property color cardInset: Qt.rgba(0, 0, 0, 0.32)
     readonly property color panelBorder: border
 
     // Panel Transit Animation Tokens (Synchronized with Hyprland trainArrive / trainDepart)

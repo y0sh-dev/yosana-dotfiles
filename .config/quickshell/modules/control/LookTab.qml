@@ -198,8 +198,8 @@ Item {
                                 Layout.minimumWidth: 0
                                 radius: lookTabRoot.segmentRadius
                                 color: nightSeg.selected
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                    : (nightMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, nightMouse.containsMouse ? 0.30 : 0.22)
+                                    : (nightMouse.containsMouse ? Theme.cardBgHover : "transparent")
                                 border.width: 0
 
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -264,7 +264,7 @@ Item {
                         Layout.preferredWidth: lookTabRoot.controlHeight
                         Layout.preferredHeight: lookTabRoot.controlHeight
                         radius: lookTabRoot.segmentRadius
-                        color: minusMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.30)
+                        color: minusMouse.containsMouse ? Theme.cardBgHover : Qt.rgba(0, 0, 0, 0.30)
                         border.width: 0
 
                         Text {
@@ -356,7 +356,7 @@ Item {
                         Layout.preferredWidth: lookTabRoot.controlHeight
                         Layout.preferredHeight: lookTabRoot.controlHeight
                         radius: lookTabRoot.segmentRadius
-                        color: plusMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.30)
+                        color: plusMouse.containsMouse ? Theme.cardBgHover : Qt.rgba(0, 0, 0, 0.30)
                         border.width: 0
 
                         Text {
@@ -458,8 +458,8 @@ Item {
                                 Layout.minimumWidth: 0
                                 radius: lookTabRoot.segmentRadius
                                 color: compSeg.selected
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                    : (compMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, compMouse.containsMouse ? 0.30 : 0.22)
+                                    : (compMouse.containsMouse ? Theme.cardBgHover : "transparent")
                                 border.width: 0
 
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -516,11 +516,15 @@ Item {
                             Layout.minimumWidth: 0
                             radius: lookTabRoot.segmentRadius
                             color: toggleTile.on
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                                : (toggleMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.28))
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, toggleMouse.containsMouse ? 0.26 : 0.18)
+                                : (toggleMouse.pressed
+                                    ? Theme.cardBgPressed
+                                    : (toggleMouse.containsMouse ? Theme.cardBgHover : Qt.rgba(0, 0, 0, 0.28)))
                             border.width: 0
+                            scale: toggleMouse.pressed ? 0.985 : 1.0
 
                             Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on scale { NumberAnimation { duration: 80 } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -631,9 +635,9 @@ Item {
                                 radius: lookTabRoot.segmentRadius
                                 opacity: powerSeg.selected ? 1 : (powerSeg.canSwitch ? 1 : 0.55)
                                 color: powerSeg.selected
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, powerMouse.containsMouse ? 0.30 : 0.22)
                                     : (powerMouse.containsMouse && powerSeg.canSwitch
-                                        ? Qt.rgba(1, 1, 1, 0.08)
+                                        ? Theme.cardBgHover
                                         : "transparent")
                                 border.width: 0
 
@@ -761,11 +765,15 @@ Item {
                             Layout.minimumWidth: 0
                             radius: lookTabRoot.segmentRadius
                             color: macroButton.selected
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                                : (macroMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.28))
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, macroMouse.containsMouse ? 0.26 : 0.18)
+                                : (macroMouse.pressed
+                                    ? Theme.cardBgPressed
+                                    : (macroMouse.containsMouse ? Theme.cardBgHover : Qt.rgba(0, 0, 0, 0.28)))
                             border.width: 0
+                            scale: macroMouse.pressed ? 0.985 : 1.0
 
                             Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on scale { NumberAnimation { duration: 80 } }
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -821,12 +829,14 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.round(Theme.space3XL * Theme.uiScale)
                     radius: lookTabRoot.segmentRadius
-                    color: wallpaperMouse.containsMouse
-                        ? Qt.rgba(1, 1, 1, 0.08)
-                        : Qt.rgba(0, 0, 0, 0.22)
+                    color: wallpaperMouse.pressed
+                        ? Theme.cardBgPressed
+                        : (wallpaperMouse.containsMouse ? Theme.cardBgHover : Qt.rgba(0, 0, 0, 0.22))
                     border.width: 0
+                    scale: wallpaperMouse.pressed ? 0.985 : 1.0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on scale { NumberAnimation { duration: 80 } }
 
                     Text {
                         anchors.centerIn: parent

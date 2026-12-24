@@ -238,9 +238,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     implicitHeight: Math.round(34 * Theme.uiScale)
                     radius: Math.round(10 * Theme.uiScale)
-                    color: Qt.rgba(1, 1, 1, 0.03)
-                    border.color: Qt.rgba(255, 255, 255, 0.05)
-                    border.width: 1
+                    color: Theme.cardInset
+                    border.width: 0
 
                     Row {
                         anchors.centerIn: parent
@@ -268,9 +267,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     implicitHeight: Math.round(34 * Theme.uiScale)
                     radius: Math.round(10 * Theme.uiScale)
-                    color: Qt.rgba(1, 1, 1, 0.03)
-                    border.color: Qt.rgba(255, 255, 255, 0.05)
-                    border.width: 1
+                    color: Theme.cardInset
+                    border.width: 0
 
                     Row {
                         anchors.centerIn: parent
@@ -298,9 +296,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     implicitHeight: Math.round(34 * Theme.uiScale)
                     radius: Math.round(10 * Theme.uiScale)
-                    color: Qt.rgba(1, 1, 1, 0.03)
-                    border.color: Qt.rgba(255, 255, 255, 0.05)
-                    border.width: 1
+                    color: Theme.cardInset
+                    border.width: 0
 
                     Row {
                         anchors.centerIn: parent

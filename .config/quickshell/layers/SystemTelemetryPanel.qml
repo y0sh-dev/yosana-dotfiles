@@ -185,10 +185,21 @@ PanelWindow {
         implicitWidth: Math.round(180 * Theme.uiScale)
         implicitHeight: Math.round(100 * Theme.uiScale)
         radius: telemetryRoot.cardRadius
-        color: Theme.cardBg
+        color: Qt.rgba(1, 1, 1, 0.065)
         border.width: 0
         antialiasing: true
         clip: true
+
+        Rectangle {
+            height: 1
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: parent.radius
+            anchors.rightMargin: parent.radius
+            color: Theme.cardHighlightTop
+            z: 5
+        }
 
         Behavior on fillFraction {
             NumberAnimation { duration: 620; easing.type: Easing.OutCubic }
