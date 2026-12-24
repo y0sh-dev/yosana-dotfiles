@@ -16,6 +16,7 @@ PanelWindow {
     id: controlRoot
 
     property bool isOpen: false
+    property bool panelShown: false
     property bool editMode: false
     property string activeTab: "MAIN"
     property bool timerExpanded: false
@@ -243,8 +244,27 @@ PanelWindow {
             editMode = false;
             timerExpanded = false;
             ControlCenterService.syncStates();
+            closeAnim.stop();
+            if (!panelShown) {
+                popGroup.scale = 0.86;
+                popGroup.opacity = 0.0;
+            }
+            panelShown = true;
+            openAnim.restart();
         } else {
             editMode = false;
+            openAnim.stop();
+            if (panelShown) {
+                closeAnim.restart();
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        if (controlRoot.isOpen) {
+            panelShown = true;
+            popGroup.scale = 1.0;
+            popGroup.opacity = 1.0;
         }
     }
 
@@ -376,7 +396,7 @@ PanelWindow {
         ]
     }
 
-    visible: isOpen || popGroup.opacity > 0.01
+    visible: controlRoot.panelShown
 
     Item {
         id: popGroup
@@ -385,21 +405,53 @@ PanelWindow {
         height: controlRoot.popGroupHeight
         transformOrigin: Item.Center
 
-        scale: controlRoot.isOpen ? 1.0 : 0.86
-        opacity: controlRoot.isOpen ? 1.0 : 0.0
+        scale: 0.86
+        opacity: 0.0
 
-        Behavior on scale {
+        ParallelAnimation {
+            id: openAnim
             NumberAnimation {
-                duration: controlRoot.isOpen ? Theme.panelPopDuration : Theme.panelDepartDuration
+                target: popGroup
+                property: "scale"
+                to: 1.0
+                duration: Theme.panelPopDuration
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: controlRoot.isOpen ? Theme.panelPopCurve : Theme.panelDepartCurve
+                easing.bezierCurve: Theme.panelPopCurve
+            }
+            NumberAnimation {
+                target: popGroup
+                property: "opacity"
+                to: 1.0
+                duration: 180
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelFadeInCurve
             }
         }
-        Behavior on opacity {
+
+        ParallelAnimation {
+            id: closeAnim
             NumberAnimation {
-                duration: controlRoot.isOpen ? 180 : 220
+                target: popGroup
+                property: "scale"
+                to: 0.86
+                duration: Theme.panelDepartDuration
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: controlRoot.isOpen ? Theme.panelFadeInCurve : Theme.panelFadeOutCurve
+                easing.bezierCurve: Theme.panelDepartCurve
+            }
+            NumberAnimation {
+                target: popGroup
+                property: "opacity"
+                to: 0.0
+                duration: Theme.panelDepartDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelFadeOutCurve
+            }
+            onFinished: {
+                if (!controlRoot.isOpen) {
+                    controlRoot.panelShown = false;
+                    popGroup.scale = 0.86;
+                    popGroup.opacity = 0.0;
+                }
             }
         }
 
