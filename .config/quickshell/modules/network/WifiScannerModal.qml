@@ -48,37 +48,16 @@ Flickable {
             Layout.fillWidth: true
             spacing: 12
 
-            //Rectangle {
-            //    implicitWidth: Math.round(64 * Theme.uiScale)
-            //    implicitHeight: Math.round(28 * Theme.uiScale)
-            //    radius: 8
-            //    color: backMouse.containsMouse ? Theme.surfaceHover : Qt.rgba(0, 0, 0, 0.42)
-            //    border.color: backMouse.containsMouse ? Theme.accent : Qt.rgba(255, 255, 255, 0.08)
-            //    border.width: 1
-            //    Row {
-            //        anchors.centerIn: parent
-            //        spacing: 5
-            //        Text { text: "‹"; color: Theme.accent; font.pixelSize: Theme.fontSubtitle; font.bold: true; font.family: Theme.fontFamily }
-            //        Text { text: "BACK"; color: Theme.fgSoft; font.pixelSize: Theme.fontCaption; font.bold: true; font.letterSpacing: 0.8; font.family: Theme.fontFamily }
-            //    }
-            //    MouseArea {
-            //        id: backMouse
-            //        anchors.fill: parent
-            //        hoverEnabled: true
-            //        cursorShape: Qt.PointingHandCursor
-            //        onClicked: reconRoot.backClicked()
-            //    }
-            //}
             Rectangle {
                 implicitWidth: 84
                 implicitHeight: 32
                 radius: 8
-                color: backMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                border.color: backMouse.containsMouse ? Theme.accent : Theme.border
-                border.width: 1
+                color: backMouse.pressed
+                       ? Theme.cardBgPressed
+                       : (backMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+                border.width: 0
 
                 Behavior on color { ColorAnimation { duration: 120 } }
-                Behavior on border.color { ColorAnimation { duration: 120 } }
 
                 RowLayout {
                     anchors.centerIn: parent
@@ -164,18 +143,22 @@ Flickable {
                 readonly property bool known: modelData.known === true
                 readonly property bool expanded: reconRoot.pendingSsid === modelData.ssid
 
-                color: connected
-                       ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10)
-                       : (apHover.hovered ? Theme.surfaceHover : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.40))
-                border.color: connected ? Theme.accent
-                             : (expanded ? Theme.accent
-                                : (apHover.hovered ? Qt.rgba(255, 255, 255, 0.14) : Qt.rgba(255, 255, 255, 0.05)))
-                border.width: 1
+                color: apPress.pressed
+                       ? Theme.cardBgPressed
+                       : (connected || expanded
+                          ? (apHover.hovered
+                             ? Qt.tint(Theme.cardBgHover, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12))
+                             : Qt.tint(Theme.cardBg, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, connected ? 0.12 : 0.08)))
+                          : (apHover.hovered ? Theme.cardBgHover : Theme.cardBg))
+                border.width: 0
 
                 Behavior on color { ColorAnimation { duration: 120 } }
-                Behavior on border.color { ColorAnimation { duration: 120 } }
 
                 HoverHandler { id: apHover }
+                MouseArea {
+                    id: apPress
+                    anchors.fill: parent
+                }
 
                 ColumnLayout {
                     id: apCol
@@ -220,9 +203,8 @@ Flickable {
                                     height: 16
                                     width: 50
                                     radius: 8
-                                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
-                                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
-                                    border.width: 1
+                                    color: Qt.tint(Theme.cardBg, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14))
+                                    border.width: 0
                                     Text {
                                         anchors.centerIn: parent
                                         text: "KNOWN"
@@ -292,10 +274,8 @@ Flickable {
                         visible: apCard.expanded
                         implicitHeight: credRow.implicitHeight + Math.round(20 * Theme.uiScale)
                         radius: 9
-                        color: Qt.rgba(0, 0, 0, 0.45)
-                        border.color: passInput.activeFocus ? Theme.accent : Qt.rgba(255, 255, 255, 0.10)
-                        border.width: 1
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
+                        color: Theme.cardInset
+                        border.width: 0
 
                         RowLayout {
                             id: credRow
