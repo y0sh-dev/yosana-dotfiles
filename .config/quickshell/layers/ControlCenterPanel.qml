@@ -244,18 +244,33 @@ PanelWindow {
             editMode = false;
             timerExpanded = false;
             ControlCenterService.syncStates();
-            closeAnim.stop();
             if (!panelShown) {
                 popGroup.scale = 0.86;
                 popGroup.opacity = 0.0;
+                panelShown = true;
+                openStartTimer.restart();
+            } else {
+                openStartTimer.stop();
+                closeAnim.stop();
+                openAnim.restart();
             }
-            panelShown = true;
-            openAnim.restart();
         } else {
             editMode = false;
+            openStartTimer.stop();
             openAnim.stop();
             if (panelShown) {
                 closeAnim.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: openStartTimer
+        interval: 16
+        repeat: false
+        onTriggered: {
+            if (controlRoot.isOpen) {
+                openAnim.restart();
             }
         }
     }
@@ -422,7 +437,7 @@ PanelWindow {
                 target: popGroup
                 property: "opacity"
                 to: 1.0
-                duration: 180
+                duration: 220
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelFadeInCurve
             }
