@@ -326,7 +326,7 @@ hl.layer_rule({
 hl.layer_rule({
     name         = "quickshell-control-blur",
     match        = { namespace = "^(quickshell-control)$" },
-    blur         = true,
+    blur         = false,
     ignore_alpha = 0.2,
     xray         = false,
     no_anim      = true,
