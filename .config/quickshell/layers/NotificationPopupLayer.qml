@@ -72,14 +72,7 @@ PanelWindow {
                             NotificationService.dismissPopup(toastCard.toastEntry.id);
                             return;
                         }
-                        const actions = toastCard.toastEntry.actions || [];
-                        for (let i = 0; i < actions.length; i++) {
-                            if (actions[i] && actions[i].identifier === "default") {
-                                NotificationService.invokeAction(toastCard.toastEntry.id, "default");
-                                return;
-                            }
-                        }
-                        NotificationService.dismissPopup(toastCard.toastEntry.id);
+                        NotificationService.activateNotification(toastCard.toastEntry.id);
                     }
                 }
 

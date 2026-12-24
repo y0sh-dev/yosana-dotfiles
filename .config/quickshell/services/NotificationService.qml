@@ -400,6 +400,119 @@ Singleton {
         }
     }
 
+    function focusApp(desktopEntry, appName) {
+        const de = String(desktopEntry || "").trim().toLowerCase().replace(/\.desktop$/, "");
+        const an = String(appName || "").trim().toLowerCase();
+        if (de.length === 0 && an.length === 0)
+            return;
+
+        const script = [
+            "import json",
+            "import subprocess",
+            "import sys",
+            "",
+            "raw = [sys.argv[1], sys.argv[2]]",
+            "tokens = []",
+            "for value in raw:",
+            "    token = str(value or '').strip().lower()",
+            "    if token.endswith('.desktop'):",
+            "        token = token[:-8]",
+            "    if not token:",
+            "        continue",
+            "    if token not in tokens:",
+            "        tokens.append(token)",
+            "    if 'discord' in token:",
+            "        for alias in ('vesktop', 'webcord', 'discord'):",
+            "            if alias not in tokens:",
+            "                tokens.append(alias)",
+            "if not tokens:",
+            "    sys.exit(0)",
+            "",
+            "try:",
+            "    result = subprocess.run(['hyprctl', 'clients', '-j'], capture_output=True, text=True, timeout=2)",
+            "    clients = json.loads(result.stdout or '[]')",
+            "except Exception:",
+            "    sys.exit(0)",
+            "",
+            "if not isinstance(clients, list):",
+            "    sys.exit(0)",
+            "",
+            "best_addr = ''",
+            "best_rank = 99",
+            "for client in clients:",
+            "    if not isinstance(client, dict):",
+            "        continue",
+            "    address = str(client.get('address') or '')",
+            "    if not address:",
+            "        continue",
+            "    cls = str(client.get('class') or '').strip().lower()",
+            "    initial = str(client.get('initialClass') or '').strip().lower()",
+            "    title = str(client.get('title') or '').strip().lower()",
+            "    for token in tokens:",
+            "        if token == cls or token == initial:",
+            "            rank = 1",
+            "        elif token in cls or token in initial:",
+            "            rank = 2",
+            "        elif token in title:",
+            "            rank = 3",
+            "        else:",
+            "            continue",
+            "        if rank < best_rank:",
+            "            best_rank = rank",
+            "            best_addr = address",
+            "    if best_rank == 1:",
+            "        break",
+            "",
+            "if best_addr:",
+            "    try:",
+            "        subprocess.run(['hyprctl', 'dispatch', 'focuswindow', 'address:' + best_addr], capture_output=True, text=True, timeout=2)",
+            "    except Exception:",
+            "        pass",
+            "sys.exit(0)"
+        ].join("\n");
+
+        Quickshell.execDetached(["python3", "-c", script, de, an]);
+    }
+
+    function activateNotification(id) {
+        let entry = null;
+        let wasPopup = false;
+        for (let i = 0; i < history.length; i++) {
+            if (history[i].id === id) {
+                entry = history[i];
+                break;
+            }
+        }
+        if (!entry) {
+            for (let j = 0; j < popups.length; j++) {
+                if (popups[j].id === id) {
+                    entry = popups[j];
+                    wasPopup = true;
+                    break;
+                }
+            }
+        }
+
+        const ref = _notifRefs[id];
+        let defaultAction = null;
+        if (ref && ref.actions) {
+            for (let k = 0; k < ref.actions.length; k++) {
+                const action = ref.actions[k];
+                if (action && action.identifier === "default") {
+                    defaultAction = action;
+                    break;
+                }
+            }
+        }
+
+        if (defaultAction)
+            defaultAction.invoke();
+        focusApp(entry ? entry.desktopEntry : "", entry ? entry.appName : "");
+        if (wasPopup)
+            dismissPopup(id);
+        return true;
+    }
+
     function setPopupHovered(id, hovered) {
         const next = [];
         let changed = false;

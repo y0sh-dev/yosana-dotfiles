@@ -129,6 +129,18 @@ PanelWindow {
             }
         }
 
+        MouseArea {
+            id: historyCardClick
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                NotificationService.activateNotification(historyCard.historyEntry.id);
+                notifPanelRoot.isOpen = false;
+            }
+        }
+
         Rectangle {
             anchors.left: parent.left
             anchors.top: parent.top
