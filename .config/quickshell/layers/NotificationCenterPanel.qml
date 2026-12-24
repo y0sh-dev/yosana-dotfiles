@@ -932,26 +932,35 @@ PanelWindow {
                 }
             }
 
-            Column {
-                anchors.centerIn: historyFlick
-                spacing: Math.round(11 * Theme.uiScale)
+            Item {
+                id: emptyState
+                anchors.top: header.bottom
+                anchors.topMargin: Math.round(12 * Theme.uiScale)
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
                 visible: NotificationService.history.length === 0
 
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "󰂚"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 48
-                    color: Theme.subtextDim
-                    opacity: 0.42
-                }
+                Column {
+                    anchors.centerIn: parent
+                    spacing: Math.round(11 * Theme.uiScale)
 
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Nothing to show"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 14
-                    color: Theme.subtextDim
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "󰂚"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 48
+                        color: Theme.subtextDim
+                        opacity: 0.42
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Nothing to show"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 14
+                        color: Theme.subtextDim
+                    }
                 }
             }
         }

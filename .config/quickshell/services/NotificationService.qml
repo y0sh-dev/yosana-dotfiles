@@ -191,12 +191,52 @@ Singleton {
         const entry = _makeEntry(notification, urgency, remainingMs, centerOpen);
 
         let nextHistory = [entry];
+        let replacedUnread = false;
         for (let i = 0; i < history.length; i++) {
             if (history[i].id !== id)
                 nextHistory.push(history[i]);
+            else if (!history[i].read)
+                replacedUnread = true;
         }
-        if (nextHistory.length > maxHistory)
+        if (nextHistory.length > maxHistory) {
+            const evicted = nextHistory.slice(maxHistory);
             nextHistory = nextHistory.slice(0, maxHistory);
+            const evictedKeys = {};
+            let evictedUnread = 0;
+            for (let e = 0; e < evicted.length; e++) {
+                const evictedEntry = evicted[e];
+                evictedKeys[groupKey(evictedEntry)] = true;
+                if (!evictedEntry.read)
+                    evictedUnread += 1;
+                const ref = _notifRefs[evictedEntry.id];
+                if (ref) {
+                    delete _notifRefs[evictedEntry.id];
+                    if (ref.dismiss)
+                        ref.dismiss();
+                }
+            }
+            if (evictedUnread > 0)
+                unreadCount = Math.max(0, unreadCount - evictedUnread);
+            const nextExpanded = Object.assign({}, expandedGroups);
+            let expandedChanged = false;
+            for (const key in evictedKeys) {
+                if (!Object.prototype.hasOwnProperty.call(nextExpanded, key))
+                    continue;
+                let stillPresent = false;
+                for (let r = 0; r < nextHistory.length; r++) {
+                    if (groupKey(nextHistory[r]) === key) {
+                        stillPresent = true;
+                        break;
+                    }
+                }
+                if (!stillPresent) {
+                    delete nextExpanded[key];
+                    expandedChanged = true;
+                }
+            }
+            if (expandedChanged)
+                expandedGroups = nextExpanded;
+        }
         history = nextHistory;
 
         if (isDnd || centerOpen) {
@@ -213,7 +253,7 @@ Singleton {
             popups = nextPopups;
         }
 
-        if (!centerOpen)
+        if (!centerOpen && !replacedUnread)
             unreadCount += 1;
     }
 
@@ -274,10 +314,15 @@ Singleton {
 
     function dismissPopup(id) {
         const next = [];
+        let found = false;
         for (let i = 0; i < popups.length; i++) {
-            if (popups[i].id !== id)
+            if (popups[i].id === id)
+                found = true;
+            else
                 next.push(popups[i]);
         }
+        if (!found)
+            return;
         popups = next;
     }
 
@@ -344,13 +389,20 @@ Singleton {
 
         const next = [];
         let removedKey = "";
+        let removedUnread = false;
         for (let i = 0; i < history.length; i++) {
             if (history[i].id !== id)
                 next.push(history[i]);
-            else
+            else {
                 removedKey = groupKey(history[i]);
+                if (!history[i].read)
+                    removedUnread = true;
+            }
         }
         history = next;
+
+        if (removedUnread)
+            unreadCount = Math.max(0, unreadCount - 1);
 
         if (removedKey.length > 0) {
             let stillPresent = false;
@@ -476,7 +528,6 @@ Singleton {
 
     function activateNotification(id) {
         let entry = null;
-        let wasPopup = false;
         for (let i = 0; i < history.length; i++) {
             if (history[i].id === id) {
                 entry = history[i];
@@ -487,7 +538,6 @@ Singleton {
             for (let j = 0; j < popups.length; j++) {
                 if (popups[j].id === id) {
                     entry = popups[j];
-                    wasPopup = true;
                     break;
                 }
             }
@@ -508,8 +558,7 @@ Singleton {
         if (defaultAction)
             defaultAction.invoke();
         focusApp(entry ? entry.desktopEntry : "", entry ? entry.appName : "");
-        if (wasPopup)
-            dismissPopup(id);
+        dismissPopup(id);
         return true;
     }
 
