@@ -43,9 +43,8 @@ Item {
     // Unified Surface Container Card for Calendar (Noise-free, flat Material You / Caelestia aesthetic)
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.45)
-        border.color: Qt.rgba(255, 255, 255, 0.06)
-        border.width: 1
+        color: Theme.cardBg
+        border.width: 0
         radius: Math.round(18 * Theme.uiScale)
 
         // Mouse wheel navigation on the calendar card for smooth month switching

@@ -173,9 +173,9 @@ PanelWindow {
     // COMPONENTS
     // ═══════════════════════════════════════════════════════════════════
 
-    // Block surface: a dark, opaque-ish slate that separates each block from
-    // the panel black and the wallpaper behind it. Hero cards paint their
-    // usage as a left-to-right sweep clipped to the rounded corners.
+    // Block surface: a subtle white-tinted glass card over the matte black
+    // panel shell. Hero cards paint their usage as a left-to-right sweep
+    // clipped to the rounded corners.
     component BentoCard: Rectangle {
         id: card
         default property alias content: cardHost.data
@@ -185,9 +185,8 @@ PanelWindow {
         implicitWidth: Math.round(180 * Theme.uiScale)
         implicitHeight: Math.round(100 * Theme.uiScale)
         radius: telemetryRoot.cardRadius
-        color: Qt.rgba(0.085, 0.098, 0.125, 0.82)
-        border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.10)
+        color: Theme.cardBg
+        border.width: 0
         antialiasing: true
         clip: true
 

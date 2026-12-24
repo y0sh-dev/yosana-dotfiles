@@ -139,7 +139,7 @@ Item {
                         radius: Math.round(Theme.radiusWindow * Theme.uiScale)
                         color: focusTile.active
                             ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, focusMouse.containsMouse ? 0.22 : 0.16)
-                            : (focusMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.045))
+                            : (focusMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Theme.cardBg)
                         border.width: 0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -229,7 +229,7 @@ Item {
                         Layout.fillHeight: true
                         Layout.preferredHeight: Math.round(96 * Theme.uiScale)
                         radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-                        color: jumpMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.045)
+                        color: jumpMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : Theme.cardBg
                         border.width: 0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -300,7 +300,7 @@ Item {
                 Layout.fillHeight: true
                 Layout.horizontalStretchFactor: 52
                 radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-                color: Qt.rgba(1, 1, 1, 0.045)
+                color: Theme.cardBg
                 border.width: 0
 
                 ColumnLayout {

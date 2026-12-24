@@ -230,7 +230,7 @@ Item {
         Layout.fillHeight: true
         Layout.preferredWidth: Math.round(660 * Theme.uiScale)
         radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-        color: Qt.rgba(1, 1, 1, 0.045)
+        color: Theme.cardBg
         border.width: 0
 
         ColumnLayout {
@@ -938,7 +938,7 @@ Item {
                                 radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                                 color: toolsTestMouse.containsMouse
                                     ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                                    : Qt.rgba(1, 1, 1, 0.045)
+                                    : Theme.cardBg
                                 border.width: 0
 
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -1156,7 +1156,7 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.round(156 * Theme.uiScale)
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-            color: Qt.rgba(1, 1, 1, 0.045)
+            color: Theme.cardBg
             border.width: 0
 
             ColumnLayout {
@@ -1255,7 +1255,7 @@ Item {
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: pacUpdateMouse.containsMouse
                                 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                                : Qt.rgba(1, 1, 1, 0.045)
+                                : Theme.cardBg
                             border.width: 0
 
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -1348,7 +1348,7 @@ Item {
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: aurUpdateMouse.containsMouse && ControlCenterService.aurHelper !== ""
                                 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                                : Qt.rgba(1, 1, 1, 0.045)
+                                : Theme.cardBg
                             border.width: 0
 
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -1385,7 +1385,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-            color: Qt.rgba(1, 1, 1, 0.045)
+            color: Theme.cardBg
             border.width: 0
 
             ColumnLayout {

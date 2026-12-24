@@ -426,8 +426,8 @@ PanelWindow {
                         Layout.preferredHeight: controlRoot.tabHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
                         color: tabBlock.active
-                            ? Qt.rgba(0.03, 0.04, 0.05, 0.94)
-                            : Qt.rgba(0.03, 0.04, 0.05, 0.86)
+                            ? Theme.panelBgSoft
+                            : Qt.rgba(0, 0, 0, 0.72)
                         border.width: 0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -498,8 +498,8 @@ PanelWindow {
                 height: Math.round(32 * Theme.uiScale)
                 radius: Math.round(Theme.radiusPill * Theme.uiScale)
                 color: controlRoot.editMode
-                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                    : Qt.rgba(0.03, 0.04, 0.05, 0.86)
+                    ? Theme.panelBgSoft
+                    : Qt.rgba(0, 0, 0, 0.72)
                 border.width: 0
 
                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -535,16 +535,8 @@ PanelWindow {
             anchors.top: parent.top
             height: controlRoot.mainContainerHeight
             radius: Math.round(Theme.radiusPanel * Theme.uiScale)
-            color: Qt.rgba(0.03, 0.04, 0.05, 0.95)
+            color: Theme.panelBgSoft
             border.width: 0
-
-            Rectangle {
-                anchors.fill: parent
-                radius: mainContainer.radius
-                color: Qt.rgba(1, 1, 1, 0.025)
-                border.width: 0
-                z: 0
-            }
 
             ColumnLayout {
                 id: contentColumn

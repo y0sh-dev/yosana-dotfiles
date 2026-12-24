@@ -16,9 +16,8 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: Math.round(136 * Theme.uiScale)
-        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.45)
-        border.color: Qt.rgba(255, 255, 255, 0.06)
-        border.width: 1
+        color: Theme.cardBg
+        border.width: 0
         radius: Math.round(18 * Theme.uiScale)
 
         Column {
@@ -101,9 +100,8 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.45)
-        border.color: Qt.rgba(255, 255, 255, 0.06)
-        border.width: 1
+        color: Theme.cardBg
+        border.width: 0
         radius: Math.round(18 * Theme.uiScale)
 
         ColumnLayout {

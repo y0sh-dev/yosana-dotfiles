@@ -128,7 +128,7 @@ Item {
             Layout.minimumWidth: 0
             Layout.minimumHeight: 0
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-            color: Qt.rgba(1, 1, 1, 0.045)
+            color: Theme.cardBg
             border.width: 0
 
             ColumnLayout {
@@ -388,7 +388,7 @@ Item {
             Layout.minimumWidth: 0
             Layout.minimumHeight: 0
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-            color: Qt.rgba(1, 1, 1, 0.045)
+            color: Theme.cardBg
             border.width: 0
 
             ColumnLayout {
@@ -556,7 +556,7 @@ Item {
             Layout.minimumWidth: 0
             Layout.minimumHeight: 0
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-            color: Qt.rgba(1, 1, 1, 0.045)
+            color: Theme.cardBg
             border.width: 0
 
             ColumnLayout {
@@ -697,7 +697,7 @@ Item {
             Layout.minimumWidth: 0
             Layout.minimumHeight: 0
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-            color: Qt.rgba(1, 1, 1, 0.045)
+            color: Theme.cardBg
             border.width: 0
 
             ColumnLayout {

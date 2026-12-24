@@ -26,7 +26,7 @@ RowLayout {
             Layout.fillHeight: true
             Layout.preferredWidth: Math.round(360 * Theme.uiScale)
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-            color: Qt.rgba(1, 1, 1, 0.045)
+            color: Theme.cardBg
             border.width: 0
 
             ColumnLayout {
