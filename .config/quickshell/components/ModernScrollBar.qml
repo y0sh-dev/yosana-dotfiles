@@ -6,7 +6,7 @@ import "../services"
 //  - 6px wide handle, 3px radius, accent-tinted.
 //  - A 2px near-invisible rail grounds the handle without adding noise.
 //  - Fully hidden when scrolling is unnecessary.
-//  - Idle → opacity 0.0; scrolling / hover / drag → 0.85 in 250ms.
+//  - Idle → opacity 0.0; scrolling / hover / drag → 0.85 in 120ms.
 ScrollBar {
     id: modernBar
 
@@ -23,7 +23,7 @@ ScrollBar {
                                     || modernBar.hovered || modernBar.active
 
     opacity: engaged ? 0.85 : 0.0
-    Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
 
     // Faint rail: a whisper of structure, never a visible "track".
     background: Rectangle {

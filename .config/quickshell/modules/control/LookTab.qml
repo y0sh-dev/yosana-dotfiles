@@ -266,6 +266,7 @@ Item {
                         radius: lookTabRoot.segmentRadius
                         color: minusMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset
                         border.width: 0
+                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
 
                         Text {
                             anchors.centerIn: parent
@@ -358,6 +359,7 @@ Item {
                         radius: lookTabRoot.segmentRadius
                         color: plusMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset
                         border.width: 0
+                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
 
                         Text {
                             anchors.centerIn: parent

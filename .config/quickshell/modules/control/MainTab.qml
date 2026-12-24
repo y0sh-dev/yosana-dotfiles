@@ -339,6 +339,7 @@ Item {
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: copyMemoMouse.pressed ? Theme.cardBgPressed : (copyMemoMouse.containsMouse ? Theme.cardBgHover : "transparent")
                             border.width: 0
+                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
 
                             Text {
                                 id: copyMemoLabel
@@ -366,6 +367,7 @@ Item {
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: editMemoMouse.pressed ? Theme.cardBgPressed : (editMemoMouse.containsMouse ? Theme.cardBgHover : "transparent")
                             border.width: 0
+                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
 
                             Text {
                                 id: editMemoLabel

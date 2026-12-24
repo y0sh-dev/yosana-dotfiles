@@ -151,7 +151,7 @@ Item {
 
     Behavior on implicitWidth {
         NumberAnimation {
-            duration: 240
+            duration: 160
             easing.type: Easing.OutCubic
         }
     }
@@ -194,8 +194,8 @@ Item {
 
         scale: (isExpanded || !compactMouse.pressed) ? 1.0 : 0.96
         Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
-        Behavior on color { ColorAnimation { duration: 160 } }
-        Behavior on border.color { ColorAnimation { duration: 160 } }
+        Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
+        Behavior on border.color { ColorAnimation { duration: Theme.hoverDuration } }
 
         // =====================================================================
         // MODE 1: COMPACT VIEW (Normal TopBar Pill)

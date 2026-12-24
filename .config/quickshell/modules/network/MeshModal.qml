@@ -60,7 +60,7 @@ Flickable {
                         radius: width / 2
                         color: NetworkService.tailscaleActive ? Theme.accent : Theme.subtextDim
                         border.width: 0
-                        Behavior on color { ColorAnimation { duration: 180 } }
+                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
                     }
 
                     Text {
@@ -176,7 +176,7 @@ Flickable {
                                 radius: width / 2
                                 color: NetworkService.tailscaleActive ? Theme.accent : Theme.subtextDim
                                 border.width: 0
-                                Behavior on color { ColorAnimation { duration: 180 } }
+                                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
                             }
 
                             Text {
@@ -211,6 +211,7 @@ Flickable {
                                     color: NetworkService.tailscaleActive
                                            ? Qt.tint(Theme.cardBg, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55))
                                            : Theme.cardBgPressed
+                                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
                                 }
                             }
                         }
@@ -269,7 +270,7 @@ Flickable {
                                 radius: width / 2
                                 color: NetworkService.tailscaleActive ? Theme.accent : Theme.subtextDim
                                 border.width: 0
-                                Behavior on color { ColorAnimation { duration: 180 } }
+                                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
                             }
 
                             Text {
@@ -304,6 +305,7 @@ Flickable {
                                     color: NetworkService.tailscaleActive
                                            ? Qt.tint(Theme.cardBg, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55))
                                            : Theme.cardBgPressed
+                                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
                                 }
                             }
                         }
@@ -362,7 +364,7 @@ Flickable {
                                 radius: width / 2
                                 color: NetworkService.tailscaleActive ? Theme.accent : Theme.subtextDim
                                 border.width: 0
-                                Behavior on color { ColorAnimation { duration: 180 } }
+                                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
                             }
 
                             Text {
@@ -432,7 +434,7 @@ Flickable {
                             radius: width / 2
                             color: meshRoot.services.iwd === "active" ? Theme.accent : Theme.subtextDim
                             border.width: 0
-                            Behavior on color { ColorAnimation { duration: 180 } }
+                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
                         }
 
                         Text {
@@ -453,7 +455,7 @@ Flickable {
                             radius: width / 2
                             color: meshRoot.services.networkd === "active" ? Theme.accent : Theme.subtextDim
                             border.width: 0
-                            Behavior on color { ColorAnimation { duration: 180 } }
+                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
                         }
 
                         Text {
@@ -488,7 +490,7 @@ Flickable {
                                        ? Theme.accent
                                        : Theme.subtextDim
                                 border.width: 0
-                                Behavior on color { ColorAnimation { duration: 180 } }
+                                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
                             }
 
                             Text {
