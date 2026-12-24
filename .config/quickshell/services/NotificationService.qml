@@ -24,8 +24,10 @@ Singleton {
     }
 
     onCenterOpenChanged: {
-        if (centerOpen)
+        if (centerOpen) {
+            dismissAllPopups();
             markAllRead();
+        }
     }
 
     NotificationServer {
@@ -161,7 +163,7 @@ Singleton {
             nextHistory = nextHistory.slice(0, maxHistory);
         history = nextHistory;
 
-        if (isDnd) {
+        if (isDnd || centerOpen) {
             dismissPopup(id);
         } else {
             const popupEntry = _copyEntry(entry);

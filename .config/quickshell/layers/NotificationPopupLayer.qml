@@ -118,7 +118,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: toastCard.toastEntry.appName || "System"
                             font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             font.weight: Font.Medium
                             color: Theme.subtextDim
                             elide: Text.ElideRight
@@ -152,7 +152,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: NotificationService.relativeTime(toastCard.toastEntry.timestamp)
                             font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             font.features: ({ "tnum": 1 })
                             color: Theme.subtextDim
                         }
@@ -178,7 +178,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: "󰅖"
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 14
+                                font.pixelSize: 15
                                 color: dismissMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
                                 Behavior on color {
                                     ColorAnimation {
@@ -231,7 +231,7 @@ PanelWindow {
                                 text: toastCard.toastEntry.summary || ""
                                 visible: text.length > 0
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 13
+                                font.pixelSize: 14
                                 font.weight: Font.DemiBold
                                 color: Theme.fgSoft
                                 wrapMode: Text.Wrap
@@ -244,7 +244,7 @@ PanelWindow {
                                 text: toastCard.toastEntry.body || ""
                                 visible: text.length > 0
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                                 color: Theme.subtextDim
                                 lineHeight: 1.25
                                 wrapMode: Text.Wrap
@@ -268,7 +268,7 @@ PanelWindow {
                                 property var actionData: modelData
 
                                 width: actionLabel.implicitWidth + Math.round(20 * Theme.uiScale)
-                                height: Math.round(26 * Theme.uiScale)
+                                height: Math.round(28 * Theme.uiScale)
                                 radius: Math.round(8 * Theme.uiScale)
                                 color: actionMouse.pressed ? Theme.cardBgPressed
                                     : actionMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg
@@ -285,7 +285,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: actionPill.actionData.text || actionPill.actionData.identifier || ""
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 12
+                                    font.pixelSize: 13
                                     color: actionMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
                                     Behavior on color {
                                         ColorAnimation {

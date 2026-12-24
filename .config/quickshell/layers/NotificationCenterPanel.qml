@@ -131,7 +131,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Notifications"
                     font.family: Theme.fontFamily
-                    font.pixelSize: 16
+                    font.pixelSize: 18
                     font.weight: Font.DemiBold
                     color: Theme.fgSoft
                 }
@@ -143,7 +143,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: NotificationService.history.length > 0
                     width: countLabel.implicitWidth + Math.round(14 * Theme.uiScale)
-                    height: Math.round(20 * Theme.uiScale)
+                    height: Math.round(22 * Theme.uiScale)
                     radius: Math.round(9 * Theme.uiScale)
                     color: Theme.cardInset
                     border.width: 0
@@ -153,7 +153,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: String(NotificationService.history.length)
                         font.family: Theme.fontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: 13
                         font.features: ({ "tnum": 1 })
                         color: Theme.subtextDim
                     }
@@ -189,7 +189,7 @@ PanelWindow {
                                 id: dndIcon
                                 text: NotificationService.isDnd ? "󰂛" : "󰂚"
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                                 color: NotificationService.isDnd ? Theme.accent
                                     : dndMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
                                 Behavior on color {
@@ -204,7 +204,7 @@ PanelWindow {
                                 id: dndLabel
                                 text: "DND"
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                                 color: NotificationService.isDnd ? Theme.accent
                                     : dndMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
                                 Behavior on color {
@@ -252,7 +252,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             text: "Clear"
                             font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             color: clearMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
                             Behavior on color {
                                 ColorAnimation {
@@ -317,7 +317,7 @@ PanelWindow {
                             id: dndStripIcon
                             text: "󰂛"
                             font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             color: Theme.accent
                         }
 
@@ -329,7 +329,7 @@ PanelWindow {
                             )
                             text: "Do Not Disturb is on — popups muted"
                             font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             color: Theme.subtextDim
                             elide: Text.ElideRight
                         }
@@ -418,7 +418,7 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: historyCard.historyEntry.appName || "System"
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 12
+                                        font.pixelSize: 13
                                         font.weight: Font.Medium
                                         color: Theme.subtextDim
                                         elide: Text.ElideRight
@@ -452,7 +452,7 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: historyCard.relTime
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 12
+                                        font.pixelSize: 13
                                         font.features: ({ "tnum": 1 })
                                         color: Theme.subtextDim
                                     }
@@ -478,7 +478,7 @@ PanelWindow {
                                             anchors.centerIn: parent
                                             text: "󰅖"
                                             font.family: Theme.fontFamily
-                                            font.pixelSize: 14
+                                            font.pixelSize: 15
                                             color: historyDismissMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
                                             Behavior on color {
                                                 ColorAnimation {
@@ -533,7 +533,7 @@ PanelWindow {
                                             text: historyCard.historyEntry.summary || ""
                                             visible: text.length > 0
                                             font.family: Theme.fontFamily
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                             font.weight: Font.DemiBold
                                             color: Theme.fgSoft
                                             wrapMode: Text.Wrap
@@ -544,7 +544,7 @@ PanelWindow {
                                             text: historyCard.historyEntry.body || ""
                                             visible: text.length > 0
                                             font.family: Theme.fontFamily
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             color: Theme.subtextDim
                                             lineHeight: 1.25
                                             wrapMode: Text.Wrap
@@ -566,7 +566,7 @@ PanelWindow {
                                             property var actionData: modelData
 
                                             width: historyActionLabel.implicitWidth + Math.round(20 * Theme.uiScale)
-                                            height: Math.round(26 * Theme.uiScale)
+                                            height: Math.round(28 * Theme.uiScale)
                                             radius: Math.round(8 * Theme.uiScale)
                                             color: historyActionMouse.pressed ? Theme.cardBgPressed
                                                 : historyActionMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset
@@ -583,7 +583,7 @@ PanelWindow {
                                                 anchors.centerIn: parent
                                                 text: historyActionPill.actionData.text || historyActionPill.actionData.identifier || ""
                                                 font.family: Theme.fontFamily
-                                                font.pixelSize: 12
+                                                font.pixelSize: 13
                                                 color: historyActionMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
                                                 Behavior on color {
                                                     ColorAnimation {
@@ -630,7 +630,7 @@ PanelWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "Nothing to show"
                     font.family: Theme.fontFamily
-                    font.pixelSize: 13
+                    font.pixelSize: 14
                     color: Theme.subtextDim
                 }
             }
