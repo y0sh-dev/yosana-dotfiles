@@ -3,9 +3,9 @@
 Concise reference distilled from Apple HIG principles and adapted to this dotfiles' dark, unmanned-station aesthetic (`PHILOSOPHY.md`). Rules are starting points — any deviation must be justifiable in one sentence.
 
 ## 1. Surfaces & Depth
-- **Outer panel shell**: `color: Theme.panelBgSoft` (pure neutral opaque matte graphite `#171717`), `border.width: 0`, `radius: Math.round(Theme.radiusPanel * Theme.uiScale)`.
-- **Inner Bento cards**: `color: Theme.cardBg` (pure neutral opaque raised matte plate `#252525`, `+14` luminance step above shell), `border.width: 0`. Avoid nesting bordered boxes inside bordered boxes.
-- **Pure neutral opaque matte step ladder**: `cardInset #0f0f0f` < `panelBg #121212` < `panelBgSoft #171717` < `cardBg #252525` < `cardBgHover #2f2f2f` < `cardBgPressed #383838`, zero `Theme.accent` tint while remaining fully opaque (zero wallpaper bleed-through); top 1px reflected highlight `cardHighlightTop` (`#353535`; no four-sided borders).
+- **Outer panel shell**: `color: Theme.panelBgSoft` (pure neutral opaque matte graphite `#161616`), `border.width: 0`, `radius: Math.round(Theme.radiusPanel * Theme.uiScale)`.
+- **Inner Bento cards**: `color: Theme.cardBg` (pure neutral opaque raised matte plate `#1d1d1d`, `+7` luminance step above shell), `border.width: 0`. Avoid nesting bordered boxes inside bordered boxes.
+- **Pure neutral opaque matte step ladder**: `cardInset #0f0f0f` < `panelBg #121212` < `panelBgSoft #161616` < `cardBg #1d1d1d` < `cardBgHover #2f2f2f` < `cardBgPressed #383838`, zero `Theme.accent` tint while remaining fully opaque (zero wallpaper bleed-through); top 1px reflected highlight `cardHighlightTop` (`#353535`; no four-sided borders).
 - **Concentric radius**: inner radius = outer radius minus padding (`Theme.radiusPanel` 18 / `Theme.radiusWindow` 14 / `Theme.radiusPill` 10 / `Theme.radiusSmall` 6).
 - **Dark-only**: Do not design for light-theme inversion. Guard contrast against arbitrary Pywal wallpapers (`Theme.contrastRatio()`).
 
