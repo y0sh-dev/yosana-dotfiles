@@ -26,7 +26,6 @@ hl.on("hyprland.start", function()
         "gsr-ui",
         "quickshell -n",
         "easyeffects --hide-window --service-mode",
-        "sleep 0.5s; swaync",
 
         -- 5. Background Tasks & Post-processing
         "sleep 1s; ~/.config/hypr/scripts/dns-warmup.sh",

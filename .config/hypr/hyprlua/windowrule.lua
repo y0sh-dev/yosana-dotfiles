@@ -332,6 +332,26 @@ hl.layer_rule({
     no_anim      = true,
 })
 
+-- Quickshell Notifications (Native surface; QML owns the transition)
+hl.layer_rule({
+    name         = "quickshell-notifications-blur",
+    match        = { namespace = "^(quickshell-notifications)$" },
+    blur         = false,
+    ignore_alpha = 0.2,
+    xray         = false,
+    no_anim      = true,
+})
+
+-- Quickshell Notifications Popup (Native surface; QML owns the transition)
+hl.layer_rule({
+    name         = "quickshell-notifications-popup-blur",
+    match        = { namespace = "^(quickshell-notifications-popup)$" },
+    blur         = false,
+    ignore_alpha = 0.2,
+    xray         = false,
+    no_anim      = true,
+})
+
 -- 2. Quickshell TopBar Islands Blur (Floating bar pill blur)
 -- ignore_alpha 0.5 prevents transparent padding/gaps between islands from blurring
 hl.layer_rule({
@@ -349,10 +369,10 @@ hl.layer_rule({
     animation = "slidefade 10%",
 })
 
--- 4. Notifications (SwayNC) & System Dialogs (Slide in smoothly from right edge)
+-- 4. Notifications & System Dialogs (Slide in smoothly from right edge)
 hl.layer_rule({
     name         = "notifications-and-dialogs-blur",
-    match        = { namespace = "^(swaync-control-center|swaync-notification-window|dunst|notifications|logout_dialog)$" },
+    match        = { namespace = "^(dunst|notifications|logout_dialog)$" },
     blur         = true,
     ignore_alpha = 0.2,
     xray         = false,
