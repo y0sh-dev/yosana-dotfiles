@@ -3,9 +3,9 @@
 Concise reference distilled from Apple HIG principles and adapted to this dotfiles' dark, unmanned-station aesthetic (`PHILOSOPHY.md`). Rules are starting points — any deviation must be justifiable in one sentence.
 
 ## 1. Surfaces & Depth
-- **Outer panel shell**: `color: Theme.panelBgSoft` (opaque matte charcoal-obsidian, micro-tinted from `#111111`), `border.width: 0`, `radius: Math.round(Theme.radiusPanel * Theme.uiScale)`.
-- **Inner Bento cards**: `color: Theme.cardBg` (opaque raised matte plate, micro-tinted from `#1c1c1c`), `border.width: 0`. Avoid nesting bordered boxes inside bordered boxes.
-- **Opaque micro-tinted matte step ladder**: `cardInset #0a0a0a` < `panelBg #0c0c0c` < `panelBgSoft #111111` < `cardBg #1c1c1c` < `cardBgHover #262626` < `cardBgPressed #303030`, each tinted 2–9% by `Theme.accent` while remaining fully opaque (zero wallpaper bleed-through); top 1px reflected highlight `cardHighlightTop` (`#2e2e2e` tinted 18% by `Theme.accent`; no four-sided borders).
+- **Outer panel shell**: `color: Theme.panelBgSoft` (opaque matte charcoal-obsidian, micro-tinted from `#0c0c0c`), `border.width: 0`, `radius: Math.round(Theme.radiusPanel * Theme.uiScale)`.
+- **Inner Bento cards**: `color: Theme.cardBg` (opaque raised matte plate, micro-tinted from `#141414`), `border.width: 0`. Avoid nesting bordered boxes inside bordered boxes.
+- **Opaque micro-tinted matte step ladder**: `cardInset #060606` < `panelBg #080808` < `panelBgSoft #0c0c0c` < `cardBg #141414` < `cardBgHover #1c1c1c` < `cardBgPressed #232323`, each tinted 1.5–6.5% by `Theme.accent` while remaining fully opaque (zero wallpaper bleed-through); top 1px reflected highlight `cardHighlightTop` (`#1f1f1f` tinted 8% by `Theme.accent`; no four-sided borders).
 - **Concentric radius**: inner radius = outer radius minus padding (`Theme.radiusPanel` 18 / `Theme.radiusWindow` 14 / `Theme.radiusPill` 10 / `Theme.radiusSmall` 6).
 - **Dark-only**: Do not design for light-theme inversion. Guard contrast against arbitrary Pywal wallpapers (`Theme.contrastRatio()`).
 
