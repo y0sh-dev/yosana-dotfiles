@@ -430,15 +430,19 @@ PanelWindow {
                         Row {
                             id: dndRow
                             anchors.centerIn: parent
-                            spacing: Math.round(5 * Theme.uiScale)
+                            height: Math.round(20 * Theme.uiScale)
+                            spacing: Math.round(6 * Theme.uiScale)
 
                             Text {
                                 id: dndIcon
                                 text: NotificationService.isDnd ? "󰂛" : "󰂚"
+                                anchors.verticalCenter: parent.verticalCenter
+                                height: parent.height
+                                verticalAlignment: Text.AlignVCenter
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 16
                                 color: NotificationService.isDnd ? Theme.accent
-                                    : dndMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
+                                    : dndMouse.containsMouse ? Theme.fg : Theme.fgSoft
                                 Behavior on color {
                                     ColorAnimation {
                                         duration: Theme.hoverDuration
@@ -450,10 +454,13 @@ PanelWindow {
                             Text {
                                 id: dndLabel
                                 text: "DND"
+                                anchors.verticalCenter: parent.verticalCenter
+                                height: parent.height
+                                verticalAlignment: Text.AlignVCenter
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 13
                                 color: NotificationService.isDnd ? Theme.accent
-                                    : dndMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
+                                    : dndMouse.containsMouse ? Theme.fg : Theme.fgSoft
                                 Behavior on color {
                                     ColorAnimation {
                                         duration: Theme.hoverDuration
@@ -500,7 +507,7 @@ PanelWindow {
                             text: "Clear"
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
-                            color: clearMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
+                            color: clearMouse.containsMouse ? Theme.fg : Theme.fgSoft
                             Behavior on color {
                                 ColorAnimation {
                                     duration: Theme.hoverDuration
@@ -883,7 +890,8 @@ PanelWindow {
                                         width: 2
                                         height: groupItemsColumn.implicitHeight
                                         radius: 1
-                                        color: Theme.cardBgHover
+                                        color: Theme.subtextDim
+                                        opacity: 0.65
                                         border.width: 0
                                     }
 
