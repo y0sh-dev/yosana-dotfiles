@@ -12,8 +12,47 @@ import json
 import subprocess
 import re
 import shutil
+import socket
+import selectors
+import signal
 
 IFACE_SKIP_PREFIXES = ("tailscale", "docker", "veth", "br", "tun", "tap")
+
+# Linux rtnetlink multicast groups (RTMGRP_* constants).
+RTMGRP_LINK = 1
+RTMGRP_IPV4_IFADDR = 0x10
+RTMGRP_IPV4_ROUTE = 0x40
+RTMGRP_IPV6_IFADDR = 0x100
+RTMGRP_IPV6_ROUTE = 0x400
+
+TICK_INTERVAL = 1.5
+EVENT_DEBOUNCE = 0.2
+LINK_REFRESH_INTERVAL = 30.0
+WIFI_REFRESH_INTERVAL = 6.0
+TAILSCALE_REFRESH_INTERVAL = 15.0
+HEAVY_REFRESH_INTERVAL = 30.0
+HEAVY_EVENT_MIN_INTERVAL = 3.0
+ERROR_BACKOFF = 1.0
+
+_STOP = False
+_SELECTOR = None
+_NL_SOCK = None
+
+
+def _handle_stop_signal(signum, frame):
+    global _STOP
+    _STOP = True
+    # Unblock the selector promptly; the main loop performs final cleanup.
+    try:
+        if _SELECTOR is not None:
+            _SELECTOR.close()
+    except Exception:
+        pass
+    try:
+        if _NL_SOCK is not None:
+            _NL_SOCK.close()
+    except Exception:
+        pass
 
 
 def _is_virtual_interface(name):
@@ -123,10 +162,10 @@ def get_wifi_telemetry(iface):
     return telemetry
 
 def get_traffic_rates(iface, last_bytes, last_time):
-    now = time.time()
-    dt = max(now - last_time, 0.001)
+    now = time.monotonic()
     rx_bytes = 0
     tx_bytes = 0
+    found = False
     try:
         with open("/proc/net/dev") as f:
             for line in f:
@@ -134,6 +173,7 @@ def get_traffic_rates(iface, last_bytes, last_time):
                     cols = line.split()
                     rx_bytes = int(cols[1])
                     tx_bytes = int(cols[9])
+                    found = True
                     break
     except Exception:
         pass
@@ -145,7 +185,17 @@ def get_traffic_rates(iface, last_bytes, last_time):
             return f"{s / 1024:.0f} KB/s"
         return f"{s:.0f} B/s"
 
-    if last_bytes["rx"] == 0:
+    dt = (now - last_time) if last_time is not None else 0.0
+    iface_changed = last_bytes.get("iface") != iface
+    rollover = rx_bytes < last_bytes["rx"] or tx_bytes < last_bytes["tx"]
+    if (
+        not iface
+        or not found
+        or iface_changed
+        or rollover
+        or dt <= 0.0
+        or last_bytes["rx"] == 0
+    ):
         rx_speed = 0.0
         tx_speed = 0.0
     else:
@@ -154,6 +204,7 @@ def get_traffic_rates(iface, last_bytes, last_time):
 
     last_bytes["rx"] = rx_bytes
     last_bytes["tx"] = tx_bytes
+    last_bytes["iface"] = iface
     return fmt(rx_speed), fmt(tx_speed), rx_speed, tx_speed, now
 
 
@@ -478,13 +529,61 @@ def get_tailscale_status():
         pass
     return ts_active, ts_ip
 
-def main():
-    last_bytes = {"rx": 0, "tx": 0}
-    last_time = time.time()
+def _setup_netlink():
+    """Create and bind the rtnetlink multicast socket, or return None on fallback."""
+    sock = None
+    try:
+        sock = socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, socket.NETLINK_ROUTE)
+        sock.setblocking(False)
+        groups = (
+            RTMGRP_LINK
+            | RTMGRP_IPV4_IFADDR
+            | RTMGRP_IPV4_ROUTE
+            | RTMGRP_IPV6_IFADDR
+            | RTMGRP_IPV6_ROUTE
+        )
+        sock.bind((0, groups))
+        selector = selectors.DefaultSelector()
+        selector.register(sock, selectors.EVENT_READ, data="netlink")
+        return sock, selector
+    except Exception as e:
+        print(
+            f"net_monitor: netlink unavailable ({e}); falling back to periodic timer mode",
+            file=sys.stderr,
+            flush=True,
+        )
+        if sock is not None:
+            try:
+                sock.close()
+            except Exception:
+                pass
+        return None, None
 
-    loop = 0
-    cached_rtt = "-- ms"
+
+def main():
+    global _STOP, _SELECTOR, _NL_SOCK
+    _STOP = False
+    _SELECTOR = None
+    _NL_SOCK = None
+    signal.signal(signal.SIGTERM, _handle_stop_signal)
+    signal.signal(signal.SIGINT, _handle_stop_signal)
+
+    last_bytes = {"rx": 0, "tx": 0, "iface": ""}
+    last_time = None
+
+    iface = ""
+    is_wired = False
+    ip = "—"
     gateway = ""
+    connected = False
+    ssid = "Disconnected"
+    rssi = -100
+    band = "—"
+    freq = "—"
+    phy_rate = "—"
+    ts_active = False
+    ts_ip = "—"
+    cached_rtt = "-- ms"
     snapshot = {
         "services": default_services(),
         "nameservers": [],
@@ -495,72 +594,184 @@ def main():
         "netStack": {"backend": "none", "state": "inactive"},
     }
 
-    while True:
+    def refresh_link():
+        nonlocal iface, is_wired, ip, gateway
+        iface = get_default_interface()
+        is_wired = bool(iface) and not os.path.exists(f"/sys/class/net/{iface}/wireless")
+        ip = get_ip_address(iface)
+        gateway = get_gateway()
+
+    def refresh_wifi():
+        nonlocal connected, ssid, rssi, band, freq, phy_rate
+        if is_wired:
+            connected = True
+            ssid = "Ethernet"
+            rssi = 0
+            band = "10GbE / Full-Duplex"
+            freq = "Direct Copper"
+            phy_rate = "1000 Mbps"
+        else:
+            wifi = get_wifi_telemetry(iface)
+            connected = wifi["connected"]
+            ssid = wifi["ssid"] if wifi["ssid"] else ("Active Link" if connected else "Disconnected")
+            rssi = wifi["rssi"]
+            band = wifi["band"]
+            freq = wifi["freq"]
+            phy_rate = wifi["phyRate"]
+
+    def refresh_tailscale():
+        nonlocal ts_active, ts_ip
+        ts_active, ts_ip = get_tailscale_status()
+
+    def refresh_heavy():
+        nonlocal cached_rtt, snapshot
+        cached_rtt = get_rtt(gateway)
+        snapshot = get_system_snapshot(iface)
+
+    try:
+        _NL_SOCK, _SELECTOR = _setup_netlink()
+
+        # Initial full collection so the first emitted frame is complete.
+        refresh_link()
+        refresh_wifi()
+        refresh_tailscale()
+        refresh_heavy()
+        now = time.monotonic()
+        last_link_refresh = now
+        last_wifi_refresh = now
+        last_tailscale_refresh = now
+        last_heavy_refresh = now
+        next_tick = now + TICK_INTERVAL
+        pending_refresh = False
+        pending_deadline = 0.0
+
+        while not _STOP:
+            try:
+                now = time.monotonic()
+                next_wake = next_tick
+                if pending_refresh:
+                    next_wake = min(next_wake, pending_deadline)
+                timeout = max(0.0, next_wake - now)
+
+                events = []
+                if _SELECTOR is not None:
+                    try:
+                        events = _SELECTOR.select(timeout)
+                    except (OSError, ValueError):
+                        if _STOP:
+                            break
+                        raise
+                else:
+                    time.sleep(timeout)
+                if _STOP:
+                    break
+                now = time.monotonic()
+
+                if events and _NL_SOCK is not None:
+                    # Drain all queued netlink datagrams; coalesce bursts.
+                    while True:
+                        try:
+                            _NL_SOCK.recv(65535)
+                        except BlockingIOError:
+                            break
+                        except OSError:
+                            break
+                    if not pending_refresh:
+                        pending_refresh = True
+                        pending_deadline = now + EVENT_DEBOUNCE
+
+                refresh_needed = False
+
+                # Debounced netlink-triggered refresh.
+                if pending_refresh and now >= pending_deadline:
+                    pending_refresh = False
+                    refresh_link()
+                    last_link_refresh = now
+                    refresh_wifi()
+                    last_wifi_refresh = now
+                    refresh_tailscale()
+                    last_tailscale_refresh = now
+                    if now - last_heavy_refresh >= HEAVY_EVENT_MIN_INTERVAL:
+                        refresh_heavy()
+                        last_heavy_refresh = now
+                    refresh_needed = True
+
+                # Periodic safety / freshness refreshes (also cover fallback mode).
+                if now - last_link_refresh >= LINK_REFRESH_INTERVAL:
+                    refresh_link()
+                    last_link_refresh = now
+                    if not is_wired:
+                        refresh_wifi()
+                        last_wifi_refresh = now
+                    refresh_needed = True
+                if now - last_wifi_refresh >= WIFI_REFRESH_INTERVAL:
+                    refresh_wifi()
+                    last_wifi_refresh = now
+                    refresh_needed = True
+                if now - last_tailscale_refresh >= TAILSCALE_REFRESH_INTERVAL:
+                    refresh_tailscale()
+                    last_tailscale_refresh = now
+                    refresh_needed = True
+                if now - last_heavy_refresh >= HEAVY_REFRESH_INTERVAL:
+                    refresh_heavy()
+                    last_heavy_refresh = now
+                    refresh_needed = True
+
+                if now >= next_tick or refresh_needed:
+                    rx_rate, tx_rate, rx_bps, tx_bps, last_time = get_traffic_rates(
+                        iface, last_bytes, last_time
+                    )
+                    state = {
+                        "wired": is_wired,
+                        "connected": connected,
+                        "ssid": ssid,
+                        "rssi": rssi,
+                        "ip": ip,
+                        "iface": iface,
+                        "band": band,
+                        "freq": freq,
+                        "phyRate": phy_rate,
+                        "txRate": tx_rate,
+                        "rxRate": rx_rate,
+                        "txBps": tx_bps,
+                        "rxBps": rx_bps,
+                        "rtt": cached_rtt,
+                        "tailscaleActive": ts_active,
+                        "tailscaleIp": ts_ip,
+                        "gateway": gateway,
+                        "services": snapshot["services"],
+                        "nameservers": snapshot["nameservers"],
+                        "networkctl": snapshot["networkctl"],
+                        "cake": snapshot["cake"],
+                        "dns": snapshot["dns"],
+                        "firewall": snapshot["firewall"],
+                        "netStack": snapshot["netStack"],
+                    }
+                    print(json.dumps(state), flush=True)
+
+                    if now >= next_tick:
+                        while next_tick <= now:
+                            next_tick += TICK_INTERVAL
+            except Exception as e:
+                if _STOP:
+                    break
+                print(f"net_monitor: loop error: {e!r}", file=sys.stderr, flush=True)
+                time.sleep(ERROR_BACKOFF)
+    finally:
         try:
-            iface = get_default_interface()
-            is_wired = bool(iface) and not os.path.exists(f"/sys/class/net/{iface}/wireless")
-            ip = get_ip_address(iface)
-            rx_rate, tx_rate, rx_bps, tx_bps, last_time = get_traffic_rates(iface, last_bytes, last_time)
-            ts_active, ts_ip = get_tailscale_status()
-
-            # Probe gateway RTT roughly every 7.5s (5 cycles) so the hot loop
-            # never blocks on ICMP and idle CPU stays flat.
-            if loop % 5 == 0:
-                if not gateway or loop % 20 == 0:
-                    gateway = get_gateway()
-                cached_rtt = get_rtt(gateway)
-                snapshot = get_system_snapshot(iface)
-            loop += 1
-
-            if is_wired:
-                connected = True
-                ssid = "Ethernet"
-                rssi = 0
-                band = "10GbE / Full-Duplex"
-                freq = "Direct Copper"
-                phy_rate = "1000 Mbps"
-            else:
-                wifi = get_wifi_telemetry(iface)
-                connected = wifi["connected"]
-                ssid = wifi["ssid"] if wifi["ssid"] else ("Active Link" if connected else "Disconnected")
-                rssi = wifi["rssi"]
-                band = wifi["band"]
-                freq = wifi["freq"]
-                phy_rate = wifi["phyRate"]
-
-            state = {
-                "wired": is_wired,
-                "connected": connected,
-                "ssid": ssid,
-                "rssi": rssi,
-                "ip": ip,
-                "iface": iface,
-                "band": band,
-                "freq": freq,
-                "phyRate": phy_rate,
-                "txRate": tx_rate,
-                "rxRate": rx_rate,
-                "txBps": tx_bps,
-                "rxBps": rx_bps,
-                "rtt": cached_rtt,
-                "tailscaleActive": ts_active,
-                "tailscaleIp": ts_ip,
-                "gateway": gateway,
-                "services": snapshot["services"],
-                "nameservers": snapshot["nameservers"],
-                "networkctl": snapshot["networkctl"],
-                "cake": snapshot["cake"],
-                "dns": snapshot["dns"],
-                "firewall": snapshot["firewall"],
-                "netStack": snapshot["netStack"],
-            }
-
-            print(json.dumps(state), flush=True)
-        except Exception as e:
-            # Prevent loop exit
+            if _SELECTOR is not None:
+                _SELECTOR.close()
+        except Exception:
             pass
+        try:
+            if _NL_SOCK is not None:
+                _NL_SOCK.close()
+        except Exception:
+            pass
+        _SELECTOR = None
+        _NL_SOCK = None
+    return 0
 
-        time.sleep(1.5)
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -11,7 +11,32 @@ ShellRoot {
     id: root
     HyprlandState { id: hyprlandLogic }
 
+    // Explicit multi-monitor targeting (Option C):
+    // primaryScreen pins the bar and bar-anchored panels to DP-1, falling back
+    // to the first available screen. focusedScreen follows the Hyprland-focused
+    // monitor for fullscreen overlays such as PowerMenu.
+    readonly property var primaryScreen: {
+        const screens = Quickshell.screens || [];
+        for (let i = 0; i < screens.length; i++) {
+            if (screens[i] && screens[i].name === "DP-1") return screens[i];
+        }
+        return screens.length > 0 ? screens[0] : null;
+    }
+
+    readonly property var focusedScreen: {
+        const monitor = Hyprland.focusedMonitor;
+        const targetName = monitor ? monitor.name : "";
+        const screens = Quickshell.screens || [];
+        if (targetName) {
+            for (let i = 0; i < screens.length; i++) {
+                if (screens[i] && screens[i].name === targetName) return screens[i];
+            }
+        }
+        return root.primaryScreen;
+    }
+
     TopBar { 
+        screen: root.primaryScreen
         focusedWs: hyprlandLogic.focusedWs
         displayedWs: hyprlandLogic.displayedWs
         occupiedWs: hyprlandLogic.occupiedWs
@@ -67,26 +92,32 @@ ShellRoot {
 
     SystemTelemetryPanel {
         id: telemetryPanel
+        screen: root.primaryScreen
     }
 
     ControlCenterPanel {
         id: controlCenterPanel
+        screen: root.primaryScreen
     }
 
     CalendarPopup {
         id: calendarPopup
+        screen: root.primaryScreen
     }
 
     AudioPanel {
         id: audioPanel
+        screen: root.primaryScreen
     }
 
     NetworkPanel {
         id: networkPanel
+        screen: root.primaryScreen
     }
 
     PowerMenu {
         id: powerMenu
+        screen: root.focusedScreen
     }
 
     function activeMprisPlayer() {
