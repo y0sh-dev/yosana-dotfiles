@@ -427,7 +427,7 @@ PanelWindow {
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
                         color: tabBlock.active
                             ? Theme.panelBgSoft
-                            : Qt.rgba(0, 0, 0, 0.72)
+                            : Theme.panelBg
                         border.width: 0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -499,7 +499,7 @@ PanelWindow {
                 radius: Math.round(Theme.radiusPill * Theme.uiScale)
                 color: controlRoot.editMode
                     ? Theme.panelBgSoft
-                    : Qt.rgba(0, 0, 0, 0.72)
+                    : Theme.panelBg
                 border.width: 0
 
                 Behavior on color { ColorAnimation { duration: 120 } }
