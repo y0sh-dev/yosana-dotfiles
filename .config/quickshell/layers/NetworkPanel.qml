@@ -63,14 +63,14 @@ PanelWindow {
         item: mainContainer
     }
 
-    visible: isOpen || mainContainer.y < implicitHeight
+    visible: isOpen || mainContainer.y < networkPanelRoot.implicitHeight
 
     Rectangle {
         id: mainContainer
         anchors.left: parent.left
         anchors.right: parent.right
         height: networkPanelRoot.panelHeight
-        y: networkPanelRoot.isOpen ? 0 : implicitHeight + 8
+        y: networkPanelRoot.isOpen ? 0 : networkPanelRoot.implicitHeight + 8
         Behavior on y {
             NumberAnimation {
                 duration: networkPanelRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
