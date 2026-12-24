@@ -402,8 +402,8 @@ PanelWindow {
     // Keep the floating deck and bottom tab strip clickable without stealing clicks in the pop padding.
     mask: Region {
         regions: [
-            Region { item: controlRoot.isOpen ? mainContainer : null },
-            Region { item: controlRoot.isOpen ? tabStrip : null }
+            Region { item: controlRoot.isOpen && !openAnim.running ? mainContainer : null },
+            Region { item: controlRoot.isOpen && !openAnim.running ? tabStrip : null }
         ]
     }
 
@@ -426,8 +426,8 @@ PanelWindow {
                 property: "scale"
                 to: 1.0
                 duration: Theme.panelPopDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.panelPopCurve
+                easing.type: Easing.OutBack
+                easing.overshoot: 0.85
             }
             NumberAnimation {
                 target: popGroup
