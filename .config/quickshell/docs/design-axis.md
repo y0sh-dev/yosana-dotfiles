@@ -3,9 +3,9 @@
 Concise reference distilled from Apple HIG principles and adapted to this dotfiles' dark, unmanned-station aesthetic (`PHILOSOPHY.md`). Rules are starting points — any deviation must be justifiable in one sentence.
 
 ## 1. Surfaces & Depth
-- **Outer panel shell**: `color: Theme.panelBgSoft` (`#131211` solid matte charcoal-obsidian), `border.width: 0`, `radius: Math.round(Theme.radiusPanel * Theme.uiScale)`.
-- **Inner Bento cards**: `color: Theme.cardBg` (`#1d1c1a` opaque raised matte plate), `border.width: 0`. Avoid nesting bordered boxes inside bordered boxes.
-- **Opaque matte step ladder**: `cardInset #0a0909` < `panelBg #0d0c0c` < `panelBgSoft #131211` < `cardBg #1d1c1a` < `cardBgHover #282624` < `cardBgPressed #32302d`; top 1px specular hairline `cardHighlightTop #34312e` (no four-sided borders).
+- **Outer panel shell**: `color: Theme.panelBgSoft` (opaque matte charcoal-obsidian, micro-tinted from `#111111`), `border.width: 0`, `radius: Math.round(Theme.radiusPanel * Theme.uiScale)`.
+- **Inner Bento cards**: `color: Theme.cardBg` (opaque raised matte plate, micro-tinted from `#1c1c1c`), `border.width: 0`. Avoid nesting bordered boxes inside bordered boxes.
+- **Opaque micro-tinted matte step ladder**: `cardInset #0a0a0a` < `panelBg #0c0c0c` < `panelBgSoft #111111` < `cardBg #1c1c1c` < `cardBgHover #262626` < `cardBgPressed #303030`, each tinted 2–9% by `Theme.accent` while remaining fully opaque (zero wallpaper bleed-through); top 1px reflected highlight `cardHighlightTop` (`#2e2e2e` tinted 18% by `Theme.accent`; no four-sided borders).
 - **Concentric radius**: inner radius = outer radius minus padding (`Theme.radiusPanel` 18 / `Theme.radiusWindow` 14 / `Theme.radiusPill` 10 / `Theme.radiusSmall` 6).
 - **Dark-only**: Do not design for light-theme inversion. Guard contrast against arbitrary Pywal wallpapers (`Theme.contrastRatio()`).
 
