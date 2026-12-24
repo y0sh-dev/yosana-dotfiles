@@ -370,7 +370,7 @@ PanelWindow {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                height: Math.round(30 * Theme.uiScale)
+                height: Math.round(36 * Theme.uiScale)
 
                 Text {
                     id: titleLabel
@@ -413,9 +413,9 @@ PanelWindow {
 
                     Rectangle {
                         id: dndButton
-                        width: dndRow.implicitWidth + Math.round(20 * Theme.uiScale)
-                        height: Math.round(28 * Theme.uiScale)
-                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                        width: dndRow.implicitWidth + Math.round(28 * Theme.uiScale)
+                        height: Math.round(34 * Theme.uiScale)
+                        radius: Math.round(10 * Theme.uiScale)
                         color: dndMouse.pressed ? Theme.cardBgPressed
                             : dndMouse.containsMouse ? Theme.cardBgHover
                             : NotificationService.isDnd ? Theme.cardBgHover : Theme.cardBg
@@ -436,7 +436,7 @@ PanelWindow {
                                 id: dndIcon
                                 text: NotificationService.isDnd ? "󰂛" : "󰂚"
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 13
+                                font.pixelSize: 16
                                 color: NotificationService.isDnd ? Theme.accent
                                     : dndMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
                                 Behavior on color {
@@ -474,9 +474,9 @@ PanelWindow {
 
                     Rectangle {
                         id: clearButton
-                        width: clearLabel.implicitWidth + Math.round(20 * Theme.uiScale)
-                        height: Math.round(28 * Theme.uiScale)
-                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                        width: clearLabel.implicitWidth + Math.round(28 * Theme.uiScale)
+                        height: Math.round(34 * Theme.uiScale)
+                        radius: Math.round(10 * Theme.uiScale)
                         color: clearMouse.pressed ? Theme.cardBgPressed
                             : clearMouse.containsMouse ? Theme.cardBgHover : "transparent"
                         border.width: 0
@@ -619,11 +619,39 @@ PanelWindow {
                                 return "now";
                             }
 
+                            readonly property bool collapsedGroup: groupData.count >= 2 && !groupData.expanded
+                            readonly property int stackPeekSpace: collapsedGroup
+                                ? Math.round(8 * Theme.uiScale) : 0
+
                             width: historyColumn.width
-                            implicitHeight: groupColumn.implicitHeight
+                            implicitHeight: groupColumn.implicitHeight + stackPeekSpace
                             radius: Math.round(12 * Theme.uiScale)
                             color: "transparent"
                             border.width: 0
+
+                            Rectangle {
+                                visible: groupRoot.collapsedGroup
+                                x: Math.round(6 * Theme.uiScale)
+                                y: groupColumn.implicitHeight - Math.round(2 * Theme.uiScale)
+                                width: parent.width - Math.round(12 * Theme.uiScale)
+                                height: Math.round(6 * Theme.uiScale)
+                                radius: Math.round(10 * Theme.uiScale)
+                                color: Theme.cardInset
+                                opacity: 0.55
+                                border.width: 0
+                            }
+
+                            Rectangle {
+                                visible: groupRoot.collapsedGroup
+                                x: Math.round(12 * Theme.uiScale)
+                                y: groupColumn.implicitHeight + Math.round(1 * Theme.uiScale)
+                                width: parent.width - Math.round(24 * Theme.uiScale)
+                                height: Math.round(6 * Theme.uiScale)
+                                radius: Math.round(10 * Theme.uiScale)
+                                color: Theme.cardInset
+                                opacity: 0.3
+                                border.width: 0
+                            }
 
                             Column {
                                 id: groupColumn
@@ -711,6 +739,7 @@ PanelWindow {
                                                 text: String(groupRoot.groupData.count)
                                                 font.family: Theme.fontFamily
                                                 font.pixelSize: 13
+                                                font.weight: Font.Bold
                                                 font.features: ({ "tnum": 1 })
                                                 color: Theme.subtextDim
                                             }
@@ -748,7 +777,7 @@ PanelWindow {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: groupRoot.groupData.expanded ? "󰅀" : "󰅂"
                                             font.family: Theme.fontFamily
-                                            font.pixelSize: 14
+                                            font.pixelSize: 16
                                             color: groupHeaderMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim
                                             Behavior on color {
                                                 ColorAnimation {
@@ -848,9 +877,19 @@ PanelWindow {
                                     width: parent.width
                                     height: visible ? groupItemsColumn.implicitHeight : 0
 
+                                    Rectangle {
+                                        x: Math.round(6 * Theme.uiScale)
+                                        y: 0
+                                        width: 2
+                                        height: groupItemsColumn.implicitHeight
+                                        radius: 1
+                                        color: Theme.cardBgHover
+                                        border.width: 0
+                                    }
+
                                     Column {
                                         id: groupItemsColumn
-                                        x: Math.round(8 * Theme.uiScale)
+                                        x: Math.round(14 * Theme.uiScale)
                                         width: parent.width - x
                                         spacing: Math.round(6 * Theme.uiScale)
 
@@ -871,16 +910,16 @@ PanelWindow {
 
             Column {
                 anchors.centerIn: historyFlick
-                spacing: Math.round(8 * Theme.uiScale)
+                spacing: Math.round(11 * Theme.uiScale)
                 visible: NotificationService.history.length === 0
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "󰂚"
                     font.family: Theme.fontFamily
-                    font.pixelSize: 28
+                    font.pixelSize: 48
                     color: Theme.subtextDim
-                    opacity: 0.5
+                    opacity: 0.42
                 }
 
                 Text {
