@@ -246,7 +246,7 @@ PanelWindow {
             editMode = false;
             timerExpanded = false;
             if (!panelShown) {
-                popGroup.scale = 0.86;
+                popGroup.scale = 0.72;
                 popGroup.opacity = 0.0;
                 panelShown = true;
                 openRequestSeq += 1;
@@ -416,7 +416,7 @@ PanelWindow {
         height: controlRoot.popGroupHeight
         transformOrigin: Item.Center
 
-        scale: 0.86
+        scale: 0.72
         opacity: 0.0
 
         ParallelAnimation {
@@ -427,13 +427,13 @@ PanelWindow {
                 to: 1.0
                 duration: Theme.panelPopDuration
                 easing.type: Easing.OutBack
-                easing.overshoot: 0.85
+                easing.overshoot: 0.45
             }
             NumberAnimation {
                 target: popGroup
                 property: "opacity"
                 to: 1.0
-                duration: 220
+                duration: 260
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelFadeInCurve
             }
@@ -449,7 +449,7 @@ PanelWindow {
             NumberAnimation {
                 target: popGroup
                 property: "scale"
-                to: 0.86
+                to: 0.72
                 duration: Theme.panelDepartDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelDepartCurve
@@ -465,7 +465,7 @@ PanelWindow {
             onFinished: {
                 if (!controlRoot.isOpen) {
                     controlRoot.panelShown = false;
-                    popGroup.scale = 0.86;
+                    popGroup.scale = 0.72;
                     popGroup.opacity = 0.0;
                 }
             }
