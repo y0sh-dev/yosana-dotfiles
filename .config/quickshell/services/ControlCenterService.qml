@@ -15,7 +15,7 @@ QtObject {
     // Live states
     property bool isRecording: false
     property bool isNightLight: false
-    property bool isDnd: false
+    readonly property bool isDnd: NotificationService.isDnd
     property bool isCaffeine: false
     property string powerProfile: "balanced"
     property bool powerProfileAvailable: false
@@ -185,8 +185,7 @@ QtObject {
             setNightTemp(isNightLight ? 0 : 4000);
             break;
         case "dnd":
-            Quickshell.execDetached(["swaync-client", "-d"]);
-            isDnd = !isDnd;
+            NotificationService.toggleDnd();
             break;
         case "caffeine":
             if (isCaffeine) {
@@ -322,20 +321,17 @@ QtObject {
         if (valid.indexOf(macro) === -1) return;
         activeMacro = macro;
         if (macro === "normal") {
-            Quickshell.execDetached(["swaync-client", "-df"]);
-            isDnd = false;
+            NotificationService.setDnd(false);
             Quickshell.execDetached(["sh", "-c", "pgrep -x hypridle >/dev/null 2>&1 || exec hypridle"]);
             isCaffeine = false;
             setNightTemp(0);
         } else if (macro === "focus") {
-            Quickshell.execDetached(["swaync-client", "-dn"]);
-            isDnd = true;
+            NotificationService.setDnd(true);
             Quickshell.execDetached(["pkill", "-x", "hypridle"]);
             isCaffeine = true;
             setNightTemp(4000);
         } else {
-            Quickshell.execDetached(["swaync-client", "-dn"]);
-            isDnd = true;
+            NotificationService.setDnd(true);
             Quickshell.execDetached(["pkill", "-x", "hypridle"]);
             isCaffeine = true;
             setNightTemp(0);
@@ -731,7 +727,6 @@ QtObject {
             "rec=0; pgrep -x wf-recorder >/dev/null 2>&1 && rec=1;",
             "sun=0; pgrep -x hyprsunset >/dev/null 2>&1 && sun=1;",
             "idl=1; pgrep -x hypridle >/dev/null 2>&1 || idl=0;",
-            "dnd=$(swaync-client -D 2>/dev/null || echo false);",
             "prof=balanced; pwr=0; backend=none; cansw=0;",
             "if powerprofilesctl get >/dev/null 2>&1; then backend=ppd; prof=$(powerprofilesctl get); pwr=1; cansw=1;",
             "elif command -v cpupower >/dev/null 2>&1; then backend=cpupower; pwr=1;",
@@ -743,24 +738,23 @@ QtObject {
             "sudo -n cpupower frequency-info >/dev/null 2>&1 && cansw=1;",
             "fi;",
             "bl=0; brightnessctl -c backlight -m >/dev/null 2>&1 && bl=1;",
-            "printf '%s|%s|%s|%s|%s|%s|%s|%s|%s\\n' \"$rec\" \"$sun\" \"$idl\" \"$dnd\" \"$prof\" \"$pwr\" \"$bl\" \"$backend\" \"$cansw\""
+            "printf '%s|%s|%s|%s|%s|%s|%s|%s\\n' \"$rec\" \"$sun\" \"$idl\" \"$prof\" \"$pwr\" \"$bl\" \"$backend\" \"$cansw\""
         ].join(" ")]
         stdout: StdioCollector {
             onDataChanged: {
                 var parts = (data || "").toString().trim().split("|");
-                if (parts.length >= 9) {
+                if (parts.length >= 8) {
                     ctrl.isRecording = parts[0] === "1";
                     if (parts[1] === "0") {
                         ctrl.isNightLight = false;
                         ctrl.nightTemp = 0;
                     }
                     ctrl.isCaffeine = parts[2] === "0";
-                    ctrl.isDnd = parts[3].trim() === "true";
-                    ctrl.powerProfile = parts[4].trim() || "balanced";
-                    ctrl.powerProfileAvailable = parts[7].trim() !== "none";
-                    ctrl.hasBacklight = parts[6] === "1";
-                    ctrl.powerBackend = parts[7].trim() || "none";
-                    ctrl.powerProfileCanSwitch = parts[8].trim() === "1";
+                    ctrl.powerProfile = parts[3].trim() || "balanced";
+                    ctrl.powerProfileAvailable = parts[6].trim() !== "none";
+                    ctrl.hasBacklight = parts[5] === "1";
+                    ctrl.powerBackend = parts[6].trim() || "none";
+                    ctrl.powerProfileCanSwitch = parts[7].trim() === "1";
                 }
             }
         }
