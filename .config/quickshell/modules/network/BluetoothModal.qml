@@ -46,9 +46,8 @@ Flickable {
             Layout.fillWidth: true
             implicitHeight: ctrlCol.implicitHeight + Math.round(40 * Theme.uiScale)
             radius: Math.round(16 * Theme.uiScale)
-            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.45)
-            border.color: Qt.rgba(255, 255, 255, 0.06)
-            border.width: 1
+            color: Theme.cardBg
+            border.width: 0
 
             ColumnLayout {
                 id: ctrlCol
@@ -126,9 +125,8 @@ Flickable {
             Layout.fillWidth: true
             implicitHeight: pairedCol.implicitHeight + Math.round(40 * Theme.uiScale)
             radius: Math.round(16 * Theme.uiScale)
-            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.45)
-            border.color: Qt.rgba(255, 255, 255, 0.06)
-            border.width: 1
+            color: Theme.cardBg
+            border.width: 0
 
             ColumnLayout {
                 id: pairedCol
@@ -176,16 +174,22 @@ Flickable {
                         readonly property bool linked: modelData.connected
                         readonly property bool busy: btRoot.busyMac === modelData.mac
 
-                        color: linked
-                               ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10)
-                               : (rowHover.hovered ? Theme.surfaceHover : "transparent")
-                        border.color: linked ? Theme.accent : (rowHover.hovered ? Qt.rgba(255, 255, 255, 0.14) : Qt.rgba(255, 255, 255, 0.05))
-                        border.width: 1
+                        color: rowPress.pressed
+                               ? Theme.cardBgPressed
+                               : (linked
+                                  ? (rowHover.hovered
+                                     ? Qt.tint(Theme.cardBgHover, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12))
+                                     : Qt.tint(Theme.cardBg, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)))
+                                  : (rowHover.hovered ? Theme.cardBgHover : Theme.cardInset))
+                        border.width: 0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
 
                         HoverHandler { id: rowHover }
+                        MouseArea {
+                            id: rowPress
+                            anchors.fill: parent
+                        }
 
                         RowLayout {
                             anchors.fill: parent
@@ -305,9 +309,8 @@ Flickable {
             visible: BluetoothService.isScanning || BluetoothService.newBeacons.length > 0
             implicitHeight: discCol.implicitHeight + Math.round(40 * Theme.uiScale)
             radius: Math.round(16 * Theme.uiScale)
-            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.45)
-            border.color: Qt.rgba(255, 255, 255, 0.06)
-            border.width: 1
+            color: Theme.cardBg
+            border.width: 0
 
             ColumnLayout {
                 id: discCol
@@ -356,14 +359,18 @@ Flickable {
                         Layout.fillWidth: true
                         implicitHeight: Math.round(54 * Theme.uiScale)
                         radius: Math.round(12 * Theme.uiScale)
-                        color: beaconHover.hovered ? Theme.surfaceHover : "transparent"
-                        border.color: beaconHover.hovered ? Qt.rgba(255, 255, 255, 0.14) : Qt.rgba(255, 255, 255, 0.05)
-                        border.width: 1
+                        color: beaconPress.pressed
+                               ? Theme.cardBgPressed
+                               : (beaconHover.hovered ? Theme.cardBgHover : Theme.cardInset)
+                        border.width: 0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
 
                         HoverHandler { id: beaconHover }
+                        MouseArea {
+                            id: beaconPress
+                            anchors.fill: parent
+                        }
 
                         readonly property bool busy: btRoot.busyMac === modelData.mac
 

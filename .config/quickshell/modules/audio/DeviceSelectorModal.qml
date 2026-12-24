@@ -40,12 +40,11 @@ ColumnLayout {
             implicitWidth: Math.round(84 * Theme.uiScale)
             implicitHeight: Math.round(32 * Theme.uiScale)
             radius: Math.round(8 * Theme.uiScale)
-            color: backMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-            border.color: backMouse.containsMouse ? Theme.accent : Theme.border
-            border.width: 1
+            color: backMouse.pressed ? Theme.cardBgPressed
+                 : (backMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+            border.width: 0
 
             Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
 
             RowLayout {
                 anchors.centerIn: parent
@@ -53,7 +52,7 @@ ColumnLayout {
 
                 Text {
                     text: "‹"
-                    color: backMouse.containsMouse ? Theme.accent : Theme.fg
+                    color: backMouse.pressed ? Theme.fg : (backMouse.containsMouse ? Theme.accent : Theme.fg)
                     font.pixelSize: Theme.fontSubtitle
                     font.bold: true
                     font.family: Theme.fontFamily
@@ -63,7 +62,7 @@ ColumnLayout {
 
                 Text {
                     text: "Back"
-                    color: backMouse.containsMouse ? Theme.accent : Theme.fgSoft
+                    color: backMouse.pressed ? Theme.fg : (backMouse.containsMouse ? Theme.accent : Theme.fgSoft)
                     font.pixelSize: Theme.fontBody
                     font.bold: true
                     font.family: Theme.fontFamily
@@ -132,12 +131,28 @@ ColumnLayout {
                     radius: 10
 
                     readonly property bool isSelected: modelData.id === selectorRoot.currentId
-                    color: isSelected ? Theme.surfaceHover : (cardMouse.containsMouse ? Theme.surface : "transparent")
-                    border.color: isSelected ? Theme.accent : (cardMouse.containsMouse ? Theme.border : "transparent")
-                    border.width: 1
+                    readonly property color baseCard: cardMouse.pressed ? Theme.cardBgPressed
+                                                       : (cardMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+                    color: isSelected
+                           ? Qt.tint(baseCard, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18))
+                           : baseCard
+                    border.width: 0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                    // Subtle accent selection rail (no four-sided border)
+                    Rectangle {
+                        visible: isSelected
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.topMargin: 10
+                        anchors.bottomMargin: 10
+                        width: 3
+                        radius: 1.5
+                        color: Theme.accent
+                        border.width: 0
+                    }
 
                     RowLayout {
                         anchors.fill: parent
@@ -173,9 +188,8 @@ ColumnLayout {
                             implicitWidth: activeText.implicitWidth + 16
                             implicitHeight: 24
                             radius: 12
-                            color: Qt.tint(Theme.surface, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25))
-                            border.color: Theme.accent
-                            border.width: 1
+                            color: Qt.tint(Theme.cardInset, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25))
+                            border.width: 0
 
                             Text {
                                 id: activeText

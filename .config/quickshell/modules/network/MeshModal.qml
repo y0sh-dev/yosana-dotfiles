@@ -9,7 +9,6 @@ import "../../components"
 Flickable {
     id: meshRoot
 
-    readonly property color cardBg: Qt.rgba(1, 1, 1, 0.045)
     readonly property int heroHeight: Math.round(256 * Theme.uiScale)
     readonly property int interfacesHeight: Math.round(182 * Theme.uiScale)
 
@@ -38,7 +37,7 @@ Flickable {
             Layout.fillWidth: true
             Layout.preferredHeight: meshRoot.heroHeight
             radius: Math.round(Theme.radiusPanel * Theme.uiScale)
-            color: meshRoot.cardBg
+            color: Theme.cardBg
             border.width: 0
             clip: true
 
@@ -83,12 +82,14 @@ Flickable {
                         radius: Math.round(13 * Theme.uiScale)
                         border.width: 0
                         color: NetworkService.tailscaleActive
-                               ? (toggleMouse.containsMouse
-                                  ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28)
-                                  : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14))
-                               : (toggleMouse.containsMouse
-                                  ? Qt.rgba(1, 1, 1, 0.10)
-                                  : Qt.rgba(1, 1, 1, 0.06))
+                               ? (toggleMouse.pressed
+                                  ? Qt.tint(Theme.cardBgPressed, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20))
+                                  : (toggleMouse.containsMouse
+                                     ? Qt.tint(Theme.cardBgHover, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20))
+                                     : Qt.tint(Theme.cardBg, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14))))
+                               : (toggleMouse.pressed
+                                  ? Theme.cardBgPressed
+                                  : (toggleMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset))
                         Behavior on color { ColorAnimation { duration: 120 } }
 
                         Text {
@@ -208,8 +209,8 @@ Flickable {
                                     width: (conn1Row.width - 5 * conn1Row.spacing) / 6
                                     height: 1
                                     color: NetworkService.tailscaleActive
-                                           ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
-                                           : Qt.rgba(255, 255, 255, 0.12)
+                                           ? Qt.tint(Theme.cardBg, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55))
+                                           : Theme.cardBgPressed
                                 }
                             }
                         }
@@ -301,8 +302,8 @@ Flickable {
                                     width: (conn2Row.width - 5 * conn2Row.spacing) / 6
                                     height: 1
                                     color: NetworkService.tailscaleActive
-                                           ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
-                                           : Qt.rgba(255, 255, 255, 0.12)
+                                           ? Qt.tint(Theme.cardBg, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55))
+                                           : Theme.cardBgPressed
                                 }
                             }
                         }
@@ -394,7 +395,7 @@ Flickable {
             Layout.fillWidth: true
             Layout.preferredHeight: meshRoot.interfacesHeight
             radius: Math.round(Theme.radiusPanel * Theme.uiScale)
-            color: meshRoot.cardBg
+            color: Theme.cardBg
             border.width: 0
             clip: true
 

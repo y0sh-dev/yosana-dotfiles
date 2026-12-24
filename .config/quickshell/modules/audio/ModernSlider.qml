@@ -8,6 +8,7 @@ Item {
     property real to: 1.0
     property real value: 0.0
     property bool isMuted: false
+    property color trackColor: Theme.cardInset
 
     // Real-time Peak Level Meter (for microphone input)
     property bool showPeak: false
@@ -25,13 +26,13 @@ Item {
         id: trackBg
         anchors.fill: parent
         radius: 7
-        // Consistent with Output slider: pure Theme.surfaceHover background
-        color: Theme.surfaceHover
-        border.color: sliderMouse.containsMouse ? Theme.border : "transparent"
-        border.width: 1
+        // Recessed matte track inside cardBg parent; borderless ladder step shift on hover/press
+        color: sliderMouse.pressed ? Theme.cardBgPressed
+             : (sliderMouse.containsMouse ? Theme.panelBgSoft : sliderRoot.trackColor)
+        border.width: 0
         clip: true
 
-        Behavior on border.color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: 120 } }
 
         // =====================================================================
         // Layer 0: Infrastructure tick marks (25%, 50%, 75%) - Identical to Output
@@ -76,6 +77,7 @@ Item {
             color: {
                 if (sliderRoot.isMuted) return Theme.urgent;
                 if (sliderRoot.value > 1.0) return Theme.warning;
+                if (sliderMouse.pressed) return Qt.tint(Theme.accent, Qt.rgba(1, 1, 1, 0.22));
                 return sliderMouse.containsMouse ? Qt.tint(Theme.accent, Qt.rgba(1, 1, 1, 0.15)) : Theme.accent;
             }
 
@@ -98,23 +100,9 @@ Item {
             width: Math.max(0, fillBar.width * Math.min(1.0, sliderRoot.peak))
             radius: 7
 
-            // Refined smoked dark glass: black veil in normal range, urgent red tint at clipping
-            color: {
-                if (sliderRoot.peak > 0.88) {
-                    return Qt.rgba(Theme.urgent.r, Theme.urgent.g, Theme.urgent.b, 0.40);
-                }
-                return Qt.rgba(0, 0, 0, 0.30);
-            }
-
-            // Delicate 1px specular leading edge highlight on the wave crest
-            Rectangle {
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: 1.5
-                color: Qt.rgba(1, 1, 1, 0.4)
-                visible: parent.width > 4
-            }
+            // Matte recessed veil: cardInset depth in normal range, urgent tint at clipping
+            color: sliderRoot.peak > 0.88 ? Theme.urgent : Theme.cardInset
+            opacity: sliderRoot.peak > 0.88 ? 0.38 : 0.34
 
             Behavior on width {
                 NumberAnimation {
@@ -123,6 +111,7 @@ Item {
                 }
             }
             Behavior on color { ColorAnimation { duration: 80 } }
+            Behavior on opacity { NumberAnimation { duration: 80 } }
         }
 
         // =====================================================================
