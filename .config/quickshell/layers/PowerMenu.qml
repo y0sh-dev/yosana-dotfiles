@@ -9,7 +9,7 @@ import "../modules/powermenu"
 PanelWindow {
     id: powerMenuRoot
     property bool isOpen: false
-    screen: Quickshell.screens[0]
+    // screen is bound by shell.qml to the Hyprland-focused monitor (focusedScreen)
 
     // Navigation & confirmation state
     property string viewState: "grid" // "grid" or "confirm"
