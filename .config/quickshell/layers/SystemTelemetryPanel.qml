@@ -646,7 +646,6 @@ PanelWindow {
             BentoCard {
                 Layout.fillWidth: true
                 Layout.preferredHeight: telemetryRoot.cpuCardHeight
-                insetBase: true
                 fillFraction: telemetryRoot.fraction(SystemTelemetryService.cpuPercent)
                 fillTint: telemetryRoot.barColor(SystemTelemetryService.cpuPercent, 80, 92)
 
@@ -689,7 +688,6 @@ PanelWindow {
                 visible: SystemTelemetryService.caps.gpu
                 Layout.fillWidth: true
                 Layout.preferredHeight: telemetryRoot.heroRowHeight
-                insetBase: true
                 fillFraction: telemetryRoot.fraction(SystemTelemetryService.gpuPercent)
                 fillTint: telemetryRoot.barColor(SystemTelemetryService.gpuPercent, 90, 98)
 
@@ -737,7 +735,6 @@ PanelWindow {
                 BentoCard {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    insetBase: true
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -886,7 +883,6 @@ PanelWindow {
                 BentoCard {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    insetBase: true
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1116,7 +1112,6 @@ PanelWindow {
                     visible: SystemTelemetryService.batteryVisible
                     Layout.preferredWidth: telemetryRoot.batteryCardWidth
                     Layout.fillHeight: true
-                    insetBase: true
 
                     ColumnLayout {
                         anchors.fill: parent
