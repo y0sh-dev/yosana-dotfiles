@@ -13,10 +13,46 @@ Singleton {
     property int maxPopups: 4
     property var history: []
     property var popups: []
+    property var expandedGroups: ({})
     property int clockTick: 0
 
     // Private map of live Notification objects keyed by notification id.
     property var _notifRefs: ({})
+
+    readonly property var groupedHistory: {
+        const groups = {};
+        const order = [];
+        const list = root.history || [];
+        for (let i = 0; i < list.length; i++) {
+            const entry = list[i];
+            const key = root.groupKey(entry);
+            if (!groups[key]) {
+                groups[key] = {
+                    key: key,
+                    items: [],
+                    latest: entry,
+                    count: 0,
+                    hasCritical: false,
+                    expanded: !!root.expandedGroups[key]
+                };
+                order.push(key);
+            }
+            const group = groups[key];
+            group.items.push(entry);
+            group.count = group.items.length;
+            if (entry.urgency === "critical")
+                group.hasCritical = true;
+            if (!group.latest || Number(entry.timestamp) > Number(group.latest.timestamp))
+                group.latest = entry;
+        }
+        order.sort(function(a, b) {
+            return (Number(groups[b].latest.timestamp) || 0) - (Number(groups[a].latest.timestamp) || 0);
+        });
+        const result = [];
+        for (let j = 0; j < order.length; j++)
+            result.push(groups[order[j]]);
+        return result;
+    }
 
     onIsDndChanged: {
         if (isDnd)
@@ -249,17 +285,87 @@ Singleton {
         popups = [];
     }
 
+    function toggleGroup(key) {
+        const next = Object.assign({}, expandedGroups);
+        next[key] = !next[key];
+        expandedGroups = next;
+    }
+
+    function clearGroup(key) {
+        const removedIds = [];
+        const nextHistory = [];
+        let removedUnread = 0;
+        for (let i = 0; i < history.length; i++) {
+            const entry = history[i];
+            if (groupKey(entry) === key) {
+                removedIds.push(entry.id);
+                if (!entry.read)
+                    removedUnread += 1;
+            } else {
+                nextHistory.push(entry);
+            }
+        }
+        history = nextHistory;
+
+        const nextPopups = [];
+        for (let j = 0; j < popups.length; j++) {
+            const popup = popups[j];
+            if (groupKey(popup) === key)
+                removedIds.push(popup.id);
+            else
+                nextPopups.push(popup);
+        }
+        popups = nextPopups;
+
+        for (let k = 0; k < removedIds.length; k++) {
+            const id = removedIds[k];
+            if (!_notifRefs[id])
+                continue;
+            const ref = _notifRefs[id];
+            delete _notifRefs[id];
+            if (ref && ref.dismiss)
+                ref.dismiss();
+        }
+
+        if (removedUnread > 0)
+            unreadCount = Math.max(0, unreadCount - removedUnread);
+
+        if (Object.prototype.hasOwnProperty.call(expandedGroups, key)) {
+            const nextExpanded = Object.assign({}, expandedGroups);
+            delete nextExpanded[key];
+            expandedGroups = nextExpanded;
+        }
+    }
+
     function removeFromHistory(id) {
         const ref = _notifRefs[id];
         delete _notifRefs[id];
         dismissPopup(id);
 
         const next = [];
+        let removedKey = "";
         for (let i = 0; i < history.length; i++) {
             if (history[i].id !== id)
                 next.push(history[i]);
+            else
+                removedKey = groupKey(history[i]);
         }
         history = next;
+
+        if (removedKey.length > 0) {
+            let stillPresent = false;
+            for (let j = 0; j < next.length; j++) {
+                if (groupKey(next[j]) === removedKey) {
+                    stillPresent = true;
+                    break;
+                }
+            }
+            if (!stillPresent && Object.prototype.hasOwnProperty.call(expandedGroups, removedKey)) {
+                const nextExpanded = Object.assign({}, expandedGroups);
+                delete nextExpanded[removedKey];
+                expandedGroups = nextExpanded;
+            }
+        }
 
         if (ref && ref.dismiss)
             ref.dismiss();
@@ -275,6 +381,7 @@ Singleton {
         }
         history = [];
         popups = [];
+        expandedGroups = ({});
         unreadCount = 0;
     }
 
