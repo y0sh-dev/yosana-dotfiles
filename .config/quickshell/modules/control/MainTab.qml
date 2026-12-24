@@ -391,7 +391,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.30)
+                        color: Theme.cardInset
                         border.width: 0
                         clip: true
 

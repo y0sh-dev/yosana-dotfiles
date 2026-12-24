@@ -141,7 +141,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -209,7 +209,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -277,7 +277,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -446,7 +446,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -514,7 +514,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -574,7 +574,7 @@ Item {
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                         color: fpsButtonMouse.containsMouse || recordCard.fpsMenuOpen
                             ? Theme.cardBgHover
-                            : Qt.rgba(0, 0, 0, 0.38)
+                            : Theme.cardInset
                         border.width: 0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -612,7 +612,7 @@ Item {
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                         color: formatButtonMouse.containsMouse || recordCard.formatMenuOpen
                             ? Theme.cardBgHover
-                            : Qt.rgba(0, 0, 0, 0.38)
+                            : Theme.cardInset
                         border.width: 0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -758,7 +758,7 @@ Item {
                                     width: Math.round(Theme.space3XL * 2 * Theme.uiScale)
                                     height: width
                                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                                    color: swatchSlot.filled ? swatchSlot.hex : Qt.rgba(0, 0, 0, 0.28)
+                                    color: swatchSlot.filled ? swatchSlot.hex : Theme.cardInset
                                     border.width: 0
                                     scale: swatchMouse.containsMouse && swatchSlot.filled ? 1.06 : 1.0
 
@@ -903,7 +903,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -972,7 +972,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -1069,7 +1069,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.round((Theme.space3XL + Theme.space2XL) * Theme.uiScale)
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: Qt.rgba(1, 1, 1, 0.03)
+                    color: Theme.cardInset
                     border.width: 0
 
                     RowLayout {
@@ -1098,7 +1098,7 @@ Item {
                             Layout.preferredHeight: Math.round(Theme.spaceXL * Theme.uiScale)
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                            color: scanCopyMouse.pressed ? Theme.cardBgPressed : (scanCopyMouse.containsMouse ? Theme.cardBgHover : Qt.rgba(1, 1, 1, 0.04))
+                            color: scanCopyMouse.pressed ? Theme.cardBgPressed : (scanCopyMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset)
                             border.width: 0
 
                             Behavior on color { ColorAnimation { duration: 120 } }

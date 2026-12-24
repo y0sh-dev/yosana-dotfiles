@@ -181,11 +181,12 @@ PanelWindow {
         default property alias content: cardHost.data
         property real fillFraction: 0
         property color fillTint: Theme.accent
+        property bool insetBase: false
 
         implicitWidth: Math.round(180 * Theme.uiScale)
         implicitHeight: Math.round(100 * Theme.uiScale)
         radius: telemetryRoot.cardRadius
-        color: Theme.cardBg
+        color: card.insetBase ? Theme.cardInset : Theme.cardBg
         border.width: 0
         antialiasing: true
         clip: true
@@ -247,8 +248,8 @@ PanelWindow {
                 var rgb = cr + "," + cg + "," + cb;
 
                 var grad = ctx.createLinearGradient(0, 0, Math.max(w, 1), 0);
-                grad.addColorStop(0, "rgba(" + rgb + ",0.16)");
-                grad.addColorStop(1, "rgba(" + rgb + ",0.08)");
+                grad.addColorStop(0, "rgba(" + rgb + ",0.24)");
+                grad.addColorStop(1, "rgba(" + rgb + ",0.12)");
                 ctx.fillStyle = grad;
                 ctx.fillRect(0, 0, w, height);
 
@@ -374,9 +375,8 @@ PanelWindow {
             Layout.preferredWidth: Math.round(44 * Theme.uiScale)
             Layout.preferredHeight: Math.round(44 * Theme.uiScale)
             radius: Math.round(13 * Theme.uiScale)
-            color: Qt.rgba(1, 1, 1, 0.05)
-            border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.06)
+            color: Theme.cardInset
+            border.width: 0
 
             Text {
                 anchors.centerIn: parent
@@ -646,6 +646,7 @@ PanelWindow {
             BentoCard {
                 Layout.fillWidth: true
                 Layout.preferredHeight: telemetryRoot.cpuCardHeight
+                insetBase: true
                 fillFraction: telemetryRoot.fraction(SystemTelemetryService.cpuPercent)
                 fillTint: telemetryRoot.barColor(SystemTelemetryService.cpuPercent, 80, 92)
 
@@ -688,6 +689,7 @@ PanelWindow {
                 visible: SystemTelemetryService.caps.gpu
                 Layout.fillWidth: true
                 Layout.preferredHeight: telemetryRoot.heroRowHeight
+                insetBase: true
                 fillFraction: telemetryRoot.fraction(SystemTelemetryService.gpuPercent)
                 fillTint: telemetryRoot.barColor(SystemTelemetryService.gpuPercent, 90, 98)
 
@@ -735,6 +737,7 @@ PanelWindow {
                 BentoCard {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    insetBase: true
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -837,9 +840,8 @@ PanelWindow {
                                     Layout.preferredHeight: Math.round(27 * Theme.uiScale)
                                     radius: height / 2
                                     color: mountMouse.containsMouse
-                                           ? Theme.surfaceHover : Qt.rgba(1, 1, 1, 0.04)
-                                    border.width: 1
-                                    border.color: Qt.rgba(1, 1, 1, 0.05)
+                                           ? Theme.cardBgHover : Theme.cardInset
+                                    border.width: 0
 
                                     Text {
                                         anchors.left: parent.left
@@ -884,6 +886,7 @@ PanelWindow {
                 BentoCard {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    insetBase: true
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1113,6 +1116,7 @@ PanelWindow {
                     visible: SystemTelemetryService.batteryVisible
                     Layout.preferredWidth: telemetryRoot.batteryCardWidth
                     Layout.fillHeight: true
+                    insetBase: true
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1148,9 +1152,8 @@ PanelWindow {
                                 width: Math.round(26 * Theme.uiScale)
                                 height: parent.height
                                 radius: width / 2
-                                color: Qt.rgba(1, 1, 1, 0.06)
-                                border.width: 1
-                                border.color: Qt.rgba(1, 1, 1, 0.05)
+                                color: Theme.cardInset
+                                border.width: 0
 
                                 Rectangle {
                                     anchors.bottom: parent.bottom

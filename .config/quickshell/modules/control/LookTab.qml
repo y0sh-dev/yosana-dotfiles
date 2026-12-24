@@ -178,7 +178,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: lookTabRoot.controlHeight
                     radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                    color: Qt.rgba(0, 0, 0, 0.38)
+                    color: Theme.cardInset
                     border.width: 0
 
                     RowLayout {
@@ -264,7 +264,7 @@ Item {
                         Layout.preferredWidth: lookTabRoot.controlHeight
                         Layout.preferredHeight: lookTabRoot.controlHeight
                         radius: lookTabRoot.segmentRadius
-                        color: minusMouse.containsMouse ? Theme.cardBgHover : Qt.rgba(0, 0, 0, 0.30)
+                        color: minusMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset
                         border.width: 0
 
                         Text {
@@ -303,7 +303,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             height: brightTrack.trackHeight
                             radius: Math.round(4 * Theme.uiScale)
-                            color: Qt.rgba(0, 0, 0, 0.38)
+                            color: Theme.cardInset
                             border.width: 0
 
                             Rectangle {
@@ -356,7 +356,7 @@ Item {
                         Layout.preferredWidth: lookTabRoot.controlHeight
                         Layout.preferredHeight: lookTabRoot.controlHeight
                         radius: lookTabRoot.segmentRadius
-                        color: plusMouse.containsMouse ? Theme.cardBgHover : Qt.rgba(0, 0, 0, 0.30)
+                        color: plusMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset
                         border.width: 0
 
                         Text {
@@ -438,7 +438,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: lookTabRoot.controlHeight
                     radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                    color: Qt.rgba(0, 0, 0, 0.38)
+                    color: Theme.cardInset
                     border.width: 0
 
                     RowLayout {
@@ -519,7 +519,7 @@ Item {
                                 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, toggleMouse.containsMouse ? 0.26 : 0.18)
                                 : (toggleMouse.pressed
                                     ? Theme.cardBgPressed
-                                    : (toggleMouse.containsMouse ? Theme.cardBgHover : Qt.rgba(0, 0, 0, 0.28)))
+                                    : (toggleMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset))
                             border.width: 0
                             scale: toggleMouse.pressed ? 0.985 : 1.0
 
@@ -610,7 +610,7 @@ Item {
                     Layout.preferredHeight: lookTabRoot.controlHeight
                     opacity: ControlCenterService.powerProfileAvailable ? 1 : 0.45
                     radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                    color: Qt.rgba(0, 0, 0, 0.38)
+                    color: Theme.cardInset
                     border.width: 0
 
                     Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -768,7 +768,7 @@ Item {
                                 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, macroMouse.containsMouse ? 0.26 : 0.18)
                                 : (macroMouse.pressed
                                     ? Theme.cardBgPressed
-                                    : (macroMouse.containsMouse ? Theme.cardBgHover : Qt.rgba(0, 0, 0, 0.28)))
+                                    : (macroMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset))
                             border.width: 0
                             scale: macroMouse.pressed ? 0.985 : 1.0
 
@@ -831,7 +831,7 @@ Item {
                     radius: lookTabRoot.segmentRadius
                     color: wallpaperMouse.pressed
                         ? Theme.cardBgPressed
-                        : (wallpaperMouse.containsMouse ? Theme.cardBgHover : Qt.rgba(0, 0, 0, 0.22))
+                        : (wallpaperMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset)
                     border.width: 0
                     scale: wallpaperMouse.pressed ? 0.985 : 1.0
 

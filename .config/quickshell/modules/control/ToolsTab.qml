@@ -289,7 +289,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.round(38 * Theme.uiScale)
                 radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                color: Qt.rgba(0, 0, 0, 0.26)
+                color: Theme.cardInset
                 border.width: 0
 
                 RowLayout {
@@ -452,7 +452,7 @@ Item {
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: timerMinMouse.containsMouse || toolsTabRoot.openDropdown === "timerMin"
                                 ? Theme.cardBgHover
-                                : Qt.rgba(0, 0, 0, 0.38)
+                                : Theme.cardInset
                             border.width: 0
 
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -487,7 +487,7 @@ Item {
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: timerSecMouse.containsMouse || toolsTabRoot.openDropdown === "timerSec"
                                 ? Theme.cardBgHover
-                                : Qt.rgba(0, 0, 0, 0.38)
+                                : Theme.cardInset
                             border.width: 0
 
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -571,7 +571,7 @@ Item {
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: pomoFocusMouse.containsMouse || toolsTabRoot.openDropdown === "pomoFocus"
                                 ? Theme.cardBgHover
-                                : Qt.rgba(0, 0, 0, 0.38)
+                                : Theme.cardInset
                             border.width: 0
 
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -616,7 +616,7 @@ Item {
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: pomoBreakMouse.containsMouse || toolsTabRoot.openDropdown === "pomoBreak"
                                 ? Theme.cardBgHover
-                                : Qt.rgba(0, 0, 0, 0.38)
+                                : Theme.cardInset
                             border.width: 0
 
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -863,7 +863,7 @@ Item {
                         width: ListView.view.width
                         height: Math.round(22 * Theme.uiScale)
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                        color: Qt.rgba(1, 1, 1, 0.03)
+                        color: Theme.cardInset
                         border.width: 0
 
                         Text {
@@ -884,7 +884,7 @@ Item {
                     anchors.fill: parent
                     visible: toolsTabRoot.notifyDrawerOpen
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: Qt.rgba(0, 0, 0, 0.30)
+                    color: Theme.cardInset
                     border.width: 0
 
                     ColumnLayout {
@@ -914,7 +914,7 @@ Item {
                                     ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, soundToggleMouse.containsMouse ? 0.26 : 0.16)
                                     : (soundToggleMouse.pressed
                                         ? Theme.cardBgPressed
-                                        : (soundToggleMouse.containsMouse ? Theme.cardBgHover : Qt.rgba(1, 1, 1, 0.035)))
+                                        : (soundToggleMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset))
                                 border.width: 0
 
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -1122,7 +1122,7 @@ Item {
                                 Layout.preferredHeight: Math.round(26 * Theme.uiScale)
                                 Layout.alignment: Qt.AlignVCenter
                                 radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                                color: Qt.rgba(0, 0, 0, 0.26)
+                                color: Theme.cardInset
                                 border.width: 0
 
                                 TextInput {
@@ -1232,7 +1232,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.round(36 * Theme.uiScale)
                     radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                    color: Qt.rgba(0, 0, 0, 0.28)
+                    color: Theme.cardInset
                     border.width: 0
 
                     RowLayout {
@@ -1303,7 +1303,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.round(36 * Theme.uiScale)
                     radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                    color: Qt.rgba(0, 0, 0, 0.28)
+                    color: Theme.cardInset
                     border.width: 0
 
                     RowLayout {
@@ -1326,7 +1326,7 @@ Item {
                             Layout.preferredHeight: Math.round(20 * Theme.uiScale)
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                            color: Qt.rgba(1, 1, 1, 0.05)
+                            color: Theme.cardInset
                             border.width: 0
 
                             Text {
@@ -1502,7 +1502,7 @@ Item {
                     clip: true
                     padding: Math.round(Theme.spaceMD * Theme.uiScale)
                     background: Rectangle {
-                        color: Qt.rgba(0, 0, 0, 0.30)
+                        color: Theme.cardInset
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                         border.width: 0
                     }
