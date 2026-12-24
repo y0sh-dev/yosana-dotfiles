@@ -18,6 +18,7 @@ PanelWindow {
     signal clockClicked()
     signal volumeClicked()
     signal networkClicked()
+    signal notificationClicked()
     signal powerClicked()
 
     WlrLayershell.layer: WlrLayer.Top
@@ -196,8 +197,10 @@ PanelWindow {
                     spacing: 4
                     anchors.verticalCenter: parent.verticalCenter
 
-                    // SwayNC Notification Indicator (Left of volume)
-                    Notification {}
+                    // Native Notification Indicator (Left of volume)
+                    Notification {
+                        onClicked: barRoot.notificationClicked()
+                    }
 
                     Volume {
                         onClicked: barRoot.volumeClicked()

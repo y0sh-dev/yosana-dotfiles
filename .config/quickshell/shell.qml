@@ -55,6 +55,11 @@ ShellRoot {
         screen: root.primaryScreen
     }
 
+    NotificationCenterPanel {
+        id: notificationCenterPanel
+        screen: root.primaryScreen
+    }
+
     TopBar { 
         screen: root.primaryScreen
         focusedWs: hyprlandLogic.focusedWs
@@ -76,6 +81,7 @@ ShellRoot {
                 audioPanel.isOpen = false
                 networkPanel.isOpen = false
                 powerMenu.isOpen = false
+                notificationCenterPanel.isOpen = false
             }
         }
         onClockClicked: {
@@ -89,11 +95,20 @@ ShellRoot {
             audioPanel.isOpen = !audioPanel.isOpen
             if (audioPanel.isOpen) {
                 powerMenu.isOpen = false
+                notificationCenterPanel.isOpen = false
             }
         }
         onNetworkClicked: {
             networkPanel.isOpen = !networkPanel.isOpen
             if (networkPanel.isOpen) {
+                powerMenu.isOpen = false
+            }
+        }
+        onNotificationClicked: {
+            notificationCenterPanel.isOpen = !notificationCenterPanel.isOpen
+            if (notificationCenterPanel.isOpen) {
+                audioPanel.isOpen = false
+                controlCenterPanel.isOpen = false
                 powerMenu.isOpen = false
             }
         }
@@ -106,6 +121,7 @@ ShellRoot {
                 calendarPopup.isOpen = false
                 audioPanel.isOpen = false
                 networkPanel.isOpen = false
+                notificationCenterPanel.isOpen = false
             }
         }
     }
@@ -118,6 +134,11 @@ ShellRoot {
     PowerMenu {
         id: powerMenu
         screen: root.focusedScreen
+    }
+
+    NotificationPopupLayer {
+        id: notificationPopupLayer
+        screen: root.primaryScreen
     }
 
     function activeMprisPlayer() {
