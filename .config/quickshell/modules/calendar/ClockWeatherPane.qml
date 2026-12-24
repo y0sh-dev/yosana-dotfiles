@@ -16,9 +16,8 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: Math.round(136 * Theme.uiScale)
-        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.45)
-        border.color: Qt.rgba(255, 255, 255, 0.06)
-        border.width: 1
+        color: Theme.cardBg
+        border.width: 0
         radius: Math.round(18 * Theme.uiScale)
 
         Column {
@@ -101,9 +100,8 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.45)
-        border.color: Qt.rgba(255, 255, 255, 0.06)
-        border.width: 1
+        color: Theme.cardBg
+        border.width: 0
         radius: Math.round(18 * Theme.uiScale)
 
         ColumnLayout {
@@ -240,9 +238,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     implicitHeight: Math.round(34 * Theme.uiScale)
                     radius: Math.round(10 * Theme.uiScale)
-                    color: Qt.rgba(1, 1, 1, 0.03)
-                    border.color: Qt.rgba(255, 255, 255, 0.05)
-                    border.width: 1
+                    color: Theme.cardInset
+                    border.width: 0
 
                     Row {
                         anchors.centerIn: parent
@@ -270,9 +267,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     implicitHeight: Math.round(34 * Theme.uiScale)
                     radius: Math.round(10 * Theme.uiScale)
-                    color: Qt.rgba(1, 1, 1, 0.03)
-                    border.color: Qt.rgba(255, 255, 255, 0.05)
-                    border.width: 1
+                    color: Theme.cardInset
+                    border.width: 0
 
                     Row {
                         anchors.centerIn: parent
@@ -300,9 +296,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     implicitHeight: Math.round(34 * Theme.uiScale)
                     radius: Math.round(10 * Theme.uiScale)
-                    color: Qt.rgba(1, 1, 1, 0.03)
-                    border.color: Qt.rgba(255, 255, 255, 0.05)
-                    border.width: 1
+                    color: Theme.cardInset
+                    border.width: 0
 
                     Row {
                         anchors.centerIn: parent

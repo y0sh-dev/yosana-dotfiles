@@ -86,7 +86,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-            color: Qt.rgba(1, 1, 1, 0.045)
+            color: Theme.cardBg
             border.width: 0
 
             ColumnLayout {
@@ -141,7 +141,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -161,8 +161,8 @@ Item {
                                     Layout.minimumWidth: 0
                                     radius: captureTabRoot.segmentRadius
                                     color: shotModeSeg.selected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                        : (shotModeMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, shotModeMouse.containsMouse ? 0.30 : 0.22)
+                                        : (shotModeMouse.containsMouse ? Theme.cardBgHover : "transparent")
                                     border.width: 0
 
                                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -209,7 +209,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -229,8 +229,8 @@ Item {
                                     Layout.minimumWidth: 0
                                     radius: captureTabRoot.segmentRadius
                                     color: shotDelaySeg.selected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                        : (shotDelayMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, shotDelayMouse.containsMouse ? 0.30 : 0.22)
+                                        : (shotDelayMouse.containsMouse ? Theme.cardBgHover : "transparent")
                                     border.width: 0
 
                                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -277,7 +277,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -297,8 +297,8 @@ Item {
                                     Layout.minimumWidth: 0
                                     radius: captureTabRoot.segmentRadius
                                     color: shotOutputSeg.selected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                        : (shotOutputMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, shotOutputMouse.containsMouse ? 0.30 : 0.22)
+                                        : (shotOutputMouse.containsMouse ? Theme.cardBgHover : "transparent")
                                     border.width: 0
 
                                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -336,8 +336,10 @@ Item {
                         ? Qt.lighter(Theme.accent, 1.12)
                         : Theme.accent
                     border.width: 0
+                    scale: shotCaptureMouse.pressed ? 0.985 : 1.0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on scale { NumberAnimation { duration: 80 } }
 
                     Text {
                         anchors.centerIn: parent
@@ -369,7 +371,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-            color: Qt.rgba(1, 1, 1, 0.045)
+            color: Theme.cardBg
             border.width: 0
 
             ColumnLayout {
@@ -444,7 +446,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -464,8 +466,8 @@ Item {
                                     Layout.minimumWidth: 0
                                     radius: captureTabRoot.segmentRadius
                                     color: recModeSeg.selected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                        : (recModeMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, recModeMouse.containsMouse ? 0.30 : 0.22)
+                                        : (recModeMouse.containsMouse ? Theme.cardBgHover : "transparent")
                                     border.width: 0
 
                                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -512,7 +514,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -532,8 +534,8 @@ Item {
                                     Layout.minimumWidth: 0
                                     radius: captureTabRoot.segmentRadius
                                     color: recAudioSeg.selected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                        : (recAudioMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, recAudioMouse.containsMouse ? 0.30 : 0.22)
+                                        : (recAudioMouse.containsMouse ? Theme.cardBgHover : "transparent")
                                     border.width: 0
 
                                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -571,8 +573,8 @@ Item {
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                         color: fpsButtonMouse.containsMouse || recordCard.fpsMenuOpen
-                            ? Qt.rgba(1, 1, 1, 0.08)
-                            : Qt.rgba(0, 0, 0, 0.38)
+                            ? Theme.cardBgHover
+                            : Theme.cardInset
                         border.width: 0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -609,8 +611,8 @@ Item {
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                         color: formatButtonMouse.containsMouse || recordCard.formatMenuOpen
-                            ? Qt.rgba(1, 1, 1, 0.08)
-                            : Qt.rgba(0, 0, 0, 0.38)
+                            ? Theme.cardBgHover
+                            : Theme.cardInset
                         border.width: 0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -656,8 +658,10 @@ Item {
                             ? Qt.lighter(Theme.accent, 1.12)
                             : Theme.accent)
                     border.width: 0
+                    scale: recToggleMouse.pressed ? 0.985 : 1.0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on scale { NumberAnimation { duration: 80 } }
 
                     Text {
                         anchors.centerIn: parent
@@ -688,7 +692,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-            color: Qt.rgba(1, 1, 1, 0.045)
+            color: Theme.cardBg
             border.width: 0
 
             ColumnLayout {
@@ -754,7 +758,7 @@ Item {
                                     width: Math.round(Theme.space3XL * 2 * Theme.uiScale)
                                     height: width
                                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                                    color: swatchSlot.filled ? swatchSlot.hex : Qt.rgba(0, 0, 0, 0.28)
+                                    color: swatchSlot.filled ? swatchSlot.hex : Theme.cardInset
                                     border.width: 0
                                     scale: swatchMouse.containsMouse && swatchSlot.filled ? 1.06 : 1.0
 
@@ -810,8 +814,10 @@ Item {
                             ? Qt.lighter(Theme.accent, 1.12)
                             : Theme.accent
                         border.width: 0
+                        scale: pickColorMouse.pressed ? 0.985 : 1.0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 80 } }
 
                         Text {
                             id: pickColorLabel
@@ -842,7 +848,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
-            color: Qt.rgba(1, 1, 1, 0.045)
+            color: Theme.cardBg
             border.width: 0
 
             ColumnLayout {
@@ -897,7 +903,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -917,8 +923,8 @@ Item {
                                     Layout.minimumWidth: 0
                                     radius: captureTabRoot.segmentRadius
                                     color: scanModeSeg.selected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                        : (scanModeMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, scanModeMouse.containsMouse ? 0.30 : 0.22)
+                                        : (scanModeMouse.containsMouse ? Theme.cardBgHover : "transparent")
                                     border.width: 0
 
                                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -966,7 +972,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: captureTabRoot.controlHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Qt.rgba(0, 0, 0, 0.38)
+                        color: Theme.cardInset
                         border.width: 0
 
                         RowLayout {
@@ -986,8 +992,8 @@ Item {
                                     Layout.minimumWidth: 0
                                     radius: captureTabRoot.segmentRadius
                                     color: ocrLangSeg.selected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                        : (ocrLangMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, ocrLangMouse.containsMouse ? 0.30 : 0.22)
+                                        : (ocrLangMouse.containsMouse ? Theme.cardBgHover : "transparent")
                                     border.width: 0
 
                                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -1036,8 +1042,10 @@ Item {
                         ? Qt.lighter(Theme.accent, 1.12)
                         : Theme.accent
                     border.width: 0
+                    scale: scanActionMouse.pressed ? 0.985 : 1.0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on scale { NumberAnimation { duration: 80 } }
 
                     Text {
                         anchors.centerIn: parent
@@ -1061,7 +1069,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.round((Theme.space3XL + Theme.space2XL) * Theme.uiScale)
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: Qt.rgba(1, 1, 1, 0.03)
+                    color: Theme.cardInset
                     border.width: 0
 
                     RowLayout {
@@ -1090,7 +1098,7 @@ Item {
                             Layout.preferredHeight: Math.round(Theme.spaceXL * Theme.uiScale)
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                            color: scanCopyMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
+                            color: scanCopyMouse.pressed ? Theme.cardBgPressed : (scanCopyMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset)
                             border.width: 0
 
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -1171,8 +1179,8 @@ Item {
                     Layout.preferredHeight: captureTabRoot.controlHeight
                     radius: captureTabRoot.segmentRadius
                     color: formatOption.selected
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                        : (formatOptionMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, formatOptionMouse.containsMouse ? 0.30 : 0.22)
+                        : (formatOptionMouse.containsMouse ? Theme.cardBgHover : "transparent")
                     border.width: 0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -1240,8 +1248,8 @@ Item {
                     Layout.preferredHeight: captureTabRoot.controlHeight
                     radius: captureTabRoot.segmentRadius
                     color: fpsOption.selected
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                        : (fpsOptionMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, fpsOptionMouse.containsMouse ? 0.30 : 0.22)
+                        : (fpsOptionMouse.containsMouse ? Theme.cardBgHover : "transparent")
                     border.width: 0
 
                     Behavior on color { ColorAnimation { duration: 120 } }

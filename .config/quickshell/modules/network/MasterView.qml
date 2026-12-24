@@ -27,8 +27,8 @@ Flickable {
 
     // Slightly lifted translucent fill so cards read cleanly against the
     // near-black panel background (borderless, Arch-Logo-style slate).
-    readonly property color cardBg: Qt.rgba(1, 1, 1, 0.045)
-    readonly property color trackBg: Qt.rgba(255, 255, 255, 0.05)
+    readonly property color cardBg: Theme.cardBg
+    readonly property color trackBg: Theme.cardInset
 
     // 206 + 16 + 112 + 16 + 98 = 448 <= 461 (panel inner height @ 1440p)
     readonly property int heroHeight: Math.round(206 * Theme.uiScale)
@@ -713,7 +713,7 @@ Flickable {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Math.round(10 * Theme.uiScale)
                         radius: Math.round(5 * Theme.uiScale)
-                        color: Qt.rgba(1, 1, 1, 0.06)
+                        color: uplinkRoot.trackBg
                         border.width: 0
                         clip: true
 

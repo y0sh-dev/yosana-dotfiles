@@ -77,8 +77,13 @@ QtObject {
 
     // Panel Surface Tokens (Unified baseline for modular panels)
     property int radiusPanel: 18
-    readonly property color panelBg: Qt.rgba(0, 0, 0, 0.93)
-    readonly property color panelBgSoft: Qt.rgba(0, 0, 0, 0.90)
+    readonly property color panelBg: "#121212"
+    readonly property color panelBgSoft: "#161616"
+    readonly property color cardBg: "#1d1d1d"
+    readonly property color cardBgHover: "#2f2f2f"
+    readonly property color cardBgPressed: "#383838"
+    readonly property color cardHighlightTop: "#353535"
+    readonly property color cardInset: "#0f0f0f"
     readonly property color panelBorder: border
 
     // Panel Transit Animation Tokens (Synchronized with Hyprland trainArrive / trainDepart)
