@@ -511,9 +511,7 @@ PanelWindow {
                             text: "Clear"
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
-                            color: !clearMouse.enabled ? Theme.subtextDim
-                                : (clearMouse.containsMouse || clearMouse.pressed) ? Theme.fgSoft
-                                : notifPanelRoot.safeAccentText()
+                            color: clearMouse.enabled ? notifPanelRoot.safeAccentText() : Theme.subtextDim
                             Behavior on color {
                                 ColorAnimation {
                                     duration: Theme.hoverDuration
