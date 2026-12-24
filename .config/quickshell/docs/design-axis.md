@@ -3,9 +3,9 @@
 Concise reference distilled from Apple HIG principles and adapted to this dotfiles' dark, unmanned-station aesthetic (`PHILOSOPHY.md`). Rules are starting points — any deviation must be justifiable in one sentence.
 
 ## 1. Surfaces & Depth
-- **Outer panel shell**: `color: Theme.panelBgSoft` (`#0c0e12` solid matte charcoal-obsidian), `border.width: 0`, `radius: Math.round(Theme.radiusPanel * Theme.uiScale)`.
-- **Inner Bento cards**: `color: Theme.cardBg` (`#161a22` opaque raised matte plate), `border.width: 0`. Avoid nesting bordered boxes inside bordered boxes.
-- **Opaque matte step ladder**: `cardInset #080a0d` < `panelBg #090b0f` < `panelBgSoft #0c0e12` < `cardBg #161a22` < `cardBgHover #212733` < `cardBgPressed #2a3240`; top 1px specular hairline `cardHighlightTop #282f3c` (no four-sided borders).
+- **Outer panel shell**: `color: Theme.panelBgSoft` (`#131211` solid matte charcoal-obsidian), `border.width: 0`, `radius: Math.round(Theme.radiusPanel * Theme.uiScale)`.
+- **Inner Bento cards**: `color: Theme.cardBg` (`#1d1c1a` opaque raised matte plate), `border.width: 0`. Avoid nesting bordered boxes inside bordered boxes.
+- **Opaque matte step ladder**: `cardInset #0a0909` < `panelBg #0d0c0c` < `panelBgSoft #131211` < `cardBg #1d1c1a` < `cardBgHover #282624` < `cardBgPressed #32302d`; top 1px specular hairline `cardHighlightTop #34312e` (no four-sided borders).
 - **Concentric radius**: inner radius = outer radius minus padding (`Theme.radiusPanel` 18 / `Theme.radiusWindow` 14 / `Theme.radiusPill` 10 / `Theme.radiusSmall` 6).
 - **Dark-only**: Do not design for light-theme inversion. Guard contrast against arbitrary Pywal wallpapers (`Theme.contrastRatio()`).
 
