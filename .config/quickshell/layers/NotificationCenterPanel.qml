@@ -12,6 +12,10 @@ PanelWindow {
     property bool panelShown: false
     property int openRequestSeq: 0
 
+    function colorLuminance(c) { return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; }
+    function accentInk(bg) { return colorLuminance(bg) > 0.35 ? "#121212" : "#f2f4f7"; }
+    function safeAccentText() { return colorLuminance(Theme.accent) > 0.14 ? Theme.accent : Theme.fgSoft; }
+
     onIsOpenChanged: {
         NotificationService.centerOpen = isOpen;
         if (isOpen) {
@@ -416,9 +420,11 @@ PanelWindow {
                         width: dndRow.implicitWidth + Math.round(28 * Theme.uiScale)
                         height: Math.round(34 * Theme.uiScale)
                         radius: Math.round(10 * Theme.uiScale)
-                        color: dndMouse.pressed ? Theme.cardBgPressed
-                            : dndMouse.containsMouse ? Theme.cardBgHover
-                            : NotificationService.isDnd ? Theme.cardBgHover : Theme.cardBg
+                        color: NotificationService.isDnd
+                            ? (dndMouse.pressed ? Qt.tint(Theme.accent, Qt.rgba(1, 1, 1, 0.22))
+                                : dndMouse.containsMouse ? Qt.tint(Theme.accent, Qt.rgba(1, 1, 1, 0.15)) : Theme.accent)
+                            : (dndMouse.pressed ? Theme.cardBgPressed
+                                : dndMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
                         border.width: 0
                         Behavior on color {
                             ColorAnimation {
@@ -441,8 +447,7 @@ PanelWindow {
                                 verticalAlignment: Text.AlignVCenter
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 16
-                                color: NotificationService.isDnd ? Theme.accent
-                                    : dndMouse.containsMouse ? Theme.fg : Theme.fgSoft
+                                color: NotificationService.isDnd ? notifPanelRoot.accentInk(Theme.accent) : Theme.fgSoft
                                 Behavior on color {
                                     ColorAnimation {
                                         duration: Theme.hoverDuration
@@ -459,8 +464,7 @@ PanelWindow {
                                 verticalAlignment: Text.AlignVCenter
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 13
-                                color: NotificationService.isDnd ? Theme.accent
-                                    : dndMouse.containsMouse ? Theme.fg : Theme.fgSoft
+                                color: NotificationService.isDnd ? notifPanelRoot.accentInk(Theme.accent) : Theme.fgSoft
                                 Behavior on color {
                                     ColorAnimation {
                                         duration: Theme.hoverDuration
@@ -484,10 +488,12 @@ PanelWindow {
                         width: clearLabel.implicitWidth + Math.round(28 * Theme.uiScale)
                         height: Math.round(34 * Theme.uiScale)
                         radius: Math.round(10 * Theme.uiScale)
-                        color: clearMouse.pressed ? Theme.cardBgPressed
-                            : clearMouse.containsMouse ? Theme.cardBgHover : "transparent"
+                        color: clearMouse.enabled
+                            ? (clearMouse.pressed ? Qt.tint(Theme.accent, Qt.rgba(1, 1, 1, 0.22))
+                                : clearMouse.containsMouse ? Qt.tint(Theme.accent, Qt.rgba(1, 1, 1, 0.15)) : Theme.accent)
+                            : Theme.cardBg
                         border.width: 0
-                        opacity: clearMouse.enabled ? 1.0 : 0.35
+                        opacity: clearMouse.enabled ? 1.0 : 0.45
                         Behavior on color {
                             ColorAnimation {
                                 duration: Theme.hoverDuration
@@ -507,7 +513,7 @@ PanelWindow {
                             text: "Clear"
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
-                            color: clearMouse.containsMouse ? Theme.fg : Theme.fgSoft
+                            color: clearMouse.enabled ? notifPanelRoot.accentInk(Theme.accent) : Theme.subtextDim
                             Behavior on color {
                                 ColorAnimation {
                                     duration: Theme.hoverDuration

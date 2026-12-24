@@ -8,6 +8,7 @@ Item {
 
     readonly property int unreadCount: NotificationService.unreadCount
     readonly property bool isDnd: NotificationService.isDnd
+    readonly property color safeAccent: (0.2126 * Theme.accent.r + 0.7152 * Theme.accent.g + 0.0722 * Theme.accent.b) > 0.14 ? Theme.accent : Theme.fgSoft
 
     signal clicked()
 
@@ -37,7 +38,7 @@ Item {
             text: notifRoot.icon
             font.pixelSize: 18
             font.family: Theme.fontFamily
-            color: notifRoot.unreadCount > 0 ? Theme.accent : (notifMouse.containsMouse ? Theme.fg : Theme.subtext)
+            color: notifRoot.unreadCount > 0 ? notifRoot.safeAccent : (notifMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim)
             Behavior on color { ColorAnimation { duration: Theme.animDuration; easing.type: Theme.animEasing } }
         }
     }
