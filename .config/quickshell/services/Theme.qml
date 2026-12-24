@@ -89,15 +89,24 @@ QtObject {
     // Panel Transit Animation Tokens (Synchronized with Hyprland trainArrive / trainDepart)
     // Motion and opacity are decoupled so panels arrive as solid objects rather than fading from depth,
     // and accelerate out before fading at the tail of departure.
-    readonly property int panelSlideMargin: Math.round(24 * uiScale)
-    readonly property int panelArriveDuration: 360
-    readonly property int panelDepartDuration: 300
+    readonly property int panelSlideMargin: Math.round(56 * uiScale)
+    readonly property int panelArriveDuration: 560
+    readonly property int panelDepartDuration: 440
     readonly property int panelFadeInDuration: 140
     readonly property int panelFadeOutDuration: 300
-    readonly property list<real> panelArriveCurve: [0.28, 0.01, 0.12, 1.0, 1.0, 1.0]
-    readonly property list<real> panelDepartCurve: [0.55, 0.02, 0.92, 0.16, 1.0, 1.0]
+    readonly property list<real> panelArriveCurve: [0.08, 0.90, 0.18, 1.0, 1.0, 1.0]
+    readonly property list<real> panelDepartCurve: [0.64, 0.0, 0.92, 0.25, 1.0, 1.0]
     readonly property list<real> panelFadeInCurve: [0.25, 0.05, 0.20, 1.0, 1.0, 1.0]
-    readonly property list<real> panelFadeOutCurve: [0.75, 0.0, 0.95, 0.15, 1.0, 1.0]
+    readonly property list<real> panelFadeOutCurve: [0.55, 0.02, 0.92, 0.16, 1.0, 1.0]
+    readonly property var railSlideCurve: [0.20, 0.03, 0.14, 1.0, 1.0, 1.0]
+    readonly property int panelPopDuration: 440
+    readonly property var panelPopCurve: [0.18, 0.89, 0.32, 1.06, 1.0, 1.0]
+
+    // Micro-interaction Tokens (Snappy hover/press/view feedback)
+    readonly property int hoverDuration: 120
+    readonly property int pressDuration: 80
+    readonly property int viewFadeDuration: 140
+    readonly property int meterDuration: 360
 
     // Metrics & Typography
     property int barHeight: 48

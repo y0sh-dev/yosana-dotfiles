@@ -286,7 +286,7 @@ hl.layer_rule({
 hl.layer_rule({
     name         = "quickshell-calendar-blur",
     match        = { namespace = "^(calendar)$" },
-    blur         = true,
+    blur         = false,
     ignore_alpha = 0.2,
     xray         = false,
     no_anim      = true,
@@ -296,7 +296,7 @@ hl.layer_rule({
 hl.layer_rule({
     name         = "quickshell-audio-blur",
     match        = { namespace = "^(quickshell-audio)$" },
-    blur         = true,
+    blur         = false,
     ignore_alpha = 0.2,
     xray         = false,
     no_anim      = true,
@@ -306,7 +306,7 @@ hl.layer_rule({
 hl.layer_rule({
     name         = "quickshell-network-blur",
     match        = { namespace = "^(quickshell-network)$" },
-    blur         = true,
+    blur         = false,
     ignore_alpha = 0.2,
     xray         = false,
     no_anim      = true,
@@ -316,7 +316,7 @@ hl.layer_rule({
 hl.layer_rule({
     name         = "quickshell-telemetry-blur",
     match        = { namespace = "^(quickshell-telemetry)$" },
-    blur         = true,
+    blur         = false,
     ignore_alpha = 0.2,
     xray         = false,
     no_anim      = true,
@@ -326,7 +326,7 @@ hl.layer_rule({
 hl.layer_rule({
     name         = "quickshell-control-blur",
     match        = { namespace = "^(quickshell-control)$" },
-    blur         = true,
+    blur         = false,
     ignore_alpha = 0.2,
     xray         = false,
     no_anim      = true,

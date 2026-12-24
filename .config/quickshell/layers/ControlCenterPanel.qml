@@ -16,6 +16,7 @@ PanelWindow {
     id: controlRoot
 
     property bool isOpen: false
+    property bool panelShown: false
     property bool editMode: false
     property string activeTab: "MAIN"
     property bool timerExpanded: false
@@ -237,14 +238,44 @@ PanelWindow {
         }
     }
 
+    property int openRequestSeq: 0
+
     onIsOpenChanged: {
         if (isOpen) {
             activeTab = "MAIN";
             editMode = false;
             timerExpanded = false;
-            ControlCenterService.syncStates();
+            if (!panelShown) {
+                popGroup.scale = 0.72;
+                popGroup.opacity = 0.0;
+                panelShown = true;
+                openRequestSeq += 1;
+                const seq = openRequestSeq;
+                Qt.callLater(function() {
+                    if (seq === openRequestSeq && controlRoot.isOpen) {
+                        openAnim.restart();
+                    }
+                });
+            } else {
+                openRequestSeq += 1;
+                closeAnim.stop();
+                openAnim.restart();
+            }
         } else {
             editMode = false;
+            openRequestSeq += 1;
+            openAnim.stop();
+            if (panelShown) {
+                closeAnim.restart();
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        if (controlRoot.isOpen) {
+            panelShown = true;
+            popGroup.scale = 1.0;
+            popGroup.opacity = 1.0;
         }
     }
 
@@ -360,36 +391,83 @@ PanelWindow {
     readonly property int timerExpandedHeight: Math.round(96 * Theme.uiScale)
     readonly property int editRowHeight: Math.round(48 * Theme.uiScale)
 
+    // Resting deck size plus overshoot padding so the 1.06 pop scale never clips.
+    readonly property int popGroupHeight: controlRoot.tabHeight + controlRoot.tabGap + controlRoot.mainContainerHeight
+
     // Constant expression of Theme.uiScale only — never tracks content height
-    implicitWidth: controlRoot.panelWidth
-    implicitHeight: controlRoot.tabHeight + controlRoot.tabGap + controlRoot.mainContainerHeight + Theme.panelSlideMargin
+    implicitWidth: controlRoot.panelWidth + Math.round(controlRoot.panelWidth * 0.08)
+    implicitHeight: controlRoot.popGroupHeight + Math.round(controlRoot.popGroupHeight * 0.08)
     color: "transparent"
 
-    visible: isOpen || panelGroup.opacity > 0
+    // Keep the floating deck and bottom tab strip clickable without stealing clicks in the pop padding.
+    mask: Region {
+        regions: [
+            Region { item: controlRoot.isOpen && !openAnim.running ? mainContainer : null },
+            Region { item: controlRoot.isOpen && !openAnim.running ? tabStrip : null }
+        ]
+    }
+
+    visible: controlRoot.panelShown
 
     Item {
-        id: panelGroup
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: controlRoot.tabHeight + controlRoot.tabGap + controlRoot.mainContainerHeight
+        id: popGroup
+        anchors.centerIn: parent
+        width: controlRoot.panelWidth
+        height: controlRoot.popGroupHeight
+        transformOrigin: Item.Center
 
-        opacity: controlRoot.isOpen ? 1.0 : 0.0
-        transform: Translate {
-            y: controlRoot.isOpen ? 0 : -Theme.panelSlideMargin
-            Behavior on y {
-                NumberAnimation {
-                    duration: controlRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: controlRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
+        scale: 0.72
+        opacity: 0.0
+
+        ParallelAnimation {
+            id: openAnim
+            NumberAnimation {
+                target: popGroup
+                property: "scale"
+                to: 1.0
+                duration: Theme.panelPopDuration
+                easing.type: Easing.OutBack
+                easing.overshoot: 0.45
+            }
+            NumberAnimation {
+                target: popGroup
+                property: "opacity"
+                to: 1.0
+                duration: 260
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelFadeInCurve
+            }
+            onFinished: {
+                if (controlRoot.isOpen) {
+                    ControlCenterService.syncStates();
                 }
             }
         }
-        Behavior on opacity {
+
+        ParallelAnimation {
+            id: closeAnim
             NumberAnimation {
-                duration: controlRoot.isOpen ? Theme.panelFadeInDuration : Theme.panelFadeOutDuration
+                target: popGroup
+                property: "scale"
+                to: 0.72
+                duration: Theme.panelDepartDuration
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: controlRoot.isOpen ? Theme.panelFadeInCurve : Theme.panelFadeOutCurve
+                easing.bezierCurve: Theme.panelDepartCurve
+            }
+            NumberAnimation {
+                target: popGroup
+                property: "opacity"
+                to: 0.0
+                duration: Theme.panelDepartDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelFadeOutCurve
+            }
+            onFinished: {
+                if (!controlRoot.isOpen) {
+                    controlRoot.panelShown = false;
+                    popGroup.scale = 0.72;
+                    popGroup.opacity = 0.0;
+                }
             }
         }
 

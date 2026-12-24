@@ -20,13 +20,37 @@ PanelWindow {
     id: telemetryRoot
 
     property bool isOpen: false
+    property bool panelShown: false
+    property int openRequestSeq: 0
 
     onIsOpenChanged: {
         SystemTelemetryService.active = isOpen;
+        if (isOpen) {
+            openRequestSeq += 1;
+            const seq = openRequestSeq;
+            if (!panelShown) {
+                mainContainer.y = closedY;
+                panelShown = true;
+                Qt.callLater(function() {
+                    if (telemetryRoot.isOpen && telemetryRoot.openRequestSeq === seq) {
+                        openAnim.restart();
+                    }
+                });
+            } else {
+                closeAnim.stop();
+                openAnim.restart();
+            }
+        } else {
+            openRequestSeq += 1;
+            openAnim.stop();
+            if (panelShown) {
+                closeAnim.restart();
+            }
+        }
     }
 
     WlrLayershell.namespace: "quickshell-telemetry"
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.exclusiveZone: -1
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -36,7 +60,7 @@ PanelWindow {
     }
 
     margins {
-        top: Math.max(0, 54 - Theme.panelSlideMargin)
+        top: 0
         left: 14
     }
 
@@ -66,11 +90,52 @@ PanelWindow {
     readonly property int panelHeight: contentMargin * 2 + headerHeight + cardGap * 4
                                         + heroRowHeight * 2 + midRowHeight + bottomRowHeight
 
+    readonly property int restingTopMargin: Math.round(54 * Theme.uiScale)
+    readonly property int openY: restingTopMargin
+    readonly property int closedY: -panelHeight - 8
+
     implicitWidth: panelWidth
-    implicitHeight: panelHeight + Theme.panelSlideMargin
+    implicitHeight: panelHeight + restingTopMargin
     color: "transparent"
 
-    visible: isOpen || mainContainer.opacity > 0
+    mask: Region {
+        item: telemetryRoot.isOpen && !openAnim.running ? mainContainer : null
+    }
+
+    visible: telemetryRoot.panelShown
+
+    Component.onCompleted: {
+        if (telemetryRoot.isOpen) {
+            panelShown = true;
+            mainContainer.y = openY;
+        }
+    }
+
+    NumberAnimation {
+        id: openAnim
+        target: mainContainer
+        property: "y"
+        to: telemetryRoot.openY
+        duration: Theme.panelArriveDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.panelArriveCurve
+    }
+
+    NumberAnimation {
+        id: closeAnim
+        target: mainContainer
+        property: "y"
+        to: telemetryRoot.closedY
+        duration: Theme.panelDepartDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.panelDepartCurve
+        onFinished: {
+            if (!telemetryRoot.isOpen) {
+                telemetryRoot.panelShown = false;
+                mainContainer.y = telemetryRoot.closedY;
+            }
+        }
+    }
 
     // ── Storage mount selector (no model mutation, pure UI state) ────────
     property int storageIndex: 0
@@ -192,10 +257,10 @@ PanelWindow {
         clip: true
 
         Behavior on fillFraction {
-            NumberAnimation { duration: 620; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.meterDuration; easing.type: Easing.OutCubic }
         }
         Behavior on fillTint {
-            ColorAnimation { duration: 400 }
+            ColorAnimation { duration: Theme.meterDuration; easing.type: Easing.OutCubic }
         }
 
         // Horizontal fill: a soft gradient from the left edge to the leading
@@ -277,7 +342,7 @@ PanelWindow {
         renderStrategy: Canvas.Cooperative
 
         Behavior on value {
-            NumberAnimation { duration: 620; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.meterDuration; easing.type: Easing.OutCubic }
         }
 
         onValueChanged: arc.requestPaint()
@@ -503,30 +568,12 @@ PanelWindow {
         id: mainContainer
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
         height: telemetryRoot.panelHeight
+        y: telemetryRoot.closedY
         radius: Math.round(Theme.radiusPanel * Theme.uiScale)
         color: Theme.panelBgSoft
         border.width: 0
-
-        opacity: telemetryRoot.isOpen ? 1.0 : 0.0
-        transform: Translate {
-            y: telemetryRoot.isOpen ? 0 : -Theme.panelSlideMargin
-            Behavior on y {
-                NumberAnimation {
-                    duration: telemetryRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: telemetryRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
-                }
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: telemetryRoot.isOpen ? Theme.panelFadeInDuration : Theme.panelFadeOutDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: telemetryRoot.isOpen ? Theme.panelFadeInCurve : Theme.panelFadeOutCurve
-            }
-        }
+        opacity: 1.0
 
         ColumnLayout {
             anchors.fill: parent
@@ -838,6 +885,12 @@ PanelWindow {
                                     radius: height / 2
                                     color: mountMouse.containsMouse
                                            ? Theme.cardBgHover : Theme.cardInset
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: Theme.hoverDuration
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
                                     border.width: 0
 
                                     Text {
@@ -1159,7 +1212,7 @@ PanelWindow {
                                     color: SystemTelemetryService.batteryPercent < 20
                                            ? Theme.urgent : Theme.accent
                                     Behavior on height {
-                                        NumberAnimation { duration: 420; easing.type: Easing.OutCubic }
+                                        NumberAnimation { duration: Theme.meterDuration; easing.type: Easing.OutCubic }
                                     }
                                 }
                             }

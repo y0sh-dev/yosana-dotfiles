@@ -262,6 +262,7 @@ Item {
                         ? Theme.cardBgPressed
                         : (notifyToggleMouse.containsMouse ? Theme.cardBgHover : "transparent")
                     border.width: 0
+                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
 
                     Text {
                         anchors.centerIn: parent
@@ -744,6 +745,7 @@ Item {
                         ? Theme.cardBgPressed
                         : (toolsSkipMouse.containsMouse ? Theme.cardBgHover : "transparent")
                     border.width: 0
+                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
                     scale: toolsSkipMouse.pressed ? 0.985 : 1.0
 
                     Behavior on scale { NumberAnimation { duration: 80 } }
@@ -778,6 +780,7 @@ Item {
                         ? (toolsLapMouse.pressed ? Theme.cardBgPressed : Theme.cardBgHover)
                         : "transparent"
                     border.width: 0
+                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
                     scale: toolsLapMouse.pressed ? 0.985 : 1.0
 
                     Behavior on scale { NumberAnimation { duration: 80 } }
@@ -813,6 +816,7 @@ Item {
                         ? Theme.cardBgPressed
                         : (toolsResetMouse.containsMouse ? Theme.cardBgHover : "transparent")
                     border.width: 0
+                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
                     scale: toolsResetMouse.pressed ? 0.985 : 1.0
 
                     Behavior on scale { NumberAnimation { duration: 80 } }
@@ -1202,6 +1206,7 @@ Item {
                                 ? Theme.cardBgHover
                                 : "transparent")
                         border.width: 0
+                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
 
                         Text {
                             id: refreshLabel
@@ -1435,6 +1440,7 @@ Item {
                             ? Theme.cardBgPressed
                             : (copyMemoMouse.containsMouse ? Theme.cardBgHover : "transparent")
                         border.width: 0
+                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
 
                         Text {
                             id: copyMemoLabel
@@ -1464,6 +1470,7 @@ Item {
                             ? Theme.cardBgPressed
                             : (clearMemoMouse.containsMouse ? Theme.cardBgHover : "transparent")
                         border.width: 0
+                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
 
                         Text {
                             id: clearMemoLabel

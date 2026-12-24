@@ -15,6 +15,8 @@ PanelWindow {
     id: networkPanelRoot
 
     property bool isOpen: false
+    property bool panelShown: false
+    property int openRequestSeq: 0
     // "uplink" | "recon" | "peripherals" | "mesh"
     property string mode: "uplink"
 
@@ -24,6 +26,28 @@ PanelWindow {
             mode = "uplink";
         } else if (mode === "peripherals") {
             BluetoothService.refresh();
+        }
+        if (isOpen) {
+            openRequestSeq += 1;
+            const seq = openRequestSeq;
+            if (!panelShown) {
+                mainContainer.y = closedY;
+                panelShown = true;
+                Qt.callLater(function() {
+                    if (networkPanelRoot.isOpen && networkPanelRoot.openRequestSeq === seq) {
+                        openAnim.restart();
+                    }
+                });
+            } else {
+                closeAnim.stop();
+                openAnim.restart();
+            }
+        } else {
+            openRequestSeq += 1;
+            openAnim.stop();
+            if (panelShown) {
+                closeAnim.restart();
+            }
         }
     }
 
@@ -40,8 +64,6 @@ PanelWindow {
                                  ? WlrKeyboardFocus.OnDemand
                                  : WlrKeyboardFocus.None
 
-    readonly property int slideTrack: Math.round(14 * Theme.uiScale)
-
     anchors {
         bottom: true
         right: true
@@ -52,42 +74,66 @@ PanelWindow {
         right: 14
     }
 
+    readonly property int panelHeight: Math.round(568 * Theme.uiScale)
+    // Preserve the historical 24px resting gap above the bottom screen edge.
+    readonly property int restingBottomMargin: Math.round(24 * Theme.uiScale)
+    readonly property int openY: 0
+    readonly property int closedY: implicitHeight + 8
+
     // Fixed instrument dimensions. Height is locked so sub-views never jump.
-    // Bottom track space absorbs the slide-up offset without clipping the panel.
     implicitWidth: Math.round(680 * Theme.uiScale)
-    implicitHeight: Math.round(568 * Theme.uiScale) + slideTrack
+    implicitHeight: panelHeight + restingBottomMargin
     color: "transparent"
 
-    visible: isOpen || mainContainer.opacity > 0
+    mask: Region {
+        item: networkPanelRoot.isOpen && !openAnim.running ? mainContainer : null
+    }
+
+    visible: networkPanelRoot.panelShown
+
+    Component.onCompleted: {
+        if (networkPanelRoot.isOpen) {
+            panelShown = true;
+            mainContainer.y = openY;
+        }
+    }
+
+    NumberAnimation {
+        id: openAnim
+        target: mainContainer
+        property: "y"
+        to: networkPanelRoot.openY
+        duration: Theme.panelArriveDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.panelArriveCurve
+    }
+
+    NumberAnimation {
+        id: closeAnim
+        target: mainContainer
+        property: "y"
+        to: networkPanelRoot.closedY
+        duration: Theme.panelDepartDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.panelDepartCurve
+        onFinished: {
+            if (!networkPanelRoot.isOpen) {
+                networkPanelRoot.panelShown = false;
+                mainContainer.y = networkPanelRoot.closedY;
+            }
+        }
+    }
 
     Rectangle {
         id: mainContainer
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: parent.top
-        height: Math.round(568 * Theme.uiScale)
+        height: networkPanelRoot.panelHeight
+        y: networkPanelRoot.closedY
         radius: Math.round(Theme.radiusPanel * Theme.uiScale)
         color: Theme.panelBgSoft
         border.width: 0
-
-        opacity: networkPanelRoot.isOpen ? 1.0 : 0.0
-        transform: Translate {
-            y: networkPanelRoot.isOpen ? 0 : networkPanelRoot.slideTrack
-            Behavior on y {
-                NumberAnimation {
-                    duration: networkPanelRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: networkPanelRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
-                }
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: networkPanelRoot.isOpen ? Theme.panelFadeInDuration : Theme.panelFadeOutDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: networkPanelRoot.isOpen ? Theme.panelFadeInCurve : Theme.panelFadeOutCurve
-            }
-        }
+        opacity: 1.0
 
         ColumnLayout {
             anchors.fill: parent
@@ -111,7 +157,9 @@ PanelWindow {
                         height: 6
                         radius: 3
                         color: NetworkService.isConnected ? Theme.accent : Theme.urgent
-                        Behavior on color { ColorAnimation { duration: 200 } }
+                        Behavior on color {
+                            ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic }
+                        }
                     }
 
                     Text {

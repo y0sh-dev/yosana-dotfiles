@@ -11,6 +11,8 @@ PanelWindow {
     id: audioPanelRoot
 
     property bool isOpen: false
+    property bool panelShown: false
+    property int openRequestSeq: 0
     property string currentPage: "master" // "master" | "outputSinks" | "inputSources" | "appStreams" | "effects"
     property bool overdriveUnlocked: false // Safety lock for >100% volume
     property var runningStreamIds: ({})
@@ -57,6 +59,28 @@ PanelWindow {
         if (!isOpen) {
             currentPage = "master";
         }
+        if (isOpen) {
+            openRequestSeq += 1;
+            const seq = openRequestSeq;
+            if (!panelShown) {
+                mainContainer.y = closedY;
+                panelShown = true;
+                Qt.callLater(function() {
+                    if (audioPanelRoot.isOpen && audioPanelRoot.openRequestSeq === seq) {
+                        openAnim.restart();
+                    }
+                });
+            } else {
+                closeAnim.stop();
+                openAnim.restart();
+            }
+        } else {
+            openRequestSeq += 1;
+            openAnim.stop();
+            if (panelShown) {
+                closeAnim.restart();
+            }
+        }
     }
 
     // PipeWire Defaults
@@ -78,7 +102,7 @@ PanelWindow {
     }
 
     WlrLayershell.namespace: "quickshell-audio"
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.exclusiveZone: -1
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -88,46 +112,70 @@ PanelWindow {
     }
 
     margins {
-        top: Math.max(0, 54 - Theme.panelSlideMargin)
+        top: 0
         right: 14
     }
 
+    readonly property int restingTopMargin: Math.round(54 * Theme.uiScale)
+    readonly property int panelHeight: Math.round(488 * Theme.uiScale)
+    readonly property int openY: restingTopMargin
+    readonly property int closedY: -panelHeight - 8
+
     // Monolithic fixed dimensions preserving the hardware instrument aesthetic (520x488)
-    // Extra top track space prevents surface clipping during slide transitions
+    // Surface starts at physical top edge so full travel clips cleanly off-screen.
     implicitWidth: Math.round(520 * Theme.uiScale)
-    implicitHeight: Math.round(488 * Theme.uiScale) + Theme.panelSlideMargin
+    implicitHeight: panelHeight + restingTopMargin
     color: "transparent"
 
-    visible: isOpen || mainContainer.opacity > 0
+    mask: Region {
+        item: audioPanelRoot.isOpen && !openAnim.running ? mainContainer : null
+    }
+
+    visible: audioPanelRoot.panelShown
+
+    Component.onCompleted: {
+        if (audioPanelRoot.isOpen) {
+            panelShown = true;
+            mainContainer.y = openY;
+        }
+    }
+
+    NumberAnimation {
+        id: openAnim
+        target: mainContainer
+        property: "y"
+        to: audioPanelRoot.openY
+        duration: Theme.panelArriveDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.panelArriveCurve
+    }
+
+    NumberAnimation {
+        id: closeAnim
+        target: mainContainer
+        property: "y"
+        to: audioPanelRoot.closedY
+        duration: Theme.panelDepartDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.panelDepartCurve
+        onFinished: {
+            if (!audioPanelRoot.isOpen) {
+                audioPanelRoot.panelShown = false;
+                mainContainer.y = audioPanelRoot.closedY;
+            }
+        }
+    }
 
     Rectangle {
         id: mainContainer
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: Math.round(488 * Theme.uiScale)
+        height: audioPanelRoot.panelHeight
+        y: audioPanelRoot.closedY
         radius: Math.round(Theme.radiusPanel * Theme.uiScale)
         color: Theme.panelBgSoft
         border.width: 0
-
-        opacity: audioPanelRoot.isOpen ? 1.0 : 0.0
-        transform: Translate {
-            y: audioPanelRoot.isOpen ? 0 : -Theme.panelSlideMargin
-            Behavior on y {
-                NumberAnimation {
-                    duration: audioPanelRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: audioPanelRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
-                }
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: audioPanelRoot.isOpen ? Theme.panelFadeInDuration : Theme.panelFadeOutDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: audioPanelRoot.isOpen ? Theme.panelFadeInCurve : Theme.panelFadeOutCurve
-            }
-        }
+        opacity: 1.0
 
         // Content Area with strict margins
         Item {

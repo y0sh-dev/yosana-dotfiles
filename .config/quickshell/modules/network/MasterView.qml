@@ -197,7 +197,7 @@ Flickable {
                         color: NetworkService.isConnected ? Theme.accent : Theme.urgent
                         font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                         font.family: Theme.fontFamily
-                        Behavior on color { ColorAnimation { duration: 180 } }
+                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
                     }
 
                     Text {
@@ -456,7 +456,7 @@ Flickable {
                                 color: uplinkRoot.dnsActive ? Theme.accent : Theme.subtextDim
                                 font.pixelSize: Math.round(18 * Theme.uiScale)
                                 font.family: Theme.fontFamily
-                                Behavior on color { ColorAnimation { duration: 180 } }
+                                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
                             }
 
                             Text {
@@ -499,7 +499,7 @@ Flickable {
                                 color: uplinkRoot.firewallActive ? Theme.accent : Theme.subtextDim
                                 font.pixelSize: Math.round(18 * Theme.uiScale)
                                 font.family: Theme.fontFamily
-                                Behavior on color { ColorAnimation { duration: 180 } }
+                                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
                             }
 
                             Text {
@@ -543,7 +543,7 @@ Flickable {
                                 color: NetworkService.tailscaleActive ? Theme.accent : Theme.subtextDim
                                 font.pixelSize: Math.round(18 * Theme.uiScale)
                                 font.family: Theme.fontFamily
-                                Behavior on color { ColorAnimation { duration: 180 } }
+                                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
                             }
 
                             Text {
@@ -598,7 +598,7 @@ Flickable {
                                 color: BluetoothService.isPowered ? Theme.accent : Theme.subtextDim
                                 font.pixelSize: Math.round(18 * Theme.uiScale)
                                 font.family: Theme.fontFamily
-                                Behavior on color { ColorAnimation { duration: 180 } }
+                                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
                             }
 
                             Text {
@@ -662,7 +662,7 @@ Flickable {
                         color: uplinkRoot.cakeActive ? Theme.accent : Theme.subtextDim
                         font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                         font.family: Theme.fontFamily
-                        Behavior on color { ColorAnimation { duration: 180 } }
+                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
                     }
 
                     Text {

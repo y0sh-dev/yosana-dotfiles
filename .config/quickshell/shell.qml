@@ -35,6 +35,26 @@ ShellRoot {
         return root.primaryScreen;
     }
 
+    SystemTelemetryPanel {
+        id: telemetryPanel
+        screen: root.primaryScreen
+    }
+
+    ControlCenterPanel {
+        id: controlCenterPanel
+        screen: root.primaryScreen
+    }
+
+    CalendarPopup {
+        id: calendarPopup
+        screen: root.primaryScreen
+    }
+
+    AudioPanel {
+        id: audioPanel
+        screen: root.primaryScreen
+    }
+
     TopBar { 
         screen: root.primaryScreen
         focusedWs: hyprlandLogic.focusedWs
@@ -88,26 +108,6 @@ ShellRoot {
                 networkPanel.isOpen = false
             }
         }
-    }
-
-    SystemTelemetryPanel {
-        id: telemetryPanel
-        screen: root.primaryScreen
-    }
-
-    ControlCenterPanel {
-        id: controlCenterPanel
-        screen: root.primaryScreen
-    }
-
-    CalendarPopup {
-        id: calendarPopup
-        screen: root.primaryScreen
-    }
-
-    AudioPanel {
-        id: audioPanel
-        screen: root.primaryScreen
     }
 
     NetworkPanel {

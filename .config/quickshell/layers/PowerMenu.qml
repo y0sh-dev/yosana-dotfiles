@@ -238,6 +238,7 @@ PanelWindow {
 
         MouseArea {
             anchors.fill: parent
+            enabled: powerMenuRoot.isOpen
             onClicked: {
                 if (powerMenuRoot.viewState === "confirm") {
                     powerMenuRoot.cancelConfirm();
@@ -258,13 +259,15 @@ PanelWindow {
         color: Theme.panelBgSoft // Pure matte obsidian matching Calendar Monolith
         border.width: 0 // Zero harsh white border lines
 
-        scale: powerMenuRoot.isOpen ? 1.0 : 0.96
         opacity: powerMenuRoot.isOpen ? 1.0 : 0.0
-        Behavior on scale {
-            NumberAnimation {
-                duration: powerMenuRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: powerMenuRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
+        transform: Translate {
+            y: powerMenuRoot.isOpen ? 0 : Theme.panelSlideMargin
+            Behavior on y {
+                NumberAnimation {
+                    duration: powerMenuRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: powerMenuRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
+                }
             }
         }
         Behavior on opacity {
@@ -280,9 +283,12 @@ PanelWindow {
         // ====================================================================
         GridView {
             anchors.fill: parent
-            visible: powerMenuRoot.viewState === "grid"
+            visible: opacity > 0.01
+            enabled: powerMenuRoot.viewState === "grid"
             opacity: powerMenuRoot.viewState === "grid" ? 1.0 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.viewFadeDuration; easing.type: Easing.OutCubic }
+            }
             actions: powerMenuRoot.actions
             onActionSelected: function(act) { powerMenuRoot.requestConfirm(act); }
             onCancelRequested: { powerMenuRoot.isOpen = false; }
@@ -293,9 +299,12 @@ PanelWindow {
         // ====================================================================
         ConfirmView {
             anchors.fill: parent
-            visible: powerMenuRoot.viewState === "confirm"
+            visible: opacity > 0.01
+            enabled: powerMenuRoot.viewState === "confirm"
             opacity: powerMenuRoot.viewState === "confirm" ? 1.0 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.viewFadeDuration; easing.type: Easing.OutCubic }
+            }
             pendingAction: powerMenuRoot.pendingAction
             onConfirmed: powerMenuRoot.executePending()
             onCancelled: powerMenuRoot.cancelConfirm()
