@@ -20,9 +20,33 @@ PanelWindow {
     id: telemetryRoot
 
     property bool isOpen: false
+    property bool panelShown: false
+    property int openRequestSeq: 0
 
     onIsOpenChanged: {
         SystemTelemetryService.active = isOpen;
+        if (isOpen) {
+            openRequestSeq += 1;
+            const seq = openRequestSeq;
+            if (!panelShown) {
+                mainContainer.y = closedY;
+                panelShown = true;
+                Qt.callLater(function() {
+                    if (telemetryRoot.isOpen && telemetryRoot.openRequestSeq === seq) {
+                        openAnim.restart();
+                    }
+                });
+            } else {
+                closeAnim.stop();
+                openAnim.restart();
+            }
+        } else {
+            openRequestSeq += 1;
+            openAnim.stop();
+            if (panelShown) {
+                closeAnim.restart();
+            }
+        }
     }
 
     WlrLayershell.namespace: "quickshell-telemetry"
@@ -67,16 +91,51 @@ PanelWindow {
                                         + heroRowHeight * 2 + midRowHeight + bottomRowHeight
 
     readonly property int restingTopMargin: Math.round(54 * Theme.uiScale)
+    readonly property int openY: restingTopMargin
+    readonly property int closedY: -panelHeight - 8
 
     implicitWidth: panelWidth
     implicitHeight: panelHeight + restingTopMargin
     color: "transparent"
 
     mask: Region {
-        item: mainContainer
+        item: telemetryRoot.isOpen && !openAnim.running ? mainContainer : null
     }
 
-    visible: isOpen || mainContainer.y > -panelHeight
+    visible: telemetryRoot.panelShown
+
+    Component.onCompleted: {
+        if (telemetryRoot.isOpen) {
+            panelShown = true;
+            mainContainer.y = openY;
+        }
+    }
+
+    NumberAnimation {
+        id: openAnim
+        target: mainContainer
+        property: "y"
+        to: telemetryRoot.openY
+        duration: Theme.panelArriveDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.panelArriveCurve
+    }
+
+    NumberAnimation {
+        id: closeAnim
+        target: mainContainer
+        property: "y"
+        to: telemetryRoot.closedY
+        duration: Theme.panelDepartDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.panelDepartCurve
+        onFinished: {
+            if (!telemetryRoot.isOpen) {
+                telemetryRoot.panelShown = false;
+                mainContainer.y = telemetryRoot.closedY;
+            }
+        }
+    }
 
     // ── Storage mount selector (no model mutation, pure UI state) ────────
     property int storageIndex: 0
@@ -510,14 +569,7 @@ PanelWindow {
         anchors.left: parent.left
         anchors.right: parent.right
         height: telemetryRoot.panelHeight
-        y: telemetryRoot.isOpen ? telemetryRoot.restingTopMargin : -telemetryRoot.panelHeight - 8
-        Behavior on y {
-            NumberAnimation {
-                duration: telemetryRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: telemetryRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
-            }
-        }
+        y: telemetryRoot.closedY
         radius: Math.round(Theme.radiusPanel * Theme.uiScale)
         color: Theme.panelBgSoft
         border.width: 0

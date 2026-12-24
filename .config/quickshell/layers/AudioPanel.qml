@@ -11,6 +11,8 @@ PanelWindow {
     id: audioPanelRoot
 
     property bool isOpen: false
+    property bool panelShown: false
+    property int openRequestSeq: 0
     property string currentPage: "master" // "master" | "outputSinks" | "inputSources" | "appStreams" | "effects"
     property bool overdriveUnlocked: false // Safety lock for >100% volume
     property var runningStreamIds: ({})
@@ -57,6 +59,28 @@ PanelWindow {
         if (!isOpen) {
             currentPage = "master";
         }
+        if (isOpen) {
+            openRequestSeq += 1;
+            const seq = openRequestSeq;
+            if (!panelShown) {
+                mainContainer.y = closedY;
+                panelShown = true;
+                Qt.callLater(function() {
+                    if (audioPanelRoot.isOpen && audioPanelRoot.openRequestSeq === seq) {
+                        openAnim.restart();
+                    }
+                });
+            } else {
+                closeAnim.stop();
+                openAnim.restart();
+            }
+        } else {
+            openRequestSeq += 1;
+            openAnim.stop();
+            if (panelShown) {
+                closeAnim.restart();
+            }
+        }
     }
 
     // PipeWire Defaults
@@ -94,6 +118,8 @@ PanelWindow {
 
     readonly property int restingTopMargin: Math.round(54 * Theme.uiScale)
     readonly property int panelHeight: Math.round(488 * Theme.uiScale)
+    readonly property int openY: restingTopMargin
+    readonly property int closedY: -panelHeight - 8
 
     // Monolithic fixed dimensions preserving the hardware instrument aesthetic (520x488)
     // Surface starts at physical top edge so full travel clips cleanly off-screen.
@@ -102,24 +128,50 @@ PanelWindow {
     color: "transparent"
 
     mask: Region {
-        item: mainContainer
+        item: audioPanelRoot.isOpen && !openAnim.running ? mainContainer : null
     }
 
-    visible: isOpen || mainContainer.y > -panelHeight
+    visible: audioPanelRoot.panelShown
+
+    Component.onCompleted: {
+        if (audioPanelRoot.isOpen) {
+            panelShown = true;
+            mainContainer.y = openY;
+        }
+    }
+
+    NumberAnimation {
+        id: openAnim
+        target: mainContainer
+        property: "y"
+        to: audioPanelRoot.openY
+        duration: Theme.panelArriveDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.panelArriveCurve
+    }
+
+    NumberAnimation {
+        id: closeAnim
+        target: mainContainer
+        property: "y"
+        to: audioPanelRoot.closedY
+        duration: Theme.panelDepartDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.panelDepartCurve
+        onFinished: {
+            if (!audioPanelRoot.isOpen) {
+                audioPanelRoot.panelShown = false;
+                mainContainer.y = audioPanelRoot.closedY;
+            }
+        }
+    }
 
     Rectangle {
         id: mainContainer
         anchors.left: parent.left
         anchors.right: parent.right
         height: audioPanelRoot.panelHeight
-        y: audioPanelRoot.isOpen ? audioPanelRoot.restingTopMargin : -audioPanelRoot.panelHeight - 8
-        Behavior on y {
-            NumberAnimation {
-                duration: audioPanelRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: audioPanelRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
-            }
-        }
+        y: audioPanelRoot.closedY
         radius: Math.round(Theme.radiusPanel * Theme.uiScale)
         color: Theme.panelBgSoft
         border.width: 0
