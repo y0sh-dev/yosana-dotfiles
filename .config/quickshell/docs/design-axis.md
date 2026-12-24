@@ -3,8 +3,8 @@
 Concise reference distilled from Apple HIG principles and adapted to this dotfiles' dark, unmanned-station aesthetic (`PHILOSOPHY.md`). Rules are starting points — any deviation must be justifiable in one sentence.
 
 ## 1. Surfaces & Depth
-- **Outer panel shell**: `color: Theme.panelBgSoft`, `border.width: 0`, `radius: Math.round(Theme.radiusPanel * Theme.uiScale)`.
-- **Inner Bento cards**: `color: Qt.rgba(1, 1, 1, 0.045)`, `border.width: 0`. Avoid nesting bordered boxes inside bordered boxes.
+- **Outer panel shell**: `color: Theme.panelBgSoft` (`Qt.rgba(0, 0, 0, 0.84)` matte frosted black), `border.width: 0`, `radius: Math.round(Theme.radiusPanel * Theme.uiScale)`.
+- **Inner Bento cards**: `color: Theme.cardBg` (`Qt.rgba(1, 1, 1, 0.055)`), `border.width: 0`. Avoid nesting bordered boxes inside bordered boxes.
 - **Concentric radius**: inner radius = outer radius minus padding (`Theme.radiusPanel` 18 / `Theme.radiusWindow` 14 / `Theme.radiusPill` 10 / `Theme.radiusSmall` 6).
 - **Dark-only**: Do not design for light-theme inversion. Guard contrast against arbitrary Pywal wallpapers (`Theme.contrastRatio()`).
 
