@@ -190,17 +190,6 @@ PanelWindow {
         antialiasing: true
         clip: true
 
-        Rectangle {
-            height: 1
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: parent.radius
-            anchors.rightMargin: parent.radius
-            color: Theme.cardHighlightTop
-            z: 5
-        }
-
         Behavior on fillFraction {
             NumberAnimation { duration: 620; easing.type: Easing.OutCubic }
         }
