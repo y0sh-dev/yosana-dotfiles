@@ -26,7 +26,7 @@ PanelWindow {
     }
 
     WlrLayershell.namespace: "quickshell-telemetry"
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.exclusiveZone: -1
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -36,7 +36,7 @@ PanelWindow {
     }
 
     margins {
-        top: Math.max(0, 54 - Theme.panelSlideMargin)
+        top: 0
         left: 14
     }
 
@@ -66,11 +66,17 @@ PanelWindow {
     readonly property int panelHeight: contentMargin * 2 + headerHeight + cardGap * 4
                                         + heroRowHeight * 2 + midRowHeight + bottomRowHeight
 
+    readonly property int restingTopMargin: Math.round(54 * Theme.uiScale)
+
     implicitWidth: panelWidth
-    implicitHeight: panelHeight + Theme.panelSlideMargin
+    implicitHeight: panelHeight + restingTopMargin
     color: "transparent"
 
-    visible: isOpen || mainContainer.opacity > 0
+    mask: Region {
+        item: mainContainer
+    }
+
+    visible: isOpen || mainContainer.y > -panelHeight
 
     // ── Storage mount selector (no model mutation, pure UI state) ────────
     property int storageIndex: 0
@@ -503,30 +509,19 @@ PanelWindow {
         id: mainContainer
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
         height: telemetryRoot.panelHeight
+        y: telemetryRoot.isOpen ? telemetryRoot.restingTopMargin : -telemetryRoot.panelHeight - 8
+        Behavior on y {
+            NumberAnimation {
+                duration: telemetryRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: telemetryRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
+            }
+        }
         radius: Math.round(Theme.radiusPanel * Theme.uiScale)
         color: Theme.panelBgSoft
         border.width: 0
-
-        opacity: telemetryRoot.isOpen ? 1.0 : 0.0
-        transform: Translate {
-            y: telemetryRoot.isOpen ? 0 : -Theme.panelSlideMargin
-            Behavior on y {
-                NumberAnimation {
-                    duration: telemetryRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: telemetryRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
-                }
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: telemetryRoot.isOpen ? Theme.panelFadeInDuration : Theme.panelFadeOutDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: telemetryRoot.isOpen ? Theme.panelFadeInCurve : Theme.panelFadeOutCurve
-            }
-        }
+        opacity: 1.0
 
         ColumnLayout {
             anchors.fill: parent

@@ -89,9 +89,9 @@ QtObject {
     // Panel Transit Animation Tokens (Synchronized with Hyprland trainArrive / trainDepart)
     // Motion and opacity are decoupled so panels arrive as solid objects rather than fading from depth,
     // and accelerate out before fading at the tail of departure.
-    readonly property int panelSlideMargin: Math.round(24 * uiScale)
-    readonly property int panelArriveDuration: 360
-    readonly property int panelDepartDuration: 300
+    readonly property int panelSlideMargin: Math.round(56 * uiScale)
+    readonly property int panelArriveDuration: 420
+    readonly property int panelDepartDuration: 340
     readonly property int panelFadeInDuration: 140
     readonly property int panelFadeOutDuration: 300
     readonly property list<real> panelArriveCurve: [0.28, 0.01, 0.12, 1.0, 1.0, 1.0]

@@ -365,6 +365,14 @@ PanelWindow {
     implicitHeight: controlRoot.tabHeight + controlRoot.tabGap + controlRoot.mainContainerHeight + Theme.panelSlideMargin
     color: "transparent"
 
+    // Keep the floating deck and bottom tab strip clickable without stealing clicks in the slide margin.
+    mask: Region {
+        regions: [
+            Region { item: mainContainer },
+            Region { item: tabStrip }
+        ]
+    }
+
     visible: isOpen || panelGroup.opacity > 0
 
     Item {

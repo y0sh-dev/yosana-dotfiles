@@ -78,7 +78,7 @@ PanelWindow {
     }
 
     WlrLayershell.namespace: "quickshell-audio"
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.exclusiveZone: -1
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -88,46 +88,42 @@ PanelWindow {
     }
 
     margins {
-        top: Math.max(0, 54 - Theme.panelSlideMargin)
+        top: 0
         right: 14
     }
 
+    readonly property int restingTopMargin: Math.round(54 * Theme.uiScale)
+    readonly property int panelHeight: Math.round(488 * Theme.uiScale)
+
     // Monolithic fixed dimensions preserving the hardware instrument aesthetic (520x488)
-    // Extra top track space prevents surface clipping during slide transitions
+    // Surface starts at physical top edge so full travel clips cleanly off-screen.
     implicitWidth: Math.round(520 * Theme.uiScale)
-    implicitHeight: Math.round(488 * Theme.uiScale) + Theme.panelSlideMargin
+    implicitHeight: panelHeight + restingTopMargin
     color: "transparent"
 
-    visible: isOpen || mainContainer.opacity > 0
+    mask: Region {
+        item: mainContainer
+    }
+
+    visible: isOpen || mainContainer.y > -panelHeight
 
     Rectangle {
         id: mainContainer
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: Math.round(488 * Theme.uiScale)
+        height: audioPanelRoot.panelHeight
+        y: audioPanelRoot.isOpen ? audioPanelRoot.restingTopMargin : -audioPanelRoot.panelHeight - 8
+        Behavior on y {
+            NumberAnimation {
+                duration: audioPanelRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: audioPanelRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
+            }
+        }
         radius: Math.round(Theme.radiusPanel * Theme.uiScale)
         color: Theme.panelBgSoft
         border.width: 0
-
-        opacity: audioPanelRoot.isOpen ? 1.0 : 0.0
-        transform: Translate {
-            y: audioPanelRoot.isOpen ? 0 : -Theme.panelSlideMargin
-            Behavior on y {
-                NumberAnimation {
-                    duration: audioPanelRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: audioPanelRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
-                }
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: audioPanelRoot.isOpen ? Theme.panelFadeInDuration : Theme.panelFadeOutDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: audioPanelRoot.isOpen ? Theme.panelFadeInCurve : Theme.panelFadeOutCurve
-            }
-        }
+        opacity: 1.0
 
         // Content Area with strict margins
         Item {

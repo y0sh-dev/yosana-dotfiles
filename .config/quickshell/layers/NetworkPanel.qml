@@ -50,42 +50,38 @@ PanelWindow {
         right: 14
     }
 
+    readonly property int panelHeight: Math.round(568 * Theme.uiScale)
+    // Preserve the historical 24px resting gap above the bottom screen edge.
+    readonly property int restingBottomMargin: Math.round(24 * Theme.uiScale)
+
     // Fixed instrument dimensions. Height is locked so sub-views never jump.
-    // Bottom track space absorbs the slide-up offset without clipping the panel.
     implicitWidth: Math.round(680 * Theme.uiScale)
-    implicitHeight: Math.round(568 * Theme.uiScale) + Theme.panelSlideMargin
+    implicitHeight: panelHeight + restingBottomMargin
     color: "transparent"
 
-    visible: isOpen || mainContainer.opacity > 0
+    mask: Region {
+        item: mainContainer
+    }
+
+    visible: isOpen || mainContainer.y < implicitHeight
 
     Rectangle {
         id: mainContainer
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: parent.top
-        height: Math.round(568 * Theme.uiScale)
+        height: networkPanelRoot.panelHeight
+        y: networkPanelRoot.isOpen ? 0 : implicitHeight + 8
+        Behavior on y {
+            NumberAnimation {
+                duration: networkPanelRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: networkPanelRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
+            }
+        }
         radius: Math.round(Theme.radiusPanel * Theme.uiScale)
         color: Theme.panelBgSoft
         border.width: 0
-
-        opacity: networkPanelRoot.isOpen ? 1.0 : 0.0
-        transform: Translate {
-            y: networkPanelRoot.isOpen ? 0 : Theme.panelSlideMargin
-            Behavior on y {
-                NumberAnimation {
-                    duration: networkPanelRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: networkPanelRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
-                }
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: networkPanelRoot.isOpen ? Theme.panelFadeInDuration : Theme.panelFadeOutDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: networkPanelRoot.isOpen ? Theme.panelFadeInCurve : Theme.panelFadeOutCurve
-            }
-        }
+        opacity: 1.0
 
         ColumnLayout {
             anchors.fill: parent
