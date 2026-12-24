@@ -40,8 +40,6 @@ PanelWindow {
                                  ? WlrKeyboardFocus.OnDemand
                                  : WlrKeyboardFocus.None
 
-    readonly property int slideTrack: Math.round(14 * Theme.uiScale)
-
     anchors {
         bottom: true
         right: true
@@ -55,7 +53,7 @@ PanelWindow {
     // Fixed instrument dimensions. Height is locked so sub-views never jump.
     // Bottom track space absorbs the slide-up offset without clipping the panel.
     implicitWidth: Math.round(680 * Theme.uiScale)
-    implicitHeight: Math.round(568 * Theme.uiScale) + slideTrack
+    implicitHeight: Math.round(568 * Theme.uiScale) + Theme.panelSlideMargin
     color: "transparent"
 
     visible: isOpen || mainContainer.opacity > 0
@@ -72,7 +70,7 @@ PanelWindow {
 
         opacity: networkPanelRoot.isOpen ? 1.0 : 0.0
         transform: Translate {
-            y: networkPanelRoot.isOpen ? 0 : networkPanelRoot.slideTrack
+            y: networkPanelRoot.isOpen ? 0 : Theme.panelSlideMargin
             Behavior on y {
                 NumberAnimation {
                     duration: networkPanelRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
@@ -111,7 +109,9 @@ PanelWindow {
                         height: 6
                         radius: 3
                         color: NetworkService.isConnected ? Theme.accent : Theme.urgent
-                        Behavior on color { ColorAnimation { duration: 200 } }
+                        Behavior on color {
+                            ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic }
+                        }
                     }
 
                     Text {

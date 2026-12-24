@@ -192,10 +192,10 @@ PanelWindow {
         clip: true
 
         Behavior on fillFraction {
-            NumberAnimation { duration: 620; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.meterDuration; easing.type: Easing.OutCubic }
         }
         Behavior on fillTint {
-            ColorAnimation { duration: 400 }
+            ColorAnimation { duration: Theme.meterDuration; easing.type: Easing.OutCubic }
         }
 
         // Horizontal fill: a soft gradient from the left edge to the leading
@@ -277,7 +277,7 @@ PanelWindow {
         renderStrategy: Canvas.Cooperative
 
         Behavior on value {
-            NumberAnimation { duration: 620; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.meterDuration; easing.type: Easing.OutCubic }
         }
 
         onValueChanged: arc.requestPaint()
@@ -838,6 +838,12 @@ PanelWindow {
                                     radius: height / 2
                                     color: mountMouse.containsMouse
                                            ? Theme.cardBgHover : Theme.cardInset
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: Theme.hoverDuration
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
                                     border.width: 0
 
                                     Text {
@@ -1159,7 +1165,7 @@ PanelWindow {
                                     color: SystemTelemetryService.batteryPercent < 20
                                            ? Theme.urgent : Theme.accent
                                     Behavior on height {
-                                        NumberAnimation { duration: 420; easing.type: Easing.OutCubic }
+                                        NumberAnimation { duration: Theme.meterDuration; easing.type: Easing.OutCubic }
                                     }
                                 }
                             }

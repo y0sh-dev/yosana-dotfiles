@@ -99,6 +99,12 @@ QtObject {
     readonly property list<real> panelFadeInCurve: [0.25, 0.05, 0.20, 1.0, 1.0, 1.0]
     readonly property list<real> panelFadeOutCurve: [0.75, 0.0, 0.95, 0.15, 1.0, 1.0]
 
+    // Micro-interaction Tokens (Snappy hover/press/view feedback)
+    readonly property int hoverDuration: 120
+    readonly property int pressDuration: 80
+    readonly property int viewFadeDuration: 140
+    readonly property int meterDuration: 360
+
     // Metrics & Typography
     property int barHeight: 48
     property int islandHeight: 40
