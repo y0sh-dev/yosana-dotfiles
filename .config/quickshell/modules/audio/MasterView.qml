@@ -352,14 +352,17 @@ ColumnLayout {
 
                 Text {
                     Layout.alignment: Qt.AlignVCenter
+                    verticalAlignment: Text.AlignVCenter
                     text: masterViewRoot.outMuted ? "󰖁" : "󰕾"
                     color: masterViewRoot.outMuted ? Theme.urgent : Theme.accent
-                    font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * Theme.uiScale))
+                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                     font.family: Theme.fontFamily
                     Behavior on color { ColorAnimation { duration: 150 } }
                 }
 
                 Text {
+                    Layout.alignment: Qt.AlignVCenter
+                    verticalAlignment: Text.AlignVCenter
                     text: "OUTPUT"
                     color: Theme.subtextDim
                     font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
@@ -764,14 +767,17 @@ ColumnLayout {
 
                 Text {
                     Layout.alignment: Qt.AlignVCenter
+                    verticalAlignment: Text.AlignVCenter
                     text: masterViewRoot.inMuted ? "󰍭" : "󰍬"
                     color: masterViewRoot.inMuted ? Theme.urgent : Theme.accent
-                    font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * Theme.uiScale))
+                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                     font.family: Theme.fontFamily
                     Behavior on color { ColorAnimation { duration: 150 } }
                 }
 
                 Text {
+                    Layout.alignment: Qt.AlignVCenter
+                    verticalAlignment: Text.AlignVCenter
                     text: "INPUT"
                     color: Theme.subtextDim
                     font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
