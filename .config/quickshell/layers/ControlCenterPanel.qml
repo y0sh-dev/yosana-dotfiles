@@ -360,12 +360,15 @@ PanelWindow {
     readonly property int timerExpandedHeight: Math.round(96 * Theme.uiScale)
     readonly property int editRowHeight: Math.round(48 * Theme.uiScale)
 
+    // Resting deck size plus overshoot padding so the 1.06 pop scale never clips.
+    readonly property int popGroupHeight: controlRoot.tabHeight + controlRoot.tabGap + controlRoot.mainContainerHeight
+
     // Constant expression of Theme.uiScale only — never tracks content height
-    implicitWidth: controlRoot.panelWidth
-    implicitHeight: controlRoot.tabHeight + controlRoot.tabGap + controlRoot.mainContainerHeight + Theme.panelSlideMargin
+    implicitWidth: controlRoot.panelWidth + Math.round(controlRoot.panelWidth * 0.08)
+    implicitHeight: controlRoot.popGroupHeight + Math.round(controlRoot.popGroupHeight * 0.08)
     color: "transparent"
 
-    // Keep the floating deck and bottom tab strip clickable without stealing clicks in the slide margin.
+    // Keep the floating deck and bottom tab strip clickable without stealing clicks in the pop padding.
     mask: Region {
         regions: [
             Region { item: mainContainer },
@@ -373,29 +376,28 @@ PanelWindow {
         ]
     }
 
-    visible: isOpen || panelGroup.opacity > 0
+    visible: isOpen || popGroup.opacity > 0.01
 
     Item {
-        id: panelGroup
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: controlRoot.tabHeight + controlRoot.tabGap + controlRoot.mainContainerHeight
+        id: popGroup
+        anchors.centerIn: parent
+        width: controlRoot.panelWidth
+        height: controlRoot.popGroupHeight
+        transformOrigin: Item.Center
 
+        scale: controlRoot.isOpen ? 1.0 : 0.86
         opacity: controlRoot.isOpen ? 1.0 : 0.0
-        transform: Translate {
-            y: controlRoot.isOpen ? 0 : -Theme.panelSlideMargin
-            Behavior on y {
-                NumberAnimation {
-                    duration: controlRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: controlRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
-                }
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: controlRoot.isOpen ? Theme.panelPopDuration : Theme.panelDepartDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: controlRoot.isOpen ? Theme.panelPopCurve : Theme.panelDepartCurve
             }
         }
         Behavior on opacity {
             NumberAnimation {
-                duration: controlRoot.isOpen ? Theme.panelFadeInDuration : Theme.panelFadeOutDuration
+                duration: controlRoot.isOpen ? 180 : 220
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: controlRoot.isOpen ? Theme.panelFadeInCurve : Theme.panelFadeOutCurve
             }
