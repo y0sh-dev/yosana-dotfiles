@@ -90,12 +90,12 @@ QtObject {
     // Motion and opacity are decoupled so panels arrive as solid objects rather than fading from depth,
     // and accelerate out before fading at the tail of departure.
     readonly property int panelSlideMargin: Math.round(56 * uiScale)
-    readonly property int panelArriveDuration: 420
-    readonly property int panelDepartDuration: 280
+    readonly property int panelArriveDuration: 460
+    readonly property int panelDepartDuration: 360
     readonly property int panelFadeInDuration: 140
     readonly property int panelFadeOutDuration: 300
-    readonly property list<real> panelArriveCurve: [0.28, 0.01, 0.12, 1.0, 1.0, 1.0]
-    readonly property list<real> panelDepartCurve: [0.55, 0.02, 0.92, 0.16, 1.0, 1.0]
+    readonly property list<real> panelArriveCurve: [0.08, 0.90, 0.18, 1.0, 1.0, 1.0]
+    readonly property list<real> panelDepartCurve: [0.64, 0.0, 0.92, 0.25, 1.0, 1.0]
     readonly property list<real> panelFadeInCurve: [0.25, 0.05, 0.20, 1.0, 1.0, 1.0]
     readonly property list<real> panelFadeOutCurve: [0.55, 0.02, 0.92, 0.16, 1.0, 1.0]
     readonly property var railSlideCurve: [0.20, 0.03, 0.14, 1.0, 1.0, 1.0]
