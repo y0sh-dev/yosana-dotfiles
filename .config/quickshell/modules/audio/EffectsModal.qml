@@ -113,12 +113,11 @@ ColumnLayout {
             implicitWidth: 84
             implicitHeight: 32
             radius: 8
-            color: backMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-            border.color: backMouse.containsMouse ? Theme.accent : Theme.border
-            border.width: 1
+            color: backMouse.pressed ? Theme.cardBgPressed
+                 : (backMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+            border.width: 0
 
             Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
 
             RowLayout {
                 anchors.centerIn: parent
@@ -126,7 +125,7 @@ ColumnLayout {
 
                 Text {
                     text: "‹"
-                    color: backMouse.containsMouse ? Theme.accent : Theme.fg
+                    color: backMouse.pressed ? Theme.fg : (backMouse.containsMouse ? Theme.accent : Theme.fg)
                     font.pixelSize: Theme.fontSubtitle
                     font.bold: true
                     font.family: Theme.fontFamily
@@ -136,7 +135,7 @@ ColumnLayout {
 
                 Text {
                     text: "Back"
-                    color: backMouse.containsMouse ? Theme.accent : Theme.fgSoft
+                    color: backMouse.pressed ? Theme.fg : (backMouse.containsMouse ? Theme.accent : Theme.fgSoft)
                     font.pixelSize: Theme.fontBody
                     font.bold: true
                     font.family: Theme.fontFamily
@@ -172,12 +171,11 @@ ColumnLayout {
             implicitWidth: openAppLayout.implicitWidth + 18
             implicitHeight: 32
             radius: 8
-            color: openAppMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-            border.color: openAppMouse.containsMouse ? Theme.accent : Theme.border
-            border.width: 1
+            color: openAppMouse.pressed ? Theme.cardBgPressed
+                 : (openAppMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+            border.width: 0
 
             Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
 
             RowLayout {
                 id: openAppLayout
@@ -186,14 +184,14 @@ ColumnLayout {
 
                 Text {
                     text: "󰓃"
-                    color: openAppMouse.containsMouse ? Theme.accent : Theme.fgSoft
+                    color: openAppMouse.pressed ? Theme.fg : (openAppMouse.containsMouse ? Theme.accent : Theme.fgSoft)
                     font.pixelSize: Theme.fontBody
                     font.family: Theme.fontFamily
                 }
 
                 Text {
                     text: "Open App ↗"
-                    color: openAppMouse.containsMouse ? Theme.fg : Theme.fgSoft
+                    color: openAppMouse.pressed ? Theme.fg : (openAppMouse.containsMouse ? Theme.fg : Theme.fgSoft)
                     font.pixelSize: Theme.fontCaption
                     font.bold: true
                     font.family: Theme.fontFamily
@@ -275,12 +273,14 @@ ColumnLayout {
             implicitHeight: 50
             radius: 10
             readonly property bool isActive: effectsRoot.activeInputPreset === "Voice_Clean"
-            color: isActive ? Theme.surfaceHover : (c1Mouse.containsMouse ? Theme.surface : "transparent")
-            border.color: isActive ? Theme.accent : (c1Mouse.containsMouse ? Theme.border : "transparent")
-            border.width: 1
+            readonly property color baseCard: c1Mouse.pressed ? Theme.cardBgPressed
+                                               : (c1Mouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+            color: isActive
+                   ? Qt.tint(baseCard, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16))
+                   : baseCard
+            border.width: 0
 
             Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
 
             RowLayout {
                 anchors.fill: parent
@@ -308,9 +308,8 @@ ColumnLayout {
                     implicitWidth: 48
                     implicitHeight: 24
                     radius: 12
-                    color: parent.parent.isActive ? Theme.accent : Qt.rgba(0, 0, 0, 0.45)
-                    border.color: parent.parent.isActive ? Theme.accent : Theme.border
-                    border.width: 1
+                    color: parent.parent.isActive ? Theme.accent : Theme.cardInset
+                    border.width: 0
 
                     Text {
                         anchors.centerIn: parent
@@ -345,12 +344,14 @@ ColumnLayout {
             implicitHeight: 50
             radius: 10
             readonly property bool isActive: effectsRoot.isSidetoneActive
-            color: isActive ? Theme.surfaceHover : (c2Mouse.containsMouse ? Theme.surface : "transparent")
-            border.color: isActive ? Theme.accent : (c2Mouse.containsMouse ? Theme.border : "transparent")
-            border.width: 1
+            readonly property color baseCard: c2Mouse.pressed ? Theme.cardBgPressed
+                                               : (c2Mouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+            color: isActive
+                   ? Qt.tint(baseCard, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16))
+                   : baseCard
+            border.width: 0
 
             Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
 
             RowLayout {
                 anchors.fill: parent
@@ -378,9 +379,8 @@ ColumnLayout {
                     implicitWidth: 48
                     implicitHeight: 24
                     radius: 12
-                    color: parent.parent.isActive ? Theme.accent : Qt.rgba(0, 0, 0, 0.45)
-                    border.color: parent.parent.isActive ? Theme.accent : Theme.border
-                    border.width: 1
+                    color: parent.parent.isActive ? Theme.accent : Theme.cardInset
+                    border.width: 0
 
                     Text {
                         anchors.centerIn: parent
@@ -409,12 +409,14 @@ ColumnLayout {
             implicitHeight: 50
             radius: 10
             readonly property bool isActive: effectsRoot.isAudioSharingActive
-            color: isActive ? Qt.tint(Theme.surface, Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.15)) : (c3Mouse.containsMouse ? Theme.surface : "transparent")
-            border.color: isActive ? Theme.warning : (c3Mouse.containsMouse ? Theme.border : "transparent")
-            border.width: 1
+            readonly property color baseCard: c3Mouse.pressed ? Theme.cardBgPressed
+                                               : (c3Mouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+            color: isActive
+                   ? Qt.tint(baseCard, Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.16))
+                   : baseCard
+            border.width: 0
 
             Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
 
             RowLayout {
                 anchors.fill: parent
@@ -442,9 +444,8 @@ ColumnLayout {
                     implicitWidth: 48
                     implicitHeight: 24
                     radius: 12
-                    color: parent.parent.isActive ? Theme.warning : Qt.rgba(0, 0, 0, 0.45)
-                    border.color: parent.parent.isActive ? Theme.warning : Theme.border
-                    border.width: 1
+                    color: parent.parent.isActive ? Theme.warning : Theme.cardInset
+                    border.width: 0
 
                     Text {
                         anchors.centerIn: parent
@@ -473,12 +474,14 @@ ColumnLayout {
             implicitHeight: 50
             radius: 10
             readonly property bool isActive: effectsRoot.isBypassActive
-            color: isActive ? Qt.tint(Theme.surface, Qt.rgba(Theme.urgent.r, Theme.urgent.g, Theme.urgent.b, 0.15)) : (c4Mouse.containsMouse ? Theme.surface : "transparent")
-            border.color: isActive ? Theme.urgent : (c4Mouse.containsMouse ? Theme.border : "transparent")
-            border.width: 1
+            readonly property color baseCard: c4Mouse.pressed ? Theme.cardBgPressed
+                                               : (c4Mouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+            color: isActive
+                   ? Qt.tint(baseCard, Qt.rgba(Theme.urgent.r, Theme.urgent.g, Theme.urgent.b, 0.16))
+                   : baseCard
+            border.width: 0
 
             Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
 
             RowLayout {
                 anchors.fill: parent
@@ -506,9 +509,8 @@ ColumnLayout {
                     implicitWidth: 48
                     implicitHeight: 24
                     radius: 12
-                    color: parent.parent.isActive ? Theme.urgent : Qt.rgba(0, 0, 0, 0.45)
-                    border.color: parent.parent.isActive ? Theme.urgent : Theme.border
-                    border.width: 1
+                    color: parent.parent.isActive ? Theme.urgent : Theme.cardInset
+                    border.width: 0
 
                     Text {
                         anchors.centerIn: parent
@@ -568,12 +570,14 @@ ColumnLayout {
             implicitHeight: 50
             radius: 10
             readonly property bool isSelected: effectsRoot.activeInputPreset === "Voice_Clean"
-            color: isSelected ? Theme.surfaceHover : (inP1Mouse.containsMouse ? Theme.surface : "transparent")
-            border.color: isSelected ? Theme.accent : (inP1Mouse.containsMouse ? Theme.border : "transparent")
-            border.width: 1
+            readonly property color baseCard: inP1Mouse.pressed ? Theme.cardBgPressed
+                                               : (inP1Mouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+            color: isSelected
+                   ? Qt.tint(baseCard, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16))
+                   : baseCard
+            border.width: 0
 
             Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
 
             RowLayout {
                 anchors.fill: parent
@@ -603,9 +607,8 @@ ColumnLayout {
                     implicitWidth: inP1Text.implicitWidth + 16
                     implicitHeight: 24
                     radius: 12
-                    color: Qt.tint(Theme.surface, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25))
-                    border.color: Theme.accent
-                    border.width: 1
+                    color: Qt.tint(Theme.cardInset, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25))
+                    border.width: 0
 
                     Text {
                         id: inP1Text
@@ -635,12 +638,14 @@ ColumnLayout {
             implicitHeight: 50
             radius: 10
             readonly property bool isSelected: effectsRoot.activeInputPreset === "Voice_Raw"
-            color: isSelected ? Theme.surfaceHover : (inP2Mouse.containsMouse ? Theme.surface : "transparent")
-            border.color: isSelected ? Theme.accent : (inP2Mouse.containsMouse ? Theme.border : "transparent")
-            border.width: 1
+            readonly property color baseCard: inP2Mouse.pressed ? Theme.cardBgPressed
+                                               : (inP2Mouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+            color: isSelected
+                   ? Qt.tint(baseCard, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16))
+                   : baseCard
+            border.width: 0
 
             Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
 
             RowLayout {
                 anchors.fill: parent
@@ -670,9 +675,8 @@ ColumnLayout {
                     implicitWidth: inP2Text.implicitWidth + 16
                     implicitHeight: 24
                     radius: 12
-                    color: Qt.tint(Theme.surface, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25))
-                    border.color: Theme.accent
-                    border.width: 1
+                    color: Qt.tint(Theme.cardInset, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25))
+                    border.width: 0
 
                     Text {
                         id: inP2Text
@@ -733,12 +737,14 @@ ColumnLayout {
             implicitHeight: 50
             radius: 10
             readonly property bool isSelected: effectsRoot.activeOutputPreset === "My-EasyEQ_2+Black"
-            color: isSelected ? Theme.surfaceHover : (outP1Mouse.containsMouse ? Theme.surface : "transparent")
-            border.color: isSelected ? Theme.accent : (outP1Mouse.containsMouse ? Theme.border : "transparent")
-            border.width: 1
+            readonly property color baseCard: outP1Mouse.pressed ? Theme.cardBgPressed
+                                               : (outP1Mouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+            color: isSelected
+                   ? Qt.tint(baseCard, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16))
+                   : baseCard
+            border.width: 0
 
             Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
 
             RowLayout {
                 anchors.fill: parent
@@ -768,9 +774,8 @@ ColumnLayout {
                     implicitWidth: outP1Text.implicitWidth + 16
                     implicitHeight: 24
                     radius: 12
-                    color: Qt.tint(Theme.surface, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25))
-                    border.color: Theme.accent
-                    border.width: 1
+                    color: Qt.tint(Theme.cardInset, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25))
+                    border.width: 0
 
                     Text {
                         id: outP1Text
@@ -800,12 +805,14 @@ ColumnLayout {
             implicitHeight: 50
             radius: 10
             readonly property bool isSelected: effectsRoot.activeOutputPreset === "Flat"
-            color: isSelected ? Theme.surfaceHover : (outP2Mouse.containsMouse ? Theme.surface : "transparent")
-            border.color: isSelected ? Theme.accent : (outP2Mouse.containsMouse ? Theme.border : "transparent")
-            border.width: 1
+            readonly property color baseCard: outP2Mouse.pressed ? Theme.cardBgPressed
+                                               : (outP2Mouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+            color: isSelected
+                   ? Qt.tint(baseCard, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16))
+                   : baseCard
+            border.width: 0
 
             Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
 
             RowLayout {
                 anchors.fill: parent
@@ -835,9 +842,8 @@ ColumnLayout {
                     implicitWidth: outP2Text.implicitWidth + 16
                     implicitHeight: 24
                     radius: 12
-                    color: Qt.tint(Theme.surface, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25))
-                    border.color: Theme.accent
-                    border.width: 1
+                    color: Qt.tint(Theme.cardInset, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25))
+                    border.width: 0
 
                     Text {
                         id: outP2Text

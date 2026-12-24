@@ -26,8 +26,8 @@ ColumnLayout {
 
     spacing: Math.round(12 * Theme.uiScale)
 
-    readonly property color cardBg: Qt.rgba(1, 1, 1, 0.045)
-    readonly property color trackBg: Qt.rgba(255, 255, 255, 0.06)
+    readonly property color cardBg: Theme.cardBg
+    readonly property color trackBg: Theme.cardInset
 
     // EasyEffects DSP Active Presets & Process Reader
     property string activeOutputPreset: "My-EasyEQ_2+Black"
@@ -282,7 +282,7 @@ ColumnLayout {
                     id: appsLabel
                     anchors.centerIn: parent
                     text: "󰘳 Apps (" + masterViewRoot.activeStreamsCount + ")"
-                    color: appsMouse.containsMouse ? Theme.accent : Theme.subtext
+                    color: appsMouse.pressed ? Theme.fg : (appsMouse.containsMouse ? Theme.accent : Theme.subtext)
                     font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                     font.bold: true
                     font.letterSpacing: 0.6
@@ -307,7 +307,7 @@ ColumnLayout {
                     id: eqLabel
                     anchors.centerIn: parent
                     text: "󰓃 EQ"
-                    color: eqMouse.containsMouse ? Theme.accent : Theme.subtext
+                    color: eqMouse.pressed ? Theme.fg : (eqMouse.containsMouse ? Theme.accent : Theme.subtext)
                     font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                     font.bold: true
                     font.letterSpacing: 0.6
@@ -467,6 +467,15 @@ ColumnLayout {
                         implicitWidth: Math.round(40 * Theme.uiScale)
                         implicitHeight: Math.round(40 * Theme.uiScale)
 
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: outIconMouse.pressed ? Theme.cardBgPressed
+                                 : (outIconMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                            border.width: 0
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                        }
+
                         Text {
                             anchors.centerIn: parent
                             text: masterViewRoot.outMuted ? "󰖁" : (masterViewRoot.overdriveUnlocked ? "󰕾⚡" : "󰕾")
@@ -474,7 +483,8 @@ ColumnLayout {
                                    ? Theme.urgent
                                    : (masterViewRoot.overdriveUnlocked
                                       ? Theme.warning
-                                      : (outIconMouse.containsMouse ? Theme.accent : Theme.fgSoft))
+                                      : (outIconMouse.pressed ? Theme.fg
+                                         : (outIconMouse.containsMouse ? Theme.accent : Theme.fgSoft)))
                             font.pixelSize: Math.round(30 * Theme.uiScale)
                             font.family: Theme.fontFamily
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -539,7 +549,7 @@ ColumnLayout {
                                 border.width: 0
                                 color: (!masterViewRoot.outMuted && ((index + 1) / 16.0 <= Math.min(1.0, outPeakMonitor.peak * 1.4)))
                                        ? (index < 10 ? Theme.accent : (index < 13 ? Theme.warning : Theme.tempHot))
-                                       : Qt.rgba(1, 1, 1, 0.07)
+                                       : Theme.cardInset
                                 Behavior on color { ColorAnimation { duration: 60 } }
                             }
                         }
@@ -567,7 +577,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: Math.round(2 * Theme.uiScale)
                 Layout.preferredHeight: 1
-                color: Qt.rgba(1, 1, 1, 0.06)
+                color: Qt.rgba(1, 1, 1, 0.08)
                 border.width: 0
             }
 
@@ -612,12 +622,22 @@ ColumnLayout {
                             implicitWidth: Math.round(20 * Theme.uiScale)
                             implicitHeight: Math.round(20 * Theme.uiScale)
 
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                                color: streamMuteMouse.pressed ? Theme.cardBgPressed
+                                     : (streamMuteMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                                border.width: 0
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                            }
+
                             Text {
                                 anchors.centerIn: parent
                                 text: streamRow.modelData.muted ? "󰖁" : "󰕾"
                                 color: streamRow.modelData.muted
                                        ? Theme.urgent
-                                       : (streamMuteMouse.containsMouse ? Theme.accent : Theme.subtextDim)
+                                       : (streamMuteMouse.pressed ? Theme.fg
+                                          : (streamMuteMouse.containsMouse ? Theme.accent : Theme.subtextDim))
                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 font.family: Theme.fontFamily
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -701,7 +721,7 @@ ColumnLayout {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         text: "+ " + (masterViewRoot.activeStreamsCount - 2) + " more ›"
-                        color: moreStreamsMouse.containsMouse ? Theme.accent : Theme.subtextDim
+                        color: moreStreamsMouse.pressed ? Theme.fg : (moreStreamsMouse.containsMouse ? Theme.accent : Theme.subtextDim)
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                         font.family: Theme.fontFamily
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -844,12 +864,22 @@ ColumnLayout {
                     implicitWidth: Math.round(40 * Theme.uiScale)
                     implicitHeight: Math.round(40 * Theme.uiScale)
 
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                        color: inIconMouse.pressed ? Theme.cardBgPressed
+                             : (inIconMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                        border.width: 0
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                    }
+
                     Text {
                         anchors.centerIn: parent
                         text: masterViewRoot.inMuted ? "󰍭" : "󰍬"
                         color: masterViewRoot.inMuted
                                ? Theme.urgent
-                               : (inIconMouse.containsMouse ? Theme.accent : Theme.fgSoft)
+                               : (inIconMouse.pressed ? Theme.fg
+                                  : (inIconMouse.containsMouse ? Theme.accent : Theme.fgSoft))
                         font.pixelSize: Math.round(30 * Theme.uiScale)
                         font.family: Theme.fontFamily
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -910,7 +940,7 @@ ColumnLayout {
                             border.width: 0
                             color: ((index + 1) / 16.0 <= Math.min(1.0, micPeakMonitor.peak * 1.4))
                                    ? (index < 10 ? Theme.accent : (index < 13 ? Theme.warning : Theme.tempHot))
-                                   : Qt.rgba(1, 1, 1, 0.07)
+                                   : Theme.cardInset
                             Behavior on color { ColorAnimation { duration: 60 } }
                         }
                     }

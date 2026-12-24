@@ -124,12 +124,11 @@ ColumnLayout {
             implicitWidth: Math.round(84 * Theme.uiScale)
             implicitHeight: Math.round(32 * Theme.uiScale)
             radius: Math.round(8 * Theme.uiScale)
-            color: backMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-            border.color: backMouse.containsMouse ? Theme.accent : Theme.border
-            border.width: 1
+            color: backMouse.pressed ? Theme.cardBgPressed
+                 : (backMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+            border.width: 0
 
             Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
 
             RowLayout {
                 anchors.centerIn: parent
@@ -137,7 +136,7 @@ ColumnLayout {
 
                 Text {
                     text: "‹"
-                    color: backMouse.containsMouse ? Theme.accent : Theme.fg
+                    color: backMouse.pressed ? Theme.fg : (backMouse.containsMouse ? Theme.accent : Theme.fg)
                     font.pixelSize: Theme.fontSubtitle
                     font.bold: true
                     font.family: Theme.fontFamily
@@ -147,7 +146,7 @@ ColumnLayout {
 
                 Text {
                     text: "Back"
-                    color: backMouse.containsMouse ? Theme.accent : Theme.fgSoft
+                    color: backMouse.pressed ? Theme.fg : (backMouse.containsMouse ? Theme.accent : Theme.fgSoft)
                     font.pixelSize: Theme.fontBody
                     font.bold: true
                     font.family: Theme.fontFamily
@@ -214,9 +213,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     implicitHeight: 74
                     radius: 12
-                    color: Theme.surface
-                    border.color: Theme.border
-                    border.width: 1
+                    color: Theme.cardBg
+                    border.width: 0
 
                     readonly property real streamVol: modelData.volume
                     readonly property bool streamMuted: modelData.muted
@@ -264,14 +262,19 @@ ColumnLayout {
                                 implicitWidth: 30
                                 implicitHeight: 26
                                 radius: 6
-                                color: streamMuted ? Theme.urgent : (appMuteMouse.containsMouse ? Theme.surfaceHover : "transparent")
-                                border.color: appMuteMouse.containsMouse ? Theme.border : "transparent"
-                                border.width: 1
+                                color: streamMuted ? Theme.urgent
+                                     : (appMuteMouse.pressed ? Theme.cardBgPressed
+                                        : (appMuteMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset))
+                                border.width: 0
+
+                                Behavior on color { ColorAnimation { duration: 120 } }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: streamMuted ? "󰖁" : "󰕾"
-                                    color: streamMuted ? Theme.bgDark : (appMuteMouse.containsMouse ? Theme.accent : Theme.fgSoft)
+                                    color: streamMuted ? Theme.bgDark
+                                         : (appMuteMouse.pressed ? Theme.fg
+                                            : (appMuteMouse.containsMouse ? Theme.accent : Theme.fgSoft))
                                     font.pixelSize: Theme.fontBody
                                     font.family: Theme.fontFamily
                                 }
@@ -308,9 +311,8 @@ ColumnLayout {
                 Layout.fillWidth: true
                 implicitHeight: 90
                 radius: 12
-                color: Theme.surface
-                border.color: Theme.border
-                border.width: 1
+                color: Theme.cardBg
+                border.width: 0
 
                 ColumnLayout {
                     anchors.centerIn: parent
