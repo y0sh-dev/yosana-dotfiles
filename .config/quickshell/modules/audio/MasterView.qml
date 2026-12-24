@@ -350,13 +350,12 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Math.round(8 * Theme.uiScale)
 
-                Rectangle {
+                Text {
                     Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: Math.round(6 * Theme.uiScale)
-                    implicitHeight: Math.round(6 * Theme.uiScale)
-                    radius: width / 2
+                    text: masterViewRoot.outMuted ? "󰖁" : "󰕾"
                     color: masterViewRoot.outMuted ? Theme.urgent : Theme.accent
-                    border.width: 0
+                    font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * Theme.uiScale))
+                    font.family: Theme.fontFamily
                     Behavior on color { ColorAnimation { duration: 150 } }
                 }
 
@@ -763,13 +762,12 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Math.round(8 * Theme.uiScale)
 
-                Rectangle {
+                Text {
                     Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: Math.round(6 * Theme.uiScale)
-                    implicitHeight: Math.round(6 * Theme.uiScale)
-                    radius: width / 2
+                    text: masterViewRoot.inMuted ? "󰍭" : "󰍬"
                     color: masterViewRoot.inMuted ? Theme.urgent : Theme.accent
-                    border.width: 0
+                    font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * Theme.uiScale))
+                    font.family: Theme.fontFamily
                     Behavior on color { ColorAnimation { duration: 150 } }
                 }
 
