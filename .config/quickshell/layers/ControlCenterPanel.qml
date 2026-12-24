@@ -238,39 +238,35 @@ PanelWindow {
         }
     }
 
+    property int openRequestSeq: 0
+
     onIsOpenChanged: {
         if (isOpen) {
             activeTab = "MAIN";
             editMode = false;
             timerExpanded = false;
-            ControlCenterService.syncStates();
             if (!panelShown) {
                 popGroup.scale = 0.86;
                 popGroup.opacity = 0.0;
                 panelShown = true;
-                openStartTimer.restart();
+                openRequestSeq += 1;
+                const seq = openRequestSeq;
+                Qt.callLater(function() {
+                    if (seq === openRequestSeq && controlRoot.isOpen) {
+                        openAnim.restart();
+                    }
+                });
             } else {
-                openStartTimer.stop();
+                openRequestSeq += 1;
                 closeAnim.stop();
                 openAnim.restart();
             }
         } else {
             editMode = false;
-            openStartTimer.stop();
+            openRequestSeq += 1;
             openAnim.stop();
             if (panelShown) {
                 closeAnim.restart();
-            }
-        }
-    }
-
-    Timer {
-        id: openStartTimer
-        interval: 16
-        repeat: false
-        onTriggered: {
-            if (controlRoot.isOpen) {
-                openAnim.restart();
             }
         }
     }
@@ -406,8 +402,8 @@ PanelWindow {
     // Keep the floating deck and bottom tab strip clickable without stealing clicks in the pop padding.
     mask: Region {
         regions: [
-            Region { item: mainContainer },
-            Region { item: tabStrip }
+            Region { item: controlRoot.isOpen ? mainContainer : null },
+            Region { item: controlRoot.isOpen ? tabStrip : null }
         ]
     }
 
@@ -440,6 +436,11 @@ PanelWindow {
                 duration: 220
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelFadeInCurve
+            }
+            onFinished: {
+                if (controlRoot.isOpen) {
+                    ControlCenterService.syncStates();
+                }
             }
         }
 
