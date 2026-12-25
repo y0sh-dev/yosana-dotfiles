@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import "../services"
+import "../components"
 
 // ─────────────────────────────────────────────────────────────────────────
 // SYSTEM TELEMETRY PANEL (Bento instrument board, vertical edition)
@@ -16,43 +17,14 @@ import "../services"
 // threshold breaches. No modes, no scrolling. Polling is owned by
 // SystemTelemetryService and stops completely when the panel is closed.
 // ─────────────────────────────────────────────────────────────────────────
-PanelWindow {
+EdgeDrawer {
     id: telemetryRoot
-
-    property bool isOpen: false
-    property bool panelShown: false
-    property int openRequestSeq: 0
 
     onIsOpenChanged: {
         SystemTelemetryService.active = isOpen;
-        if (isOpen) {
-            openRequestSeq += 1;
-            const seq = openRequestSeq;
-            if (!panelShown) {
-                mainContainer.y = closedY;
-                panelShown = true;
-                Qt.callLater(function() {
-                    if (telemetryRoot.isOpen && telemetryRoot.openRequestSeq === seq) {
-                        openAnim.restart();
-                    }
-                });
-            } else {
-                closeAnim.stop();
-                openAnim.restart();
-            }
-        } else {
-            openRequestSeq += 1;
-            openAnim.stop();
-            if (panelShown) {
-                closeAnim.restart();
-            }
-        }
     }
 
     WlrLayershell.namespace: "quickshell-telemetry"
-    WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.exclusiveZone: -1
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     anchors {
         top: true
@@ -65,7 +37,6 @@ PanelWindow {
     }
 
     // ── Panel metrics ────────────────────────────────────────────────────
-    readonly property int contentMargin: Math.round(20 * Theme.uiScale)
     readonly property int cardGap: Math.round(12 * Theme.uiScale)
     readonly property int cardPadding: Math.round(16 * Theme.uiScale)
     readonly property int cardRadius: Math.round(18 * Theme.uiScale)
@@ -85,57 +56,13 @@ PanelWindow {
                                           ? heroRowHeight
                                           : heroRowHeight * 2 + cardGap
 
-    readonly property int panelWidth: Math.round(600 * Theme.uiScale)
+    edge: "top"
+    panelWidth: Math.round(600 * Theme.uiScale)
     // Derived from the row tokens: 0.75x / 1.5x rounding cannot clip a row.
-    readonly property int panelHeight: contentMargin * 2 + headerHeight + cardGap * 4
-                                        + heroRowHeight * 2 + midRowHeight + bottomRowHeight
-
-    readonly property int restingTopMargin: Math.round(54 * Theme.uiScale)
-    readonly property int openY: restingTopMargin
-    readonly property int closedY: -panelHeight - 8
-
-    implicitWidth: panelWidth
-    implicitHeight: panelHeight + restingTopMargin
-    color: "transparent"
-
-    mask: Region {
-        item: telemetryRoot.isOpen && !openAnim.running ? mainContainer : null
-    }
-
-    visible: telemetryRoot.panelShown
-
-    Component.onCompleted: {
-        if (telemetryRoot.isOpen) {
-            panelShown = true;
-            mainContainer.y = openY;
-        }
-    }
-
-    NumberAnimation {
-        id: openAnim
-        target: mainContainer
-        property: "y"
-        to: telemetryRoot.openY
-        duration: Theme.panelArriveDuration
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Theme.panelArriveCurve
-    }
-
-    NumberAnimation {
-        id: closeAnim
-        target: mainContainer
-        property: "y"
-        to: telemetryRoot.closedY
-        duration: Theme.panelDepartDuration
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Theme.panelDepartCurve
-        onFinished: {
-            if (!telemetryRoot.isOpen) {
-                telemetryRoot.panelShown = false;
-                mainContainer.y = telemetryRoot.closedY;
-            }
-        }
-    }
+    panelHeight: contentMargin * 2 + headerHeight + cardGap * 4
+                 + heroRowHeight * 2 + midRowHeight + bottomRowHeight
+    restingMargin: Math.round(54 * Theme.uiScale)
+    contentMargin: Math.round(20 * Theme.uiScale)
 
     // ── Storage mount selector (no model mutation, pure UI state) ────────
     property int storageIndex: 0
@@ -561,686 +488,670 @@ PanelWindow {
         }
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    // SURFACE
-    // ═══════════════════════════════════════════════════════════════════
-    Rectangle {
-        id: mainContainer
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: telemetryRoot.panelHeight
-        y: telemetryRoot.closedY
-        radius: Math.round(Theme.radiusPanel * Theme.uiScale)
-        color: Theme.panelBgSoft
-        border.width: 0
-        opacity: 1.0
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: telemetryRoot.cardGap
 
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: telemetryRoot.contentMargin
-            spacing: telemetryRoot.cardGap
+        // ═══════════════════════════════════════════════════════════
+        // HEADER — identity, uptime, escape hatches
+        // ═══════════════════════════════════════════════════════════
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: telemetryRoot.headerHeight
 
-            // ═══════════════════════════════════════════════════════════
-            // HEADER — identity, uptime, escape hatches
-            // ═══════════════════════════════════════════════════════════
-            Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: telemetryRoot.headerHeight
+            RowLayout {
+                anchors.fill: parent
+                spacing: Math.round(8 * Theme.uiScale)
+
+                Text {
+                    text: "󰣇"
+                    color: Theme.accent
+                    font.family: Theme.fontFamily
+                    font.pixelSize: telemetryRoot.fs(20)
+                    Layout.alignment: Qt.AlignVCenter
+                }
 
                 RowLayout {
+                    spacing: 0
+                    Layout.alignment: Qt.AlignVCenter
+
+                    Text {
+                        text: "I use "
+                        color: Theme.fgSoft
+                        font.family: Theme.fontFamily
+                        font.pixelSize: telemetryRoot.fs(15)
+                    }
+
+                    Text {
+                        text: SystemTelemetryService.distroName
+                        color: Theme.accent
+                        font.family: Theme.fontFamily
+                        font.pixelSize: telemetryRoot.fs(15)
+                        font.weight: Font.DemiBold
+                    }
+
+                    Text {
+                        text: ", BTW."
+                        color: Theme.fgSoft
+                        font.family: Theme.fontFamily
+                        font.pixelSize: telemetryRoot.fs(15)
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Text {
+                    text: SystemTelemetryService.uptimeText ? ("UP " + SystemTelemetryService.uptimeText) : ""
+                    color: telemetryRoot.mutedText
+                    font.family: Theme.fontFamily
+                    font.pixelSize: telemetryRoot.fs(12)
+                    Layout.alignment: Qt.AlignVCenter
+                }
+
+                Text {
+                    text: "↗ btop"
+                    color: btopMouse.containsMouse ? Theme.fg : telemetryRoot.mutedText
+                    font.family: Theme.fontFamily
+                    font.pixelSize: telemetryRoot.fs(12)
+                    font.weight: Font.DemiBold
+                    Layout.leftMargin: telemetryRoot.dim(6)
+                    Layout.alignment: Qt.AlignVCenter
+
+                    MouseArea {
+                        id: btopMouse
+                        anchors.fill: parent
+                        anchors.margins: -telemetryRoot.dim(5)
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            telemetryRoot.isOpen = false;
+                            Quickshell.execDetached(["kitty", "-e", "btop"]);
+                        }
+                    }
+                }
+
+                // Battery visibility toggle (hardware-gated; the only way
+                // back once the battery card is hidden).
+                Rectangle {
+                    visible: SystemTelemetryService.hasBattery
+                    Layout.preferredWidth: Math.round(22 * Theme.uiScale)
+                    Layout.preferredHeight: Math.round(22 * Theme.uiScale)
+                    Layout.leftMargin: telemetryRoot.dim(4)
+                    radius: Math.round(6 * Theme.uiScale)
+                    color: batToggleMouse.containsMouse ? Theme.surfaceHover : "transparent"
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: SystemTelemetryService.showBattery ? "󰁹" : "󰂃"
+                        color: SystemTelemetryService.showBattery ? Theme.accent : telemetryRoot.mutedText
+                        font.family: Theme.fontFamily
+                        font.pixelSize: telemetryRoot.fs(14)
+                    }
+
+                    MouseArea {
+                        id: batToggleMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: SystemTelemetryService.showBattery = !SystemTelemetryService.showBattery
+                    }
+                }
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════
+        // ROW 1 — CPU (full width, fluid fill)
+        // ═══════════════════════════════════════════════════════════
+        BentoCard {
+            Layout.fillWidth: true
+            Layout.preferredHeight: telemetryRoot.cpuCardHeight
+            fillFraction: telemetryRoot.fraction(SystemTelemetryService.cpuPercent)
+            fillTint: telemetryRoot.barColor(SystemTelemetryService.cpuPercent, 80, 92)
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: Math.round(10 * Theme.uiScale)
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Math.round(14 * Theme.uiScale)
+
+                    CardHeading {
+                        glyph: "󰻠"
+                        label: "CPU"
+                        detail: telemetryRoot.shortCpu(SystemTelemetryService.cpuModel)
+                    }
+
+                    UsageFigure {
+                        percent: SystemTelemetryService.cpuPercent
+                        valueColor: telemetryRoot.loadColor(SystemTelemetryService.cpuPercent, 80, 92)
+                        Layout.alignment: Qt.AlignTop
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+
+                TempMeter {
+                    value: SystemTelemetryService.cpuTctlC
+                    warnAt: 85
+                    critAt: 92
+                    detail: telemetryRoot.cpuDetail()
+                }
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════
+        // ROW 2 — GPU (full width, only when present)
+        // ═══════════════════════════════════════════════════════════
+        BentoCard {
+            visible: SystemTelemetryService.caps.gpu
+            Layout.fillWidth: true
+            Layout.preferredHeight: telemetryRoot.heroRowHeight
+            fillFraction: telemetryRoot.fraction(SystemTelemetryService.gpuPercent)
+            fillTint: telemetryRoot.barColor(SystemTelemetryService.gpuPercent, 90, 98)
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: Math.round(10 * Theme.uiScale)
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Math.round(14 * Theme.uiScale)
+
+                    CardHeading {
+                        glyph: "󰍹"
+                        label: "GPU"
+                        detail: telemetryRoot.shortGpu(SystemTelemetryService.gpuModel)
+                    }
+
+                    UsageFigure {
+                        percent: SystemTelemetryService.gpuPercent
+                        valueColor: telemetryRoot.loadColor(SystemTelemetryService.gpuPercent, 90, 98)
+                        Layout.alignment: Qt.AlignTop
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+
+                TempMeter {
+                    value: SystemTelemetryService.gpuTempC
+                    warnAt: 90
+                    critAt: 97
+                    detail: telemetryRoot.gpuDetail()
+                }
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════
+        // ROW 3 — STORAGE | MEMORY
+        // ═══════════════════════════════════════════════════════════
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.preferredHeight: telemetryRoot.midRowHeight
+            spacing: telemetryRoot.cardGap
+
+            // ── STORAGE ──────────────────────────────────────────────
+            BentoCard {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                ColumnLayout {
                     anchors.fill: parent
                     spacing: Math.round(8 * Theme.uiScale)
 
-                    Text {
-                        text: "󰣇"
-                        color: Theme.accent
-                        font.family: Theme.fontFamily
-                        font.pixelSize: telemetryRoot.fs(20)
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-
                     RowLayout {
-                        spacing: 0
-                        Layout.alignment: Qt.AlignVCenter
+                        Layout.fillWidth: true
+                        spacing: Math.round(7 * Theme.uiScale)
 
                         Text {
-                            text: "I use "
-                            color: Theme.fgSoft
-                            font.family: Theme.fontFamily
-                            font.pixelSize: telemetryRoot.fs(15)
-                        }
-
-                        Text {
-                            text: SystemTelemetryService.distroName
+                            text: "󰋊"
                             color: Theme.accent
-                            font.family: Theme.fontFamily
-                            font.pixelSize: telemetryRoot.fs(15)
-                            font.weight: Font.DemiBold
-                        }
-
-                        Text {
-                            text: ", BTW."
-                            color: Theme.fgSoft
-                            font.family: Theme.fontFamily
-                            font.pixelSize: telemetryRoot.fs(15)
-                        }
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    Text {
-                        text: SystemTelemetryService.uptimeText ? ("UP " + SystemTelemetryService.uptimeText) : ""
-                        color: telemetryRoot.mutedText
-                        font.family: Theme.fontFamily
-                        font.pixelSize: telemetryRoot.fs(12)
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-
-                    Text {
-                        text: "↗ btop"
-                        color: btopMouse.containsMouse ? Theme.fg : telemetryRoot.mutedText
-                        font.family: Theme.fontFamily
-                        font.pixelSize: telemetryRoot.fs(12)
-                        font.weight: Font.DemiBold
-                        Layout.leftMargin: telemetryRoot.dim(6)
-                        Layout.alignment: Qt.AlignVCenter
-
-                        MouseArea {
-                            id: btopMouse
-                            anchors.fill: parent
-                            anchors.margins: -telemetryRoot.dim(5)
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                telemetryRoot.isOpen = false;
-                                Quickshell.execDetached(["kitty", "-e", "btop"]);
-                            }
-                        }
-                    }
-
-                    // Battery visibility toggle (hardware-gated; the only way
-                    // back once the battery card is hidden).
-                    Rectangle {
-                        visible: SystemTelemetryService.hasBattery
-                        Layout.preferredWidth: Math.round(22 * Theme.uiScale)
-                        Layout.preferredHeight: Math.round(22 * Theme.uiScale)
-                        Layout.leftMargin: telemetryRoot.dim(4)
-                        radius: Math.round(6 * Theme.uiScale)
-                        color: batToggleMouse.containsMouse ? Theme.surfaceHover : "transparent"
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: SystemTelemetryService.showBattery ? "󰁹" : "󰂃"
-                            color: SystemTelemetryService.showBattery ? Theme.accent : telemetryRoot.mutedText
                             font.family: Theme.fontFamily
                             font.pixelSize: telemetryRoot.fs(14)
                         }
 
-                        MouseArea {
-                            id: batToggleMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: SystemTelemetryService.showBattery = !SystemTelemetryService.showBattery
+                        Text {
+                            text: "STORAGE"
+                            color: telemetryRoot.mutedText
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(11)
+                            font.weight: Font.Bold
+                            font.letterSpacing: 1.4
                         }
                     }
-                }
-            }
-
-            // ═══════════════════════════════════════════════════════════
-            // ROW 1 — CPU (full width, fluid fill)
-            // ═══════════════════════════════════════════════════════════
-            BentoCard {
-                Layout.fillWidth: true
-                Layout.preferredHeight: telemetryRoot.cpuCardHeight
-                fillFraction: telemetryRoot.fraction(SystemTelemetryService.cpuPercent)
-                fillTint: telemetryRoot.barColor(SystemTelemetryService.cpuPercent, 80, 92)
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    spacing: Math.round(10 * Theme.uiScale)
 
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: Math.round(14 * Theme.uiScale)
+                        Layout.fillHeight: true
+                        spacing: Math.round(10 * Theme.uiScale)
 
-                        CardHeading {
-                            glyph: "󰻠"
-                            label: "CPU"
-                            detail: telemetryRoot.shortCpu(SystemTelemetryService.cpuModel)
-                        }
+                        Item {
+                            Layout.preferredWidth: telemetryRoot.arcSize
+                            Layout.preferredHeight: telemetryRoot.arcSize
+                            Layout.alignment: Qt.AlignVCenter
 
-                        UsageFigure {
-                            percent: SystemTelemetryService.cpuPercent
-                            valueColor: telemetryRoot.loadColor(SystemTelemetryService.cpuPercent, 80, 92)
-                            Layout.alignment: Qt.AlignTop
-                        }
-                    }
-
-                    Item { Layout.fillHeight: true }
-
-                    TempMeter {
-                        value: SystemTelemetryService.cpuTctlC
-                        warnAt: 85
-                        critAt: 92
-                        detail: telemetryRoot.cpuDetail()
-                    }
-                }
-            }
-
-            // ═══════════════════════════════════════════════════════════
-            // ROW 2 — GPU (full width, only when present)
-            // ═══════════════════════════════════════════════════════════
-            BentoCard {
-                visible: SystemTelemetryService.caps.gpu
-                Layout.fillWidth: true
-                Layout.preferredHeight: telemetryRoot.heroRowHeight
-                fillFraction: telemetryRoot.fraction(SystemTelemetryService.gpuPercent)
-                fillTint: telemetryRoot.barColor(SystemTelemetryService.gpuPercent, 90, 98)
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    spacing: Math.round(10 * Theme.uiScale)
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(14 * Theme.uiScale)
-
-                        CardHeading {
-                            glyph: "󰍹"
-                            label: "GPU"
-                            detail: telemetryRoot.shortGpu(SystemTelemetryService.gpuModel)
-                        }
-
-                        UsageFigure {
-                            percent: SystemTelemetryService.gpuPercent
-                            valueColor: telemetryRoot.loadColor(SystemTelemetryService.gpuPercent, 90, 98)
-                            Layout.alignment: Qt.AlignTop
-                        }
-                    }
-
-                    Item { Layout.fillHeight: true }
-
-                    TempMeter {
-                        value: SystemTelemetryService.gpuTempC
-                        warnAt: 90
-                        critAt: 97
-                        detail: telemetryRoot.gpuDetail()
-                    }
-                }
-            }
-
-            // ═══════════════════════════════════════════════════════════
-            // ROW 3 — STORAGE | MEMORY
-            // ═══════════════════════════════════════════════════════════
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: telemetryRoot.midRowHeight
-                spacing: telemetryRoot.cardGap
-
-                // ── STORAGE ──────────────────────────────────────────────
-                BentoCard {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: Math.round(8 * Theme.uiScale)
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Math.round(7 * Theme.uiScale)
-
-                            Text {
-                                text: "󰋊"
-                                color: Theme.accent
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(14)
+                            ArcGauge {
+                                anchors.fill: parent
+                                value: telemetryRoot.activeStorage ? telemetryRoot.activeStorage.percent : 0
+                                arcColor: telemetryRoot.barColor(
+                                              telemetryRoot.activeStorage ? telemetryRoot.activeStorage.percent : 0,
+                                              88, 95)
                             }
 
-                            Text {
-                                text: "STORAGE"
-                                color: telemetryRoot.mutedText
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(11)
-                                font.weight: Font.Bold
-                                font.letterSpacing: 1.4
-                            }
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            spacing: Math.round(10 * Theme.uiScale)
-
-                            Item {
-                                Layout.preferredWidth: telemetryRoot.arcSize
-                                Layout.preferredHeight: telemetryRoot.arcSize
-                                Layout.alignment: Qt.AlignVCenter
-
-                                ArcGauge {
-                                    anchors.fill: parent
-                                    value: telemetryRoot.activeStorage ? telemetryRoot.activeStorage.percent : 0
-                                    arcColor: telemetryRoot.barColor(
-                                                  telemetryRoot.activeStorage ? telemetryRoot.activeStorage.percent : 0,
-                                                  88, 95)
-                                }
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: 0
-
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: telemetryRoot.activeStorage
-                                              ? Math.round(telemetryRoot.activeStorage.percent) + "%" : "—"
-                                        color: Theme.fg
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: telemetryRoot.fs(24)
-                                        font.weight: Font.DemiBold
-                                    }
-
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: "Used"
-                                        color: telemetryRoot.mutedText
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: telemetryRoot.fs(10)
-                                    }
-                                }
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                spacing: Math.round(3 * Theme.uiScale)
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 0
 
                                 Text {
-                                    Layout.fillWidth: true
+                                    anchors.horizontalCenter: parent.horizontalCenter
                                     text: telemetryRoot.activeStorage
-                                          ? telemetryRoot.fmtGbPair(telemetryRoot.activeStorage.usedGb,
-                                                                    telemetryRoot.activeStorage.totalGb) : "—"
-                                    color: Theme.fgSoft
+                                          ? Math.round(telemetryRoot.activeStorage.percent) + "%" : "—"
+                                    color: Theme.fg
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: telemetryRoot.fs(12)
+                                    font.pixelSize: telemetryRoot.fs(24)
                                     font.weight: Font.DemiBold
-                                    elide: Text.ElideRight
                                 }
 
                                 Text {
-                                    Layout.fillWidth: true
-                                    text: telemetryRoot.activeStorage ? telemetryRoot.activeStorage.dev : ""
-                                    color: telemetryRoot.mutedText
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: telemetryRoot.fs(11)
-                                    elide: Text.ElideRight
-                                }
-
-                                Item { Layout.fillHeight: true }
-
-                                // Mount pill: click cycles the watched storage list.
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: Math.round(27 * Theme.uiScale)
-                                    radius: height / 2
-                                    color: mountMouse.containsMouse
-                                           ? Theme.cardBgHover : Theme.cardInset
-                                    Behavior on color {
-                                        ColorAnimation {
-                                            duration: Theme.hoverDuration
-                                            easing.type: Easing.OutCubic
-                                        }
-                                    }
-                                    border.width: 0
-
-                                    Text {
-                                        anchors.left: parent.left
-                                        anchors.leftMargin: telemetryRoot.dim(12)
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: telemetryRoot.activeStorage ? telemetryRoot.activeStorage.mount : "/"
-                                        color: Theme.fgSoft
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: telemetryRoot.fs(11)
-                                    }
-
-                                    Text {
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: telemetryRoot.dim(11)
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: SystemTelemetryService.storages.length > 1 ? "⌄" : ""
-                                        color: telemetryRoot.mutedText
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: telemetryRoot.fs(11)
-                                    }
-
-                                    MouseArea {
-                                        id: mountMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: SystemTelemetryService.storages.length > 1
-                                                     ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                        onClicked: {
-                                            var count = SystemTelemetryService.storages.length;
-                                            if (count > 1) {
-                                                telemetryRoot.storageIndex = (telemetryRoot.storageIndex + 1) % count;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // ── MEMORY ───────────────────────────────────────────────
-                BentoCard {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: Math.round(8 * Theme.uiScale)
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Math.round(7 * Theme.uiScale)
-
-                            Text {
-                                text: "󰍛"
-                                color: Theme.accent
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(14)
-                            }
-
-                            Text {
-                                text: "MEMORY"
-                                color: telemetryRoot.mutedText
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(11)
-                                font.weight: Font.Bold
-                                font.letterSpacing: 1.4
-                            }
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            spacing: Math.round(10 * Theme.uiScale)
-
-                            Item {
-                                Layout.preferredWidth: telemetryRoot.arcSize
-                                Layout.preferredHeight: telemetryRoot.arcSize
-                                Layout.alignment: Qt.AlignVCenter
-
-                                ArcGauge {
-                                    anchors.fill: parent
-                                    value: SystemTelemetryService.memPercent
-                                    arcColor: telemetryRoot.barColor(SystemTelemetryService.memPercent, 85, 94)
-                                }
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: 0
-
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: Math.round(SystemTelemetryService.memPercent) + "%"
-                                        color: Theme.fg
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: telemetryRoot.fs(24)
-                                        font.weight: Font.DemiBold
-                                    }
-
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: "Used"
-                                        color: telemetryRoot.mutedText
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: telemetryRoot.fs(10)
-                                    }
-                                }
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                spacing: Math.round(3 * Theme.uiScale)
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: telemetryRoot.fmtGbPair(SystemTelemetryService.memUsedGb,
-                                                                  SystemTelemetryService.memTotalGb)
-                                    color: Theme.fgSoft
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: telemetryRoot.fs(12)
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideRight
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: "Free " + telemetryRoot.memFreeGb().toFixed(1) + " GB"
-                                    color: telemetryRoot.mutedText
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: telemetryRoot.fs(11)
-                                    elide: Text.ElideRight
-                                }
-
-                                Item { Layout.fillHeight: true }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    visible: SystemTelemetryService.swapUsedGb >= 1.0
-                                    text: "SWAP " + SystemTelemetryService.swapUsedGb.toFixed(1) + " GB"
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: "Used"
                                     color: telemetryRoot.mutedText
                                     font.family: Theme.fontFamily
                                     font.pixelSize: telemetryRoot.fs(10)
-                                    elide: Text.ElideRight
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ═══════════════════════════════════════════════════════════
-            // ROW 4 — NETWORK | [BATTERY]
-            // ═══════════════════════════════════════════════════════════
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: telemetryRoot.bottomRowHeight
-                spacing: telemetryRoot.cardGap
-
-                BentoCard {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: Math.round(8 * Theme.uiScale)
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Math.round(7 * Theme.uiScale)
-
-                            Text {
-                                text: "󰖟"
-                                color: Theme.accent
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(14)
-                            }
-
-                            Text {
-                                text: "NETWORK"
-                                color: telemetryRoot.mutedText
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(11)
-                                font.weight: Font.Bold
-                                font.letterSpacing: 1.4
-                            }
-
-                            Item { Layout.fillWidth: true }
-
-                            Rectangle {
-                                Layout.preferredWidth: telemetryRoot.dim(6)
-                                Layout.preferredHeight: telemetryRoot.dim(6)
-                                radius: width / 2
-                                color: NetworkService.isConnected ? Theme.accent : telemetryRoot.mutedText
-                            }
-                        }
-
-                        Item {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-
-                            Sparkline {
-                                anchors.fill: parent
-                                samples: NetworkService.rxHistory
-                                lineColor: NetworkService.isConnected ? Theme.accent : telemetryRoot.mutedText
-                            }
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Math.round(8 * Theme.uiScale)
-
-                            Text {
-                                text: "↓"
-                                color: telemetryRoot.mutedText
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(12)
-                            }
-
-                            Text {
-                                text: "Download"
-                                color: telemetryRoot.mutedText
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(12)
-                            }
-
-                            Item { Layout.fillWidth: true }
-
-                            Text {
-                                text: NetworkService.rxRate
-                                color: Theme.fgSoft
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(12)
-                                font.weight: Font.DemiBold
-                            }
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Math.round(8 * Theme.uiScale)
-
-                            Text {
-                                text: "↑"
-                                color: telemetryRoot.mutedText
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(12)
-                            }
-
-                            Text {
-                                text: "Upload"
-                                color: telemetryRoot.mutedText
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(12)
-                            }
-
-                            Item { Layout.fillWidth: true }
-
-                            Text {
-                                text: NetworkService.txRate
-                                color: Theme.fgSoft
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(12)
-                                font.weight: Font.DemiBold
-                            }
-                        }
-                    }
-                }
-
-                // ── BATTERY (hardware-gated tank gauge) ──────────────────
-                BentoCard {
-                    visible: SystemTelemetryService.batteryVisible
-                    Layout.preferredWidth: telemetryRoot.batteryCardWidth
-                    Layout.fillHeight: true
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: Math.round(6 * Theme.uiScale)
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Math.round(6 * Theme.uiScale)
-
-                            Text {
-                                text: SystemTelemetryService.batteryPercent < 20 ? "󰂃" : "󰁹"
-                                color: SystemTelemetryService.batteryPercent < 20 ? Theme.urgent : Theme.accent
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(14)
-                            }
-
-                            Text {
-                                text: "BATTERY"
-                                color: telemetryRoot.mutedText
-                                font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(10)
-                                font.weight: Font.Bold
-                                font.letterSpacing: 1.0
-                            }
-                        }
-
-                        Item {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: Math.round(26 * Theme.uiScale)
-                                height: parent.height
-                                radius: width / 2
-                                color: Theme.cardInset
-                                border.width: 0
-
-                                Rectangle {
-                                    anchors.bottom: parent.bottom
-                                    width: parent.width
-                                    height: parent.height * telemetryRoot.fraction(
-                                                SystemTelemetryService.batteryPercent)
-                                    radius: parent.radius
-                                    color: SystemTelemetryService.batteryPercent < 20
-                                           ? Theme.urgent : Theme.accent
-                                    Behavior on height {
-                                        NumberAnimation { duration: Theme.meterDuration; easing.type: Easing.OutCubic }
-                                    }
                                 }
                             }
                         }
 
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 0
+                            Layout.fillHeight: true
+                            spacing: Math.round(3 * Theme.uiScale)
 
                             Text {
                                 Layout.fillWidth: true
-                                text: SystemTelemetryService.batteryPercent + "%"
-                                color: SystemTelemetryService.batteryPercent < 20 ? Theme.urgent : Theme.fg
+                                text: telemetryRoot.activeStorage
+                                      ? telemetryRoot.fmtGbPair(telemetryRoot.activeStorage.usedGb,
+                                                                telemetryRoot.activeStorage.totalGb) : "—"
+                                color: Theme.fgSoft
                                 font.family: Theme.fontFamily
-                                font.pixelSize: telemetryRoot.fs(20)
+                                font.pixelSize: telemetryRoot.fs(12)
                                 font.weight: Font.DemiBold
-                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideRight
                             }
 
                             Text {
                                 Layout.fillWidth: true
-                                text: SystemTelemetryService.batteryStatus
+                                text: telemetryRoot.activeStorage ? telemetryRoot.activeStorage.dev : ""
+                                color: telemetryRoot.mutedText
+                                font.family: Theme.fontFamily
+                                font.pixelSize: telemetryRoot.fs(11)
+                                elide: Text.ElideRight
+                            }
+
+                            Item { Layout.fillHeight: true }
+
+                            // Mount pill: click cycles the watched storage list.
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Math.round(27 * Theme.uiScale)
+                                radius: height / 2
+                                color: mountMouse.containsMouse
+                                       ? Theme.cardBgHover : Theme.cardInset
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: Theme.hoverDuration
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+                                border.width: 0
+
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: telemetryRoot.dim(12)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: telemetryRoot.activeStorage ? telemetryRoot.activeStorage.mount : "/"
+                                    color: Theme.fgSoft
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: telemetryRoot.fs(11)
+                                }
+
+                                Text {
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: telemetryRoot.dim(11)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: SystemTelemetryService.storages.length > 1 ? "⌄" : ""
+                                    color: telemetryRoot.mutedText
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: telemetryRoot.fs(11)
+                                }
+
+                                MouseArea {
+                                    id: mountMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: SystemTelemetryService.storages.length > 1
+                                                 ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: {
+                                        var count = SystemTelemetryService.storages.length;
+                                        if (count > 1) {
+                                            telemetryRoot.storageIndex = (telemetryRoot.storageIndex + 1) % count;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── MEMORY ───────────────────────────────────────────────
+            BentoCard {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: Math.round(8 * Theme.uiScale)
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Math.round(7 * Theme.uiScale)
+
+                        Text {
+                            text: "󰍛"
+                            color: Theme.accent
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(14)
+                        }
+
+                        Text {
+                            text: "MEMORY"
+                            color: telemetryRoot.mutedText
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(11)
+                            font.weight: Font.Bold
+                            font.letterSpacing: 1.4
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: Math.round(10 * Theme.uiScale)
+
+                        Item {
+                            Layout.preferredWidth: telemetryRoot.arcSize
+                            Layout.preferredHeight: telemetryRoot.arcSize
+                            Layout.alignment: Qt.AlignVCenter
+
+                            ArcGauge {
+                                anchors.fill: parent
+                                value: SystemTelemetryService.memPercent
+                                arcColor: telemetryRoot.barColor(SystemTelemetryService.memPercent, 85, 94)
+                            }
+
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 0
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: Math.round(SystemTelemetryService.memPercent) + "%"
+                                    color: Theme.fg
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: telemetryRoot.fs(24)
+                                    font.weight: Font.DemiBold
+                                }
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: "Used"
+                                    color: telemetryRoot.mutedText
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: telemetryRoot.fs(10)
+                                }
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: Math.round(3 * Theme.uiScale)
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: telemetryRoot.fmtGbPair(SystemTelemetryService.memUsedGb,
+                                                              SystemTelemetryService.memTotalGb)
+                                color: Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: telemetryRoot.fs(12)
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Free " + telemetryRoot.memFreeGb().toFixed(1) + " GB"
+                                color: telemetryRoot.mutedText
+                                font.family: Theme.fontFamily
+                                font.pixelSize: telemetryRoot.fs(11)
+                                elide: Text.ElideRight
+                            }
+
+                            Item { Layout.fillHeight: true }
+
+                            Text {
+                                Layout.fillWidth: true
+                                visible: SystemTelemetryService.swapUsedGb >= 1.0
+                                text: "SWAP " + SystemTelemetryService.swapUsedGb.toFixed(1) + " GB"
                                 color: telemetryRoot.mutedText
                                 font.family: Theme.fontFamily
                                 font.pixelSize: telemetryRoot.fs(10)
-                                horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════
+        // ROW 4 — NETWORK | [BATTERY]
+        // ═══════════════════════════════════════════════════════════
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.preferredHeight: telemetryRoot.bottomRowHeight
+            spacing: telemetryRoot.cardGap
+
+            BentoCard {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: Math.round(8 * Theme.uiScale)
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Math.round(7 * Theme.uiScale)
+
+                        Text {
+                            text: "󰖟"
+                            color: Theme.accent
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(14)
+                        }
+
+                        Text {
+                            text: "NETWORK"
+                            color: telemetryRoot.mutedText
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(11)
+                            font.weight: Font.Bold
+                            font.letterSpacing: 1.4
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Rectangle {
+                            Layout.preferredWidth: telemetryRoot.dim(6)
+                            Layout.preferredHeight: telemetryRoot.dim(6)
+                            radius: width / 2
+                            color: NetworkService.isConnected ? Theme.accent : telemetryRoot.mutedText
+                        }
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+
+                        Sparkline {
+                            anchors.fill: parent
+                            samples: NetworkService.rxHistory
+                            lineColor: NetworkService.isConnected ? Theme.accent : telemetryRoot.mutedText
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Math.round(8 * Theme.uiScale)
+
+                        Text {
+                            text: "↓"
+                            color: telemetryRoot.mutedText
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(12)
+                        }
+
+                        Text {
+                            text: "Download"
+                            color: telemetryRoot.mutedText
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(12)
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Text {
+                            text: NetworkService.rxRate
+                            color: Theme.fgSoft
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(12)
+                            font.weight: Font.DemiBold
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Math.round(8 * Theme.uiScale)
+
+                        Text {
+                            text: "↑"
+                            color: telemetryRoot.mutedText
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(12)
+                        }
+
+                        Text {
+                            text: "Upload"
+                            color: telemetryRoot.mutedText
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(12)
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Text {
+                            text: NetworkService.txRate
+                            color: Theme.fgSoft
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(12)
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                }
+            }
+
+            // ── BATTERY (hardware-gated tank gauge) ──────────────────
+            BentoCard {
+                visible: SystemTelemetryService.batteryVisible
+                Layout.preferredWidth: telemetryRoot.batteryCardWidth
+                Layout.fillHeight: true
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: Math.round(6 * Theme.uiScale)
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Math.round(6 * Theme.uiScale)
+
+                        Text {
+                            text: SystemTelemetryService.batteryPercent < 20 ? "󰂃" : "󰁹"
+                            color: SystemTelemetryService.batteryPercent < 20 ? Theme.urgent : Theme.accent
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(14)
+                        }
+
+                        Text {
+                            text: "BATTERY"
+                            color: telemetryRoot.mutedText
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(10)
+                            font.weight: Font.Bold
+                            font.letterSpacing: 1.0
+                        }
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: Math.round(26 * Theme.uiScale)
+                            height: parent.height
+                            radius: width / 2
+                            color: Theme.cardInset
+                            border.width: 0
+
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                width: parent.width
+                                height: parent.height * telemetryRoot.fraction(
+                                            SystemTelemetryService.batteryPercent)
+                                radius: parent.radius
+                                color: SystemTelemetryService.batteryPercent < 20
+                                       ? Theme.urgent : Theme.accent
+                                Behavior on height {
+                                    NumberAnimation { duration: Theme.meterDuration; easing.type: Easing.OutCubic }
+                                }
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: SystemTelemetryService.batteryPercent + "%"
+                            color: SystemTelemetryService.batteryPercent < 20 ? Theme.urgent : Theme.fg
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(20)
+                            font.weight: Font.DemiBold
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: SystemTelemetryService.batteryStatus
+                            color: telemetryRoot.mutedText
+                            font.family: Theme.fontFamily
+                            font.pixelSize: telemetryRoot.fs(10)
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
                         }
                     }
                 }

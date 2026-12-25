@@ -108,7 +108,6 @@ ShellRoot {
             notificationCenterPanel.isOpen = !notificationCenterPanel.isOpen
             if (notificationCenterPanel.isOpen) {
                 audioPanel.isOpen = false
-                controlCenterPanel.isOpen = false
                 powerMenu.isOpen = false
             }
         }
