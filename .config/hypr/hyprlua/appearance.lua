@@ -7,6 +7,7 @@
 
 
 local colors = require("hyprlua.color")
+local ok, matugen = pcall(dofile, os.getenv("HOME") .. "/.cache/wal/matugen-hyprland.lua")
 
 hl.config({
     general = {
@@ -15,8 +16,8 @@ hl.config({
         gaps_out = 8,
         border_size = 2,
 
-        ["col.active_border"] = colors.color2,
-        ["col.inactive_border"] = colors.color7,
+        ["col.active_border"] = (ok and matugen and matugen.primary) or colors.color2,
+        ["col.inactive_border"] = (ok and matugen and matugen.outline) or colors.color7,
 
         -- Layout and basic behavior
         layout = "dwindle",

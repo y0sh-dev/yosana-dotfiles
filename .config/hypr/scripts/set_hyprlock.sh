@@ -4,7 +4,20 @@ WALLPAPER_FILE="$HOME/.config/hypr/current_wallpaper_awww"
 WALLPAPER_PATH=$(cat "$WALLPAPER_FILE")
 CONFIG_PATH="$HOME/.config/hypr/hyprlock.conf"
 
+if [ -f "$HOME/.cache/wal/matugen-hyprlock.conf" ]; then
+  HYPRLOCK_SOURCE="source = $HOME/.cache/wal/matugen-hyprlock.conf"
+  INPUT_CHECK_COLOR="\$matugen_accent"
+  INPUT_OUTER_COLOR="\$matugen_accent"
+  INPUT_FONT_COLOR="\$matugen_fg"
+else
+  HYPRLOCK_SOURCE=""
+  INPUT_CHECK_COLOR="rgb(30, 107, 204)"
+  INPUT_OUTER_COLOR="rgba(0, 0, 0, 0.4)"
+  INPUT_FONT_COLOR="rgba(240, 248, 255, 0.8)"
+fi
+
 cat <<EOD >"$CONFIG_PATH"
+$HYPRLOCK_SOURCE
 background {
   monitor=DP-1
   blur_passes=1
@@ -32,16 +45,16 @@ image {
 input-field {
   monitor=DP-1
   size=200,50
-  check_color=rgb(30, 107, 204)
+  check_color=$INPUT_CHECK_COLOR
   dots_center=true
   dots_size=0.200000
   dots_spacing=0.350000
   fade_on_empty=false
-  font_color=rgba(240, 248, 255, 0.8)
+  font_color=$INPUT_FONT_COLOR
   halign=center
   hide_input=false
   inner_color=rgba(0, 0, 0, 0.7)
-  outer_color=rgba(0, 0, 0, 0.4)
+  outer_color=$INPUT_OUTER_COLOR
   outline_thickness=2
   placeholder_text=<i><span foreground="##cdd6f4">Input Password...</span></i>
   position=0, -100

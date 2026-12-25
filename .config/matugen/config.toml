@@ -1,6 +1,49 @@
 [config]
 
 [templates.quickshell]
-input_path = '~/.config/skwd-wall-v2/matugen/templates/quickshell-colors.json'
+input_path = '~/.config/matugen/templates/quickshell-colors.json'
 output_path = '~/.cache/wal/matugen_colors.json'
 post_hook = 'touch ~/.cache/wal_quickshell_reload'
+
+[templates.kitty]
+input_path = '~/.config/matugen/templates/kitty.conf'
+output_path = '~/.cache/wal/matugen-kitty.conf'
+post_hook = 'pkill -SIGUSR1 -x kitty || true'
+
+[templates.btop]
+input_path = '~/.config/matugen/templates/btop.theme'
+output_path = '~/.config/btop/themes/matugen.theme'
+
+[templates.yazi]
+input_path = '~/.config/skwd-wall-v2/matugen/templates/yazi-theme.toml'
+output_path = '~/.config/yazi/theme.toml'
+
+[templates.vesktop]
+input_path = '~/.config/skwd-wall-v2/matugen/templates/vesktop.css'
+output_path = '~/.config/vesktop/themes/matugen.css'
+
+[templates.rofi]
+input_path = '~/.config/skwd-wall-v2/matugen/templates/rofi.rasi'
+output_path = '~/.cache/wal/matugen-rofi.rasi'
+
+[templates.hyprland]
+input_path = '~/.config/matugen/templates/hyprland-colors.lua'
+output_path = '~/.cache/wal/matugen-hyprland.lua'
+post_hook = 'hyprctl reload >/dev/null 2>&1 || true'
+
+[templates.gtk3]
+input_path = '~/.config/matugen/templates/gtk-colors.css'
+output_path = '~/.config/gtk-3.0/matugen-colors.css'
+
+[templates.gtk4]
+input_path = '~/.config/matugen/templates/gtk-colors.css'
+output_path = '~/.config/gtk-4.0/matugen-colors.css'
+
+[templates.cava]
+input_path = '~/.config/matugen/templates/cava.theme'
+output_path = '~/.config/cava/themes/matugen'
+post_hook = 'pkill -SIGUSR2 -x cava || true'
+
+[templates.hyprlock]
+input_path = '~/.config/matugen/templates/hyprlock-colors.conf'
+output_path = '~/.cache/wal/matugen-hyprlock.conf'
