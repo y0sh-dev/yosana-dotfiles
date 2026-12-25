@@ -6,5 +6,5 @@
     "primary": "{{colors.primary.default.hex | set_lightness: 48.0 | saturate: -25.0, "hsl"}}",
     "secondary": "{{colors.secondary.default.hex | set_lightness: 44.0 | saturate: -25.0, "hsl"}}",
     "tertiary": "{{colors.tertiary.default.hex | set_lightness: 50.0 | saturate: -20.0, "hsl"}}",
-    "error": "{{colors.error.default.hex | set_lightness: 54.0 | saturate: -15.0, "hsl"}}"
+    "error": "{{colors.error.default.hex | set_lightness: 52.0 | saturate: -40.0, "hsl"}}"
 }
