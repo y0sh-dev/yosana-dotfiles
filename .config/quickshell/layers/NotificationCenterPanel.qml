@@ -30,16 +30,8 @@ EdgeDrawer {
     function accentInk(bg) { return colorLuminance(bg) > 0.35 ? "#121212" : "#f2f4f7"; }
     function safeAccentText() { return colorLuminance(Theme.accent) > 0.14 ? Theme.accent : Theme.fgSoft; }
 
-    Connections {
-        target: notifPanelRoot
-        function onIsOpenChanged() {
-            NotificationService.centerOpen = notifPanelRoot.isOpen;
-        }
-    }
-
-    QtObject {
-        Component.onCompleted: NotificationService.centerOpen = notifPanelRoot.isOpen
-    }
+    onIsOpenChanged: NotificationService.centerOpen = isOpen
+    Component.onCompleted: NotificationService.centerOpen = notifPanelRoot.isOpen
 
     Item {
         id: header
