@@ -16,7 +16,7 @@ local fscreenshot = [[zsh -c "GSK_RENDERER=nglimages grim - | satty --filename -
 local sscreenshot = [[zsh -c "GSK_RENDERER=nglimages grim -g '$(slurp)' - | satty --filename -"]]
 
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(terminal))
-hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("~/.config/hypr/scripts/wallpaper_selector_pv.sh"))
+hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("skwd-wall-v2"))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd('zsh -i -c "fuckingvesktop"'))
 
