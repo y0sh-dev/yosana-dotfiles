@@ -78,7 +78,7 @@ QtObject {
     // Panel Surface Tokens (Unified baseline for modular panels)
     property int radiusPanel: 18
     readonly property color panelBg: "#121212"
-    readonly property color panelBgSoft: "#161616"
+    readonly property color panelBgSoft: "#171717"
     readonly property color cardBg: "#1d1d1d"
     readonly property color cardBgHover: "#2f2f2f"
     readonly property color cardBgPressed: "#383838"
