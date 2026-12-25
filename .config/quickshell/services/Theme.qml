@@ -245,11 +245,11 @@ QtObject {
         try {
             const parsed = JSON.parse(raw);
             if (parsed.primary && !parsed.colors) {
-                theme.targetBg = parsed.background || "#000000";
-                if (parsed.surfaceText) theme.targetFg = parsed.surfaceText;
-                if (parsed.surface) theme.targetSurface = parsed.surface;
-                if (parsed.primary) theme.targetAccent = parsed.primary;
-                if (parsed.surfaceVariantText) theme.targetSubtext = parsed.surfaceVariantText;
+                theme.targetBg = "#000000";
+                theme.targetSurface = "#121212";
+                theme.targetFg = "#c2cbd6";
+                theme.targetSubtext = "#788796";
+                theme.targetAccent = parsed.primary;
                 theme.targetUrgent = parsed.error ? parsed.error : "#e06c75";
                 theme.targetSun = parsed.error ? parsed.error : "#d9544d";
                 theme.targetWarning = parsed.tertiary ? parsed.tertiary : "#d19a66";

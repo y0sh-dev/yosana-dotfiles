@@ -4,6 +4,6 @@ return {
     secondary = "rgb({{colors.secondary.default.hex_stripped}})",
     tertiary = "rgb({{colors.tertiary.default.hex_stripped}})",
     surface = "rgb({{colors.surface.default.hex_stripped}})",
-    outline = "rgba({{colors.outline.default.hex_stripped}}88)",
+    outline = "rgba(2f2f2fcc)",
     error = "rgb({{colors.error.default.hex_stripped}})",
 }

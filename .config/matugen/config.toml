@@ -6,12 +6,12 @@ output_path = '~/.cache/wal/matugen_colors.json'
 post_hook = 'touch ~/.cache/wal_quickshell_reload'
 
 [templates.kitty]
-input_path = '~/.config/skwd-wall-v2/matugen/templates/kitty.conf'
+input_path = '~/.config/matugen/templates/kitty.conf'
 output_path = '~/.cache/wal/matugen-kitty.conf'
 post_hook = 'pkill -SIGUSR1 -x kitty || true'
 
 [templates.btop]
-input_path = '~/.config/skwd-wall-v2/matugen/templates/btop.theme'
+input_path = '~/.config/matugen/templates/btop.theme'
 output_path = '~/.config/btop/themes/matugen.theme'
 
 [templates.yazi]
