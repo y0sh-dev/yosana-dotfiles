@@ -24,7 +24,7 @@ fi
 
 printf '%s\n' "$WALL" > "$CACHE_FILE"
 
-matugen image "$WALL" --mode dark --source-color-index 0 >/dev/null 2>&1 || true
+matugen image "$WALL" --mode dark -t scheme-neutral --source-color-index 0 >/dev/null 2>&1 || true
 
 printf '%s\n' "$WALL" > "$HOME/.config/hypr/current_wallpaper_awww"
 bash "$HOME/.config/hypr/scripts/set_hyprlock.sh" >/dev/null 2>&1 || true
