@@ -26,8 +26,8 @@ PanelWindow {
         ? (drawerRoot.implicitHeight + closeOffset)
         : (-panelHeight - closeOffset)
 
-    signal opened()
-    signal closed()
+    signal drawerOpened()
+    signal drawerClosed()
 
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.exclusiveZone: -1
@@ -85,7 +85,7 @@ PanelWindow {
         easing.bezierCurve: Theme.panelArriveCurve
         onFinished: {
             if (drawerRoot.isOpen) {
-                drawerRoot.opened();
+                drawerRoot.drawerOpened();
             }
         }
     }
@@ -102,7 +102,7 @@ PanelWindow {
             if (!drawerRoot.isOpen) {
                 drawerRoot.panelShown = false;
                 mainContainer.y = drawerRoot.closedY;
-                drawerRoot.closed();
+                drawerRoot.drawerClosed();
             }
         }
     }
