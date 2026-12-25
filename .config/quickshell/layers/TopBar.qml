@@ -31,8 +31,8 @@ PanelWindow {
     
     margins {
         top: 4
-        left: 14
-        right: 14
+        left: 10
+        right: 10
     }
 
     implicitHeight: 48
@@ -46,6 +46,7 @@ PanelWindow {
         Rectangle {
             id: archIsland
             anchors.left: parent.left
+            anchors.leftMargin: 4
             anchors.verticalCenter: parent.verticalCenter
             width: Theme.islandHeight
             height: Theme.islandHeight
@@ -168,6 +169,7 @@ PanelWindow {
         Rectangle {
             id: sysIsland
             anchors.right: parent.right
+            anchors.rightMargin: 4
             anchors.verticalCenter: parent.verticalCenter
             implicitHeight: Theme.islandHeight
             implicitWidth: sysContent.implicitWidth + 28
