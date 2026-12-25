@@ -20,6 +20,7 @@ QtObject {
     readonly property string homeDir: (Quickshell.env("HOME") || "")
     property string triggerPath: homeDir + "/.cache/wal_quickshell_reload"
     property string walPath: homeDir + "/.cache/wal/colors.json"
+    property string matugenPath: homeDir + "/.cache/wal/matugen_colors.json"
 
     // --- Grid Dip State (Power Outage & Restoral Animation) ---
     // true: Instant power cut / dimming while switching
@@ -176,7 +177,7 @@ QtObject {
 
     // Process-based reader: executes 'cat' directly to completely bypass QML FileView caching bugs
     property var walProc: Process {
-        command: ["cat", theme.walPath]
+        command: ["sh", "-c", "if [ -s \"$1\" ]; then cat \"$1\"; else cat \"$2\"; fi", "sh", theme.matugenPath, theme.walPath]
         onExited: {
             theme.gridDipWatchdog.stop();
             if (theme.isGridDip) {
@@ -243,6 +244,25 @@ QtObject {
     function applyColors(raw) {
         try {
             const parsed = JSON.parse(raw);
+            if (parsed.primary && !parsed.colors) {
+                theme.targetBg = parsed.background || "#000000";
+                if (parsed.surfaceText) theme.targetFg = parsed.surfaceText;
+                if (parsed.surface) theme.targetSurface = parsed.surface;
+                if (parsed.primary) theme.targetAccent = parsed.primary;
+                if (parsed.surfaceVariantText) theme.targetSubtext = parsed.surfaceVariantText;
+                theme.targetUrgent = parsed.error ? parsed.error : "#e06c75";
+                theme.targetSun = parsed.error ? parsed.error : "#d9544d";
+                theme.targetWarning = parsed.tertiary ? parsed.tertiary : "#d19a66";
+                theme.targetSat = parsed.secondary ? parsed.secondary : (parsed.primary || "#5e81ac");
+
+                const crMatugenAccentSub = contrastRatio(theme.targetAccent, theme.targetSubtext);
+                if (crMatugenAccentSub < 1.35) {
+                    console.log("Theme: Accent and subtext collision detected (" + crMatugenAccentSub.toFixed(2) + ":1). Applying hardened neutral subtext.");
+                    theme.targetSubtext = theme.subtextDim;
+                }
+                console.log("Fresh matugen colors applied: accent=" + theme.targetAccent + " urgent=" + theme.targetUrgent);
+                return;
+            }
             if (parsed.special) {
                 if (parsed.special.background) theme.targetBg = parsed.special.background;
                 if (parsed.special.foreground) theme.targetFg = parsed.special.foreground;

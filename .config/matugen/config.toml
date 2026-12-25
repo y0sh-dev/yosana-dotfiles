@@ -1,0 +1,6 @@
+[config]
+
+[templates.quickshell]
+input_path = '~/.config/skwd-wall-v2/matugen/templates/quickshell-colors.json'
+output_path = '~/.cache/wal/matugen_colors.json'
+post_hook = 'touch ~/.cache/wal_quickshell_reload'
