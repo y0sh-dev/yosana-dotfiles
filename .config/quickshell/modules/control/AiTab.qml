@@ -109,6 +109,22 @@ Item {
         return out;
     }
 
+    function turnSources(turn) {
+        if (!turn || !Array.isArray(turn.sources)) return [];
+        return turn.sources.filter(function(item) {
+            return item
+                && typeof item === "object"
+                && String(item.url || "").trim().length > 0;
+        });
+    }
+
+    function sourceDomain(url) {
+        const value = String(url || "").trim();
+        const match = value.match(/^https?:\/\/([^\/?#]+)/i);
+        if (!match) return value;
+        return match[1].replace(/^www\./i, "");
+    }
+
     function submitInput() {
         if (aiTabRoot.inputBlocked) return;
         const text = promptInput.text.trim();
@@ -450,6 +466,48 @@ Item {
                 }
 
                 Rectangle {
+                    Layout.preferredWidth: webLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                    Layout.preferredHeight: aiTabRoot.controlHeight
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                    color: AiLensService.webSearch
+                        ? Theme.accent
+                        : (webMouse.pressed
+                            ? Theme.cardBgPressed
+                            : (webMouse.containsMouse && !aiTabRoot.inputBlocked
+                                ? Theme.panelBgSoft
+                                : "transparent"))
+                    border.width: 0
+                    opacity: (aiTabRoot.inputBlocked ? 0.5 : 1.0)
+                        * (AiLensService.mode === "ask" ? 1.0 : 0.55)
+
+                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+
+                    Text {
+                        id: webLabel
+                        anchors.centerIn: parent
+                        text: "WEB"
+                        color: AiLensService.webSearch
+                            ? aiTabRoot.ctaInk(Theme.accent)
+                            : (webMouse.containsMouse && !aiTabRoot.inputBlocked
+                                ? Theme.fgSoft
+                                : Theme.subtextDim)
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.weight: AiLensService.webSearch ? Font.Bold : Font.Medium
+                    }
+
+                    MouseArea {
+                        id: webMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: !aiTabRoot.inputBlocked
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: AiLensService.toggleWebSearch()
+                    }
+                }
+
+                Rectangle {
                     Layout.preferredWidth: Math.round(128 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
                     Layout.alignment: Qt.AlignVCenter
@@ -765,6 +823,82 @@ Item {
                                                             AiLensService.copySelected(selectedText);
                                                             event.accepted = true;
                                                         }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        ColumnLayout {
+                                            id: sourcesBlock
+                                            visible: aiTabRoot.turnSources(turnBlock.modelData).length > 0
+                                            Layout.fillWidth: true
+                                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: "SOURCES"
+                                                color: Theme.subtextDim
+                                                font.family: Theme.fontFamily
+                                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                                font.weight: Font.DemiBold
+                                                font.letterSpacing: 0.8
+                                            }
+
+                                            Repeater {
+                                                model: aiTabRoot.turnSources(turnBlock.modelData)
+                                                delegate: Rectangle {
+                                                    id: sourceRow
+                                                    required property var modelData
+
+                                                    Layout.fillWidth: true
+                                                    Layout.preferredHeight: sourceTitle.implicitHeight
+                                                        + sourceHint.implicitHeight
+                                                        + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
+                                                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                                                    color: sourceMouse.containsMouse
+                                                        ? Theme.cardBgHover
+                                                        : "transparent"
+                                                    border.width: 0
+
+                                                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+
+                                                    ColumnLayout {
+                                                        anchors.fill: parent
+                                                        anchors.leftMargin: Math.round(Theme.spaceXS * Theme.uiScale)
+                                                        anchors.rightMargin: Math.round(Theme.spaceXS * Theme.uiScale)
+                                                        spacing: 0
+
+                                                        Text {
+                                                            id: sourceTitle
+                                                            Layout.fillWidth: true
+                                                            text: String(sourceRow.modelData.title
+                                                                || sourceRow.modelData.url)
+                                                            color: sourceMouse.containsMouse
+                                                                ? Theme.accent
+                                                                : Theme.fgSoft
+                                                            font.family: Theme.fontFamily
+                                                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                                            font.weight: Font.Medium
+                                                            elide: Text.ElideRight
+                                                        }
+
+                                                        Text {
+                                                            id: sourceHint
+                                                            Layout.fillWidth: true
+                                                            text: aiTabRoot.sourceDomain(sourceRow.modelData.url)
+                                                            color: Theme.subtextDim
+                                                            font.family: Theme.fontFamily
+                                                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                                            elide: Text.ElideRight
+                                                        }
+                                                    }
+
+                                                    MouseArea {
+                                                        id: sourceMouse
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: AiLensService.openUrl(sourceRow.modelData.url)
                                                     }
                                                 }
                                             }

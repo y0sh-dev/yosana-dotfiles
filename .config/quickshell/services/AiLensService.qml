@@ -19,6 +19,7 @@ QtObject {
     property string endpoint: "http://127.0.0.1:8081/v1/chat/completions"
     property string mode: "ask"
     property bool thinking: false
+    property bool webSearch: true
 
     property bool serverOnline: false
     property bool serverChecking: false
@@ -179,6 +180,16 @@ QtObject {
         thinking = !thinking;
     }
 
+    function toggleWebSearch() {
+        webSearch = !webSearch;
+    }
+
+    function openUrl(url) {
+        const value = String(url || "").trim();
+        if (!/^https?:\/\//i.test(value)) return;
+        Quickshell.execDetached(["xdg-open", value]);
+    }
+
     function startAnalysisTurn(displayPrompt, customPrompt) {
         const trimmed = String(customPrompt || "").trim();
         currentDisplayPrompt = String(displayPrompt || "").trim();
@@ -200,6 +211,9 @@ QtObject {
         }
         if (ctrl.thinking) {
             cmd.push("--think");
+        }
+        if (ctrl.webSearch && ctrl.mode === "ask") {
+            cmd.push("--web");
         }
         analyzeProc.command = cmd;
         analyzeProc.running = true;
@@ -305,6 +319,7 @@ QtObject {
             translationJa: translation,
             extractedText: extracted,
             searchQuery: query,
+            sources: Array.isArray(parsed.sources) ? parsed.sources : [],
             rawText: rawText,
             elapsedMs: elapsed,
             promptTokens: promptTokens,
