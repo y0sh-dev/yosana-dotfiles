@@ -37,6 +37,7 @@ QtObject {
     property string errorText: ""
 
     property bool sessionActive: false
+    property bool textOnlySession: false
     property int turnCount: 0
     property var turns: []
     property var llmHistory: []
@@ -97,6 +98,7 @@ QtObject {
 
     function startScan(customPrompt) {
         if (busy || capturing || awaitingPanelHide) return;
+        textOnlySession = false;
         generation += 1;
         turns = [];
         llmHistory = [];
@@ -235,6 +237,49 @@ QtObject {
         analyzeProc.running = true;
     }
 
+    function askTextOnly(promptText) {
+        if (busy || capturing || awaitingPanelHide || mode !== "ask") return;
+        const text = String(promptText || "").trim();
+        if (text.length === 0) return;
+
+        turns = [];
+        llmHistory = [];
+        turnCount = 0;
+        errorText = "";
+        latestSearchQuery = "";
+        latestModelName = "";
+        latestElapsedMs = 0;
+        latestPromptTokens = 0;
+        latestCompletionTokens = 0;
+        pendingPrompt = "";
+        pendingFollowUp = "";
+
+        textOnlySession = true;
+        sessionActive = true;
+        currentDisplayPrompt = text;
+        currentPromptUsed = text;
+        busy = true;
+        generation += 1;
+        analyzeRunId = generation;
+
+        const cmd = [
+            "python3", scriptPath,
+            "--endpoint", endpoint,
+            "--mode", "ask",
+            "--text-only",
+            "--prompt", text,
+            "--json"
+        ];
+        if (ctrl.thinking) {
+            cmd.push("--think");
+        }
+        if (ctrl.webSearch) {
+            cmd.push("--web");
+        }
+        analyzeProc.command = cmd;
+        analyzeProc.running = true;
+    }
+
     function sendFollowUp(promptText) {
         const text = String(promptText || "").trim();
         if (!sessionActive || busy || capturing || awaitingPanelHide) return;
@@ -269,13 +314,19 @@ QtObject {
         analyzeRunId = generation;
         const cmd = [
             "python3", scriptPath,
-            "--endpoint", endpoint,
-            "--image", capturePath,
+            "--endpoint", endpoint
+        ];
+        if (ctrl.textOnlySession) {
+            cmd.push("--text-only");
+        } else {
+            cmd.push("--image", capturePath);
+        }
+        cmd.push(
             "--mode", mode,
             "--history-json", historyPath,
             "--prompt", text,
             "--json"
-        ];
+        );
         if (ctrl.thinking) {
             cmd.push("--think");
         }
@@ -388,6 +439,7 @@ QtObject {
 
     function clearSession() {
         generation += 1;
+        textOnlySession = false;
         safetyTimer.stop();
         postHideTimer.stop();
         capturePending = false;

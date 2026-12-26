@@ -10,6 +10,8 @@ Item {
 
     property bool active: false
     property int cardGap: 0
+    property string askInputMode: "scan"
+    property bool scanMenuOpen: false
 
     readonly property int gap: aiTabRoot.cardGap > 0
         ? aiTabRoot.cardGap
@@ -49,6 +51,12 @@ Item {
         || AiLensService.capturing
         || AiLensService.awaitingPanelHide
     readonly property string inputTrimmed: promptInput.text.trim()
+    readonly property bool splitControlVisible: AiLensService.mode === "ask"
+        && !AiLensService.sessionActive
+    readonly property bool splitTextMode: aiTabRoot.splitControlVisible
+        && aiTabRoot.askInputMode === "text"
+    readonly property bool splitMainDisabled: aiTabRoot.inputBlocked
+        || (aiTabRoot.splitTextMode && aiTabRoot.inputTrimmed.length === 0)
     readonly property bool canFollowUp: AiLensService.sessionActive
         && AiLensService.turnCount < AiLensService.maxTurns
         && aiTabRoot.inputTrimmed.length > 0
@@ -63,6 +71,9 @@ Item {
                     + "/" + AiLensService.maxTurns + ")";
             }
             return "Session limit reached - start a new scan";
+        }
+        if (AiLensService.mode === "ask" && aiTabRoot.askInputMode === "text") {
+            return "Ask anything...";
         }
         return "Optional prompt...";
     }
@@ -135,12 +146,28 @@ Item {
             }
             return;
         }
+        if (AiLensService.mode === "ask" && aiTabRoot.askInputMode === "text") {
+            if (text.length === 0) return;
+            AiLensService.askTextOnly(text);
+            promptInput.text = "";
+            aiTabRoot.scanMenuOpen = false;
+            return;
+        }
         AiLensService.startScan(text);
         promptInput.text = "";
     }
 
     function primaryAction() {
         if (aiTabRoot.inputBlocked) return;
+        if (AiLensService.mode === "ask" && !AiLensService.sessionActive
+                && aiTabRoot.askInputMode === "text") {
+            const text = promptInput.text.trim();
+            if (text.length === 0) return;
+            AiLensService.askTextOnly(text);
+            promptInput.text = "";
+            aiTabRoot.scanMenuOpen = false;
+            return;
+        }
         if (aiTabRoot.canFollowUp) {
             AiLensService.sendFollowUp(promptInput.text);
             promptInput.text = "";
@@ -158,7 +185,11 @@ Item {
     visible: active
 
     onActiveChanged: {
-        if (active) AiLensService.checkHealth();
+        if (active) {
+            AiLensService.checkHealth();
+        } else {
+            scanMenuOpen = false;
+        }
     }
 
     Component.onCompleted: {
@@ -181,6 +212,12 @@ Item {
             });
         }
         function onErrorTextChanged() { resultFlick.contentY = 0; }
+        function onModeChanged() {
+            if (AiLensService.mode !== "ask") {
+                aiTabRoot.askInputMode = "scan";
+                aiTabRoot.scanMenuOpen = false;
+            }
+        }
         function onBusyChanged() {
             resultFlick.contentY = 0;
             if (!AiLensService.busy && AiLensService.sessionActive) {
@@ -562,6 +599,95 @@ Item {
                 }
 
                 Rectangle {
+                    id: askSplitControl
+                    visible: aiTabRoot.splitControlVisible
+                    Layout.preferredWidth: Math.round(128 * Theme.uiScale)
+                    Layout.preferredHeight: aiTabRoot.controlHeight
+                    Layout.alignment: Qt.AlignVCenter
+                    color: "transparent"
+                    border.width: 0
+
+                    Row {
+                        anchors.fill: parent
+                        spacing: Math.round(2 * Theme.uiScale)
+
+                        Rectangle {
+                            id: splitMainButton
+                            readonly property bool isText: aiTabRoot.askInputMode === "text"
+                            readonly property bool disabled: aiTabRoot.splitMainDisabled
+                            width: parent.width - splitChevron.width - parent.spacing
+                            height: parent.height
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: splitMainButton.disabled
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                                : (splitMainMouse.containsMouse
+                                    ? Qt.lighter(Theme.accent, 1.12)
+                                    : Theme.accent)
+                            border.width: 0
+                            scale: splitMainMouse.pressed && !splitMainButton.disabled ? 0.985 : 1.0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on scale { NumberAnimation { duration: 80 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: splitMainButton.isText ? "Ask" : "Scan"
+                                color: aiTabRoot.ctaInk(Theme.accent)
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                font.weight: Font.DemiBold
+                            }
+
+                            MouseArea {
+                                id: splitMainMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: !splitMainButton.disabled
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: {
+                                    aiTabRoot.scanMenuOpen = false;
+                                    aiTabRoot.primaryAction();
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            id: splitChevron
+                            width: Math.round(28 * Theme.uiScale)
+                            height: parent.height
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: splitChevronMouse.pressed
+                                ? Theme.cardBgPressed
+                                : (splitChevronMouse.containsMouse
+                                    ? Theme.cardBgHover
+                                    : Theme.cardInset)
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "▾"
+                                color: splitChevronMouse.containsMouse
+                                    ? Theme.fgSoft
+                                    : Theme.subtext
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            }
+
+                            MouseArea {
+                                id: splitChevronMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: aiTabRoot.scanMenuOpen = !aiTabRoot.scanMenuOpen
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    visible: !aiTabRoot.splitControlVisible
                     Layout.preferredWidth: Math.round(128 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
                     Layout.alignment: Qt.AlignVCenter
@@ -1069,6 +1195,101 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: aiTabRoot.endSession()
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        visible: aiTabRoot.scanMenuOpen
+        z: 40
+        onClicked: aiTabRoot.scanMenuOpen = false
+    }
+
+    Rectangle {
+        id: scanMenuCard
+        visible: aiTabRoot.scanMenuOpen && AiLensService.mode === "ask"
+        z: 50
+        width: Math.round(156 * Theme.uiScale)
+        height: scanMenuColumn.implicitHeight
+            + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
+        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+        color: Theme.cardBg
+        border.width: 0
+        x: aiTabRoot.width - aiTabRoot.pad - width
+        y: {
+            const origin = askSplitControl.mapToItem(aiTabRoot, 0, 0);
+            return origin.y + askSplitControl.height
+                + Math.round(Theme.spaceXS * Theme.uiScale);
+        }
+
+        Column {
+            id: scanMenuColumn
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.topMargin: Math.round(Theme.spaceXS * Theme.uiScale)
+            spacing: 0
+
+            Rectangle {
+                id: scanRegionItem
+                width: parent.width
+                height: Math.round(34 * Theme.uiScale)
+                radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                color: scanRegionMouse.containsMouse ? Theme.cardBgHover : "transparent"
+                border.width: 0
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Scan Region"
+                    color: scanRegionMouse.containsMouse ? Theme.fgSoft : Theme.subtext
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                }
+
+                MouseArea {
+                    id: scanRegionMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        aiTabRoot.askInputMode = "scan";
+                        aiTabRoot.scanMenuOpen = false;
+                    }
+                }
+            }
+
+            Rectangle {
+                id: textOnlyItem
+                width: parent.width
+                height: Math.round(34 * Theme.uiScale)
+                radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                color: textOnlyMouse.containsMouse ? Theme.cardBgHover : "transparent"
+                border.width: 0
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Text Only"
+                    color: textOnlyMouse.containsMouse ? Theme.fgSoft : Theme.subtext
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                }
+
+                MouseArea {
+                    id: textOnlyMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        aiTabRoot.askInputMode = "text";
+                        aiTabRoot.scanMenuOpen = false;
+                        promptInput.forceActiveFocus();
                     }
                 }
             }
