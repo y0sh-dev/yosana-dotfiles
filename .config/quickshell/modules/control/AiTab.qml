@@ -25,6 +25,22 @@ Item {
 
     readonly property int statusBarHeight: Math.round(42 * Theme.uiScale)
     readonly property int controlCardHeight: Math.round(58 * Theme.uiScale)
+    readonly property int inputBoxTargetHeight: {
+        if (promptInput.text.length === 0 && !promptInput.activeFocus) {
+            return aiTabRoot.controlHeight;
+        }
+        return Math.min(
+            Math.round(112 * Theme.uiScale),
+            Math.max(
+                aiTabRoot.controlHeight,
+                Math.ceil(promptInput.contentHeight) + Math.round(18 * Theme.uiScale)
+            )
+        );
+    }
+    readonly property int controlCardTargetHeight: Math.max(
+        aiTabRoot.controlCardHeight,
+        aiTabRoot.inputBoxTargetHeight + Math.round(20 * Theme.uiScale)
+    )
 
     readonly property var modeOptions: [
         { value: "ask", label: "ASK" },
@@ -369,8 +385,12 @@ Item {
 
         // ── Controls card: mode chips, prompt/follow-up input, primary action ──
         Rectangle {
+            id: controlCard
             Layout.fillWidth: true
-            Layout.preferredHeight: aiTabRoot.controlCardHeight
+            Layout.preferredHeight: aiTabRoot.controlCardTargetHeight
+            Behavior on Layout.preferredHeight {
+                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            }
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
             color: Theme.cardBg
             border.width: 0
@@ -384,7 +404,7 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: Math.round(216 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: Qt.AlignBottom
                     radius: Math.round(Theme.radiusPill * Theme.uiScale)
                     color: Theme.cardInset
                     border.width: 0
@@ -441,8 +461,11 @@ Item {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: aiTabRoot.controlHeight
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.preferredHeight: aiTabRoot.inputBoxTargetHeight
+                    Layout.alignment: Qt.AlignBottom
+                    Behavior on Layout.preferredHeight {
+                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                    }
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: Theme.cardInset
                     border.width: 0
@@ -460,23 +483,52 @@ Item {
                         elide: Text.ElideRight
                     }
 
-                    TextInput {
-                        id: promptInput
+                    Flickable {
+                        id: promptFlick
                         anchors.fill: parent
                         anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
                         anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                        verticalAlignment: TextInput.AlignVCenter
-                        color: Theme.fgSoft
-                        selectionColor: Theme.accent
-                        selectedTextColor: Theme.fgSoft
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                        anchors.topMargin: Math.round(9 * Theme.uiScale)
+                        anchors.bottomMargin: Math.round(9 * Theme.uiScale)
                         clip: true
-                        selectByMouse: true
+                        interactive: contentHeight > height
+                        contentWidth: width
+                        contentHeight: promptInput.height
+                        boundsBehavior: Flickable.StopAtBounds
 
-                        Keys.onEscapePressed: aiTabRoot.endSession()
+                        TextEdit {
+                            id: promptInput
+                            width: promptFlick.width
+                            height: Math.max(promptFlick.height, promptInput.contentHeight)
+                            wrapMode: TextEdit.Wrap
+                            verticalAlignment: TextEdit.AlignVCenter
+                            color: Theme.fgSoft
+                            selectionColor: Theme.accent
+                            selectedTextColor: Theme.fgSoft
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                            selectByMouse: true
+                            topPadding: 0
+                            bottomPadding: 0
 
-                        onAccepted: aiTabRoot.submitInput()
+                            Keys.onReturnPressed: (event) => {
+                                if (event.modifiers & Qt.ShiftModifier) {
+                                    event.accepted = false;
+                                    return;
+                                }
+                                event.accepted = true;
+                                aiTabRoot.submitInput();
+                            }
+                            Keys.onEnterPressed: (event) => {
+                                if (event.modifiers & Qt.ShiftModifier) {
+                                    event.accepted = false;
+                                    return;
+                                }
+                                event.accepted = true;
+                                aiTabRoot.submitInput();
+                            }
+                            Keys.onEscapePressed: aiTabRoot.endSession()
+                        }
                     }
                 }
 
@@ -484,7 +536,7 @@ Item {
                     visible: AiLensService.sessionActive && !aiTabRoot.showBusy
                     Layout.preferredWidth: newLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: Qt.AlignBottom
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: newMouse.pressed
                         ? Theme.cardBgPressed
@@ -518,7 +570,7 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: thinkLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: Qt.AlignBottom
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: AiLensService.thinking
                         ? Theme.accent
@@ -559,7 +611,7 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: webLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: Qt.AlignBottom
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: AiLensService.webSearch
                         ? Theme.accent
@@ -603,7 +655,7 @@ Item {
                     visible: aiTabRoot.splitControlVisible
                     Layout.preferredWidth: Math.round(128 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: Qt.AlignBottom
                     color: "transparent"
                     border.width: 0
 
@@ -690,7 +742,7 @@ Item {
                     visible: !aiTabRoot.splitControlVisible
                     Layout.preferredWidth: Math.round(128 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: Qt.AlignBottom
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: aiTabRoot.inputBlocked
                         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
@@ -1216,7 +1268,10 @@ Item {
         height: scanMenuColumn.implicitHeight
             + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-        color: Theme.cardBg
+        color: Qt.tint(
+            Theme.cardBgHover,
+            Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+        )
         border.width: 0
         x: aiTabRoot.width - aiTabRoot.pad - width
         y: {
@@ -1235,20 +1290,29 @@ Item {
 
             Rectangle {
                 id: scanRegionItem
+                readonly property bool active: aiTabRoot.askInputMode === "scan"
                 width: parent.width
                 height: Math.round(34 * Theme.uiScale)
                 radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                color: scanRegionMouse.containsMouse ? Theme.cardBgHover : "transparent"
+                color: scanRegionItem.active
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
+                    : (scanRegionMouse.containsMouse
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                        : "transparent")
                 border.width: 0
+                Behavior on color { ColorAnimation { duration: 120 } }
 
                 Text {
                     anchors.left: parent.left
                     anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Scan Region"
-                    color: scanRegionMouse.containsMouse ? Theme.fgSoft : Theme.subtext
+                    color: scanRegionItem.active || scanRegionMouse.containsMouse
+                        ? Theme.fgSoft
+                        : Theme.subtext
                     font.family: Theme.fontFamily
                     font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                    font.weight: scanRegionItem.active ? Font.Bold : Font.Normal
                 }
 
                 MouseArea {
@@ -1265,20 +1329,29 @@ Item {
 
             Rectangle {
                 id: textOnlyItem
+                readonly property bool active: aiTabRoot.askInputMode === "text"
                 width: parent.width
                 height: Math.round(34 * Theme.uiScale)
                 radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                color: textOnlyMouse.containsMouse ? Theme.cardBgHover : "transparent"
+                color: textOnlyItem.active
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
+                    : (textOnlyMouse.containsMouse
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                        : "transparent")
                 border.width: 0
+                Behavior on color { ColorAnimation { duration: 120 } }
 
                 Text {
                     anchors.left: parent.left
                     anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Text Only"
-                    color: textOnlyMouse.containsMouse ? Theme.fgSoft : Theme.subtext
+                    color: textOnlyItem.active || textOnlyMouse.containsMouse
+                        ? Theme.fgSoft
+                        : Theme.subtext
                     font.family: Theme.fontFamily
                     font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                    font.weight: textOnlyItem.active ? Font.Bold : Font.Normal
                 }
 
                 MouseArea {
