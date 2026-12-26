@@ -23,6 +23,8 @@ QtObject {
 
     property bool serverOnline: false
     property bool serverChecking: false
+    property bool serverActionBusy: false
+    property bool serverActionStarting: false
     property string serverStatusText: "UNKNOWN"
 
     property bool awaitingPanelHide: false
@@ -71,6 +73,20 @@ QtObject {
         serverStatusText = "CHECKING";
         healthProc.command = ["python3", scriptPath, "--endpoint", endpoint, "--health", "--json"];
         healthProc.running = true;
+    }
+
+    function toggleServer() {
+        if (serverActionBusy || serverProc.running) return;
+        const starting = !serverOnline;
+        serverActionStarting = starting;
+        serverActionBusy = true;
+        serverStatusText = starting ? "STARTING" : "STOPPING";
+        serverProc.command = [
+            "systemctl", "--user",
+            starting ? "start" : "stop",
+            "llama-server.service"
+        ];
+        serverProc.running = true;
     }
 
     function setMode(m) {
@@ -457,6 +473,38 @@ QtObject {
                     ctrl.serverStatusText = "OFFLINE";
                     ctrl.serverChecking = false;
                 }
+            }
+        }
+    }
+
+    property var serverProc: Process {
+        onExited: function(exitCode) {
+            ctrl.serverActionBusy = false;
+            if (exitCode !== 0) {
+                ctrl.serverStatusText = ctrl.serverOnline ? "ONLINE" : "OFFLINE";
+            }
+            ctrl.serverCheckDelayTimer.interval = ctrl.serverActionStarting ? 1200 : 500;
+            ctrl.serverCheckDelayTimer.restart();
+            if (ctrl.serverActionStarting) {
+                ctrl.serverRecheckTimer.restart();
+            }
+        }
+    }
+
+    property var serverCheckDelayTimer: Timer {
+        interval: 1200
+        repeat: false
+        onTriggered: {
+            ctrl.checkHealth();
+        }
+    }
+
+    property var serverRecheckTimer: Timer {
+        interval: 1800
+        repeat: false
+        onTriggered: {
+            if (ctrl.serverActionStarting && !ctrl.serverOnline) {
+                ctrl.checkHealth();
             }
         }
     }

@@ -273,6 +273,60 @@ Item {
                     }
                 }
 
+                Rectangle {
+                    id: serverToggleButton
+                    readonly property bool toggleDisabled: AiLensService.serverActionBusy
+                        || aiTabRoot.inputBlocked
+                    readonly property string toggleLabel: AiLensService.serverActionBusy
+                        ? (AiLensService.serverActionStarting ? "Starting..." : "Stopping...")
+                        : (AiLensService.serverOnline ? "Stop" : "Start")
+                    Layout.preferredWidth: serverToggleLabel.implicitWidth
+                        + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
+                    Layout.preferredHeight: Math.round(26 * Theme.uiScale)
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                    color: {
+                        if (serverToggleButton.toggleDisabled) return "transparent";
+                        if (serverToggleMouse.pressed) return Theme.cardBgPressed;
+                        if (AiLensService.serverOnline) {
+                            return serverToggleMouse.containsMouse ? Theme.cardBgHover : "transparent";
+                        }
+                        return serverToggleMouse.containsMouse
+                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.26)
+                            : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14);
+                    }
+                    border.width: 0
+                    opacity: serverToggleButton.toggleDisabled ? 0.5 : 1.0
+
+                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
+
+                    Text {
+                        id: serverToggleLabel
+                        anchors.centerIn: parent
+                        text: serverToggleButton.toggleLabel
+                        color: {
+                            if (serverToggleButton.toggleDisabled) return Theme.subtextDim;
+                            if (AiLensService.serverOnline) {
+                                return serverToggleMouse.containsMouse ? Theme.urgent : Theme.subtext;
+                            }
+                            return Theme.accent;
+                        }
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.weight: Font.DemiBold
+                    }
+
+                    MouseArea {
+                        id: serverToggleMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: !serverToggleButton.toggleDisabled
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: AiLensService.toggleServer()
+                    }
+                }
+
             }
         }
 
@@ -559,7 +613,7 @@ Item {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.round(18 * Theme.uiScale)
+                    Layout.preferredHeight: Math.round(24 * Theme.uiScale)
                     spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
                     Text {
@@ -567,7 +621,7 @@ Item {
                         text: "󰚩  AI LENS"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.8
                     }
@@ -610,7 +664,7 @@ Item {
                                         text: "󰚩"
                                         color: Theme.subtextDim
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontTitle * Theme.uiScale)
+                                        font.pixelSize: Math.round(52 * Theme.uiScale)
                                     }
 
                                     Text {
@@ -621,7 +675,7 @@ Item {
                                             : "Server offline - start llama-server, then press Check"
                                         color: Theme.subtextDim
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                                         horizontalAlignment: Text.AlignHCenter
                                         wrapMode: Text.Wrap
                                     }
@@ -800,7 +854,7 @@ Item {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: Math.max(
                                                         contentHeight,
-                                                        Math.round(Theme.fontBody * Theme.uiScale)
+                                                        Math.round(Theme.fontSubtitle * 1.4 * Theme.uiScale)
                                                     )
                                                     text: sectionBlock.modelData.body
                                                     readOnly: true
@@ -812,7 +866,7 @@ Item {
                                                     selectionColor: Theme.accent
                                                     selectedTextColor: Theme.panelBg
                                                     font.family: Theme.fontFamily
-                                                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
                                                     padding: 0
 
                                                     Keys.onEscapePressed: aiTabRoot.endSession()
