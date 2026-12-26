@@ -19,6 +19,7 @@ PanelWindow {
     property bool panelShown: false
     property bool editMode: false
     property string activeTab: "MAIN"
+    property string pendingOpenTab: ""
     property bool timerExpanded: false
 
     // Built-in countdown timer state (seconds)
@@ -242,7 +243,12 @@ PanelWindow {
 
     onIsOpenChanged: {
         if (isOpen) {
-            activeTab = "MAIN";
+            if (pendingOpenTab.length > 0) {
+                activeTab = pendingOpenTab;
+                pendingOpenTab = "";
+            } else {
+                activeTab = "MAIN";
+            }
             editMode = false;
             timerExpanded = false;
             if (!panelShown) {
@@ -290,6 +296,19 @@ PanelWindow {
         target: AiLensService
         function onRequestClosePanel() {
             controlRoot.isOpen = false;
+            if (!controlRoot.panelShown) {
+                AiLensService.notifyPanelHidden();
+            }
+        }
+        function onRequestOpenAiTab() {
+            controlRoot.pendingOpenTab = "AI";
+            controlRoot.editMode = false;
+            if (controlRoot.isOpen) {
+                controlRoot.activeTab = "AI";
+                controlRoot.pendingOpenTab = "";
+            } else {
+                controlRoot.isOpen = true;
+            }
         }
     }
 
@@ -472,6 +491,7 @@ PanelWindow {
             onFinished: {
                 if (!controlRoot.isOpen) {
                     controlRoot.panelShown = false;
+                    AiLensService.notifyPanelHidden();
                     popGroup.scale = 0.72;
                     popGroup.opacity = 0.0;
                 }

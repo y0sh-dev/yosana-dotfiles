@@ -3,14 +3,18 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// AI Lens state bridge. Invokes scripts/lens.py for health checks and
-// region analysis (slurp + grim inside the script), never auto-copies.
+// AI Lens state bridge. Invokes scripts/lens.py for health checks, region
+// capture and VLM analysis, never auto-copies to the clipboard.
 QtObject {
     id: ctrl
 
     signal requestClosePanel()
+    signal requestOpenAiTab()
 
     readonly property string scriptPath: "/home/yukkkk1/.config/quickshell/scripts/lens.py"
+    readonly property string capturePath: "/tmp/qs-lens/last_capture.png"
+    readonly property string historyPath: "/tmp/qs-lens/history.json"
+    readonly property int maxTurns: 4
 
     property string endpoint: "http://127.0.0.1:8081/v1/chat/completions"
     property string mode: "ask"
@@ -19,28 +23,41 @@ QtObject {
     property bool serverChecking: false
     property string serverStatusText: "UNKNOWN"
 
+    property bool awaitingPanelHide: false
+    property bool capturing: false
     property bool busy: false
     property string errorText: ""
-    property bool hasResult: false
 
-    property string summaryJa: ""
-    property string extractedText: ""
-    property string translationJa: ""
-    property string searchQuery: ""
-    property string rawText: ""
+    property bool sessionActive: false
+    property int turnCount: 0
+    property var turns: []
+    property var llmHistory: []
 
-    property string modelName: ""
-    property real elapsedMs: 0
-    property int imageBytes: 0
-    property int promptTokens: 0
-    property int completionTokens: 0
-    property string finishReason: ""
-
-    property string lastCopiedLabel: ""
+    property string latestSearchQuery: ""
+    property string latestModelName: ""
+    property real latestElapsedMs: 0
+    property int latestPromptTokens: 0
+    property int latestCompletionTokens: 0
 
     property string pendingPrompt: ""
-    property string pendingCopyText: ""
-    property bool copyPending: false
+    property string pendingFollowUp: ""
+    property string currentDisplayPrompt: ""
+    property string currentPromptUsed: ""
+
+    property int generation: 0
+    property int captureRunId: 0
+    property int analyzeRunId: 0
+    property int historyRunId: 0
+
+    function defaultPromptForMode(m) {
+        if (m === "ocr") {
+            return "Transcribe all visible text in this image exactly as written, preserving line breaks. Output only the extracted text.";
+        }
+        if (m === "translate") {
+            return "Translate all visible text in this image into natural Japanese. If it is already Japanese, summarize it concisely in Japanese.";
+        }
+        return "Identify what is shown in this screenshot region. If it contains text, extract the key text accurately. Reply concisely in Japanese.";
+    }
 
     function checkHealth() {
         if (healthProc.running) return;
@@ -57,52 +74,248 @@ QtObject {
     }
 
     function startScan(customPrompt) {
-        if (busy) return;
+        if (busy || capturing || awaitingPanelHide) return;
+        generation += 1;
+        turns = [];
+        llmHistory = [];
+        turnCount = 0;
         errorText = "";
-        hasResult = false;
-        busy = true;
+        sessionActive = false;
+        latestSearchQuery = "";
+        latestModelName = "";
+        latestElapsedMs = 0;
+        latestPromptTokens = 0;
+        latestCompletionTokens = 0;
         pendingPrompt = String(customPrompt || "").trim();
+        awaitingPanelHide = true;
         requestClosePanel();
-        scanDelayTimer.restart();
+        safetyTimer.restart();
     }
 
-    function clearResult() {
-        summaryJa = "";
-        extractedText = "";
-        translationJa = "";
-        searchQuery = "";
-        rawText = "";
-        modelName = "";
-        elapsedMs = 0;
-        imageBytes = 0;
-        promptTokens = 0;
-        completionTokens = 0;
-        finishReason = "";
-        errorText = "";
-        lastCopiedLabel = "";
-        hasResult = false;
-    }
-
-    function launchCopy() {
-        copyProc.command = [
-            "sh", "-c",
-            "printf '%s' \"$1\" | y4p store text/plain",
-            "_", pendingCopyText
+    function notifyPanelHidden() {
+        if (!awaitingPanelHide) return;
+        awaitingPanelHide = false;
+        safetyTimer.stop();
+        capturing = true;
+        captureRunId = generation;
+        captureProc.command = [
+            "python3", scriptPath,
+            "--capture-only",
+            "--out", capturePath,
+            "--json"
         ];
-        copyProc.running = true;
+        captureProc.running = true;
     }
 
-    function copyText(text, label) {
-        const value = String(text || "");
-        if (value.length === 0) return;
-        lastCopiedLabel = label || "Copied";
-        copiedTimer.restart();
-        pendingCopyText = value;
-        if (copyProc.running) {
-            copyPending = true;
+    function handleCaptureOutput(exitCode, rawOutput) {
+        if (!capturing) return;
+        if (captureRunId !== generation) return;
+        capturing = false;
+
+        const text = String(rawOutput || "").trim();
+        let parsed = null;
+        if (text.length > 0) {
+            try {
+                parsed = JSON.parse(text);
+            } catch (e) {
+                parsed = null;
+            }
+        }
+
+        if (parsed && parsed.ok) {
+            sessionActive = true;
+            requestOpenAiTab();
+            startAnalysisTurn(pendingPrompt, pendingPrompt);
             return;
         }
-        launchCopy();
+        if (parsed && parsed.cancelled) {
+            // Quiet cancel: leave the panel closed without an error message.
+            return;
+        }
+        if (parsed && parsed.error) {
+            errorText = String(parsed.error);
+        } else if (text.length > 0 && !parsed) {
+            errorText = "Invalid response from region capture.";
+        } else {
+            errorText = "Region capture failed.";
+        }
+        requestOpenAiTab();
+    }
+
+    function startAnalysisTurn(displayPrompt, customPrompt) {
+        const trimmed = String(customPrompt || "").trim();
+        currentDisplayPrompt = String(displayPrompt || "").trim();
+        currentPromptUsed = trimmed.length > 0
+            ? trimmed
+            : defaultPromptForMode(mode);
+        errorText = "";
+        busy = true;
+        analyzeRunId = generation;
+        const cmd = [
+            "python3", scriptPath,
+            "--endpoint", endpoint,
+            "--image", capturePath,
+            "--mode", mode,
+            "--json"
+        ];
+        if (trimmed.length > 0) {
+            cmd.push("--prompt", trimmed);
+        }
+        analyzeProc.command = cmd;
+        analyzeProc.running = true;
+    }
+
+    function sendFollowUp(promptText) {
+        const text = String(promptText || "").trim();
+        if (!sessionActive || busy || capturing || awaitingPanelHide) return;
+        if (turnCount >= maxTurns) return;
+        if (text.length === 0) return;
+
+        errorText = "";
+        pendingFollowUp = text;
+        busy = true;
+        historyRunId = generation;
+        historyProc.command = [
+            "python3", "-c",
+            "import sys; open(sys.argv[1], \"w\", encoding=\"utf-8\").write(sys.argv[2])",
+            historyPath,
+            JSON.stringify(llmHistory)
+        ];
+        historyProc.running = true;
+    }
+
+    function handleHistoryWritten(exitCode) {
+        if (historyRunId !== generation) return;
+        if (!busy) return;
+        if (exitCode !== 0) {
+            busy = false;
+            errorText = "Failed to write follow-up history.";
+            return;
+        }
+        const text = pendingFollowUp;
+        currentDisplayPrompt = text;
+        currentPromptUsed = text;
+        pendingFollowUp = "";
+        analyzeRunId = generation;
+        analyzeProc.command = [
+            "python3", scriptPath,
+            "--endpoint", endpoint,
+            "--image", capturePath,
+            "--mode", mode,
+            "--history-json", historyPath,
+            "--prompt", text,
+            "--json"
+        ];
+        analyzeProc.running = true;
+    }
+
+    function handleAnalyzeOutput(exitCode, rawOutput) {
+        if (analyzeRunId !== generation) return;
+        if (!busy) return;
+
+        const text = String(rawOutput || "").trim();
+        if (!text) {
+            errorText = "AI lens returned no data.";
+            busy = false;
+            return;
+        }
+
+        let parsed = null;
+        try {
+            parsed = JSON.parse(text);
+        } catch (e) {
+            parsed = null;
+        }
+        if (!parsed || typeof parsed !== "object") {
+            errorText = "Invalid response from AI lens.";
+            busy = false;
+            return;
+        }
+
+        if (!parsed.ok) {
+            errorText = String(parsed.error || "Analysis failed.");
+            busy = false;
+            if (errorText.indexOf("Cannot reach") === 0) {
+                serverOnline = false;
+                serverStatusText = "OFFLINE";
+            }
+            return;
+        }
+
+        const summary = String(parsed.summary_ja || "");
+        const extracted = String(parsed.extracted_text || "");
+        const translation = String(parsed.translation_ja || "");
+        const query = String(parsed.search_query || "");
+        const rawText = String(parsed.raw_text || "");
+        const model = String(parsed.model || "");
+        const elapsed = Number(parsed.elapsed_ms) || 0;
+        const promptTokens = parsed.prompt_tokens != null ? Number(parsed.prompt_tokens) : 0;
+        const completionTokens = parsed.completion_tokens != null ? Number(parsed.completion_tokens) : 0;
+        const assistantContent = rawText.length > 0
+            ? rawText
+            : (summary.length > 0 ? summary : extracted);
+
+        const turn = {
+            userPrompt: currentDisplayPrompt,
+            summaryJa: summary,
+            translationJa: translation,
+            extractedText: extracted,
+            searchQuery: query,
+            rawText: rawText,
+            elapsedMs: elapsed,
+            promptTokens: promptTokens,
+            completionTokens: completionTokens,
+            model: model
+        };
+
+        turns = turns.concat([turn]);
+        turnCount = turnCount + 1;
+        llmHistory = llmHistory.concat([
+            { role: "user", content: currentPromptUsed },
+            { role: "assistant", content: assistantContent }
+        ]);
+
+        latestSearchQuery = query;
+        latestModelName = model;
+        latestElapsedMs = elapsed;
+        latestPromptTokens = promptTokens;
+        latestCompletionTokens = completionTokens;
+
+        errorText = "";
+        busy = false;
+        serverOnline = true;
+        serverStatusText = "ONLINE";
+        pendingPrompt = "";
+        currentDisplayPrompt = "";
+        currentPromptUsed = "";
+    }
+
+    function clearSession() {
+        generation += 1;
+        safetyTimer.stop();
+        if (captureProc.running) captureProc.running = false;
+        if (analyzeProc.running) analyzeProc.running = false;
+        if (historyProc.running) historyProc.running = false;
+
+        awaitingPanelHide = false;
+        capturing = false;
+        busy = false;
+        sessionActive = false;
+        turnCount = 0;
+        turns = [];
+        llmHistory = [];
+
+        latestSearchQuery = "";
+        latestModelName = "";
+        latestElapsedMs = 0;
+        latestPromptTokens = 0;
+        latestCompletionTokens = 0;
+
+        errorText = "";
+        pendingPrompt = "";
+        pendingFollowUp = "";
+        currentDisplayPrompt = "";
+        currentPromptUsed = "";
     }
 
     function searchWeb(query) {
@@ -115,7 +328,7 @@ QtObject {
     }
 
     function searchQueryNow() {
-        searchWeb(searchQuery);
+        searchWeb(latestSearchQuery);
     }
 
     function applyHealthOutput(raw) {
@@ -133,118 +346,61 @@ QtObject {
         return true;
     }
 
-    function applyScanOutput(raw) {
-        const text = String(raw || "").trim();
-        if (!text) return false;
-        let parsed;
-        try {
-            parsed = JSON.parse(text);
-        } catch (e) {
-            return false;
-        }
-        if (!parsed || typeof parsed !== "object") return false;
-
-        if (parsed.ok) {
-            summaryJa = String(parsed.summary_ja || "");
-            extractedText = String(parsed.extracted_text || "");
-            translationJa = String(parsed.translation_ja || "");
-            searchQuery = String(parsed.search_query || "");
-            rawText = String(parsed.raw_text || "");
-            modelName = String(parsed.model || "");
-            elapsedMs = Number(parsed.elapsed_ms) || 0;
-            imageBytes = Number(parsed.image_bytes) || 0;
-            promptTokens = parsed.prompt_tokens != null ? Number(parsed.prompt_tokens) : 0;
-            completionTokens = parsed.completion_tokens != null ? Number(parsed.completion_tokens) : 0;
-            finishReason = String(parsed.finish_reason || "");
-            errorText = "";
-            hasResult = true;
-            serverOnline = true;
-            serverStatusText = "ONLINE";
-        } else {
-            errorText = String(parsed.error || "Analysis failed.");
-            hasResult = false;
-            if (errorText.indexOf("Cannot reach") === 0) {
-                serverOnline = false;
-                serverStatusText = "OFFLINE";
-            }
-        }
-        busy = false;
-        return true;
-    }
-
     property var healthProc: Process {
         command: ["python3", ctrl.scriptPath, "--endpoint", ctrl.endpoint, "--health", "--json"]
         stdout: StdioCollector {
+            id: healthStdout
             waitForEnd: true
             onStreamFinished: {
                 ctrl.applyHealthOutput((data || "").toString());
             }
         }
-        onExited: {
+        onExited: function(exitCode) {
             if (ctrl.serverChecking || ctrl.serverStatusText === "CHECKING") {
-                ctrl.serverOnline = false;
-                ctrl.serverStatusText = "OFFLINE";
-                ctrl.serverChecking = false;
+                if (healthStdout.data && healthStdout.data.toString().trim().length > 0) {
+                    ctrl.applyHealthOutput(healthStdout.data.toString());
+                } else {
+                    ctrl.serverOnline = false;
+                    ctrl.serverStatusText = "OFFLINE";
+                    ctrl.serverChecking = false;
+                }
             }
         }
     }
 
-    property var scanProc: Process {
+    property var captureProc: Process {
         stdout: StdioCollector {
+            id: captureStdout
             waitForEnd: true
-            onStreamFinished: {
-                const raw = (data || "").toString();
-                if (!ctrl.applyScanOutput(raw)) {
-                    ctrl.errorText = raw.trim().length > 0
-                        ? "Invalid response from AI lens."
-                        : "AI lens returned no data.";
-                    ctrl.hasResult = false;
-                    ctrl.busy = false;
-                }
-            }
         }
         onExited: function(exitCode) {
-            if (ctrl.busy) {
-                if (!ctrl.errorText) {
-                    ctrl.errorText = "AI lens exited with code " + exitCode + ".";
-                }
-                ctrl.hasResult = false;
-                ctrl.busy = false;
-            }
+            ctrl.handleCaptureOutput(exitCode, (captureStdout.data || "").toString());
         }
     }
 
-    property var copyProc: Process {
-        onExited: {
-            if (ctrl.copyPending) {
-                ctrl.copyPending = false;
-                ctrl.launchCopy();
-            }
+    property var historyProc: Process {
+        onExited: function(exitCode) {
+            ctrl.handleHistoryWritten(exitCode);
         }
     }
 
-    property var copiedTimer: Timer {
-        interval: 2000
-        repeat: false
-        onTriggered: ctrl.lastCopiedLabel = ""
+    property var analyzeProc: Process {
+        stdout: StdioCollector {
+            id: analyzeStdout
+            waitForEnd: true
+        }
+        onExited: function(exitCode) {
+            ctrl.handleAnalyzeOutput(exitCode, (analyzeStdout.data || "").toString());
+        }
     }
 
-    property var scanDelayTimer: Timer {
-        interval: 280
+    property var safetyTimer: Timer {
+        interval: 600
         repeat: false
         onTriggered: {
-            if (!ctrl.busy) return;
-            const cmd = [
-                "python3", ctrl.scriptPath,
-                "--endpoint", ctrl.endpoint,
-                "--mode", ctrl.mode,
-                "--json"
-            ];
-            if (ctrl.pendingPrompt.length > 0) {
-                cmd.push("--prompt", ctrl.pendingPrompt);
+            if (ctrl.awaitingPanelHide) {
+                ctrl.notifyPanelHidden();
             }
-            ctrl.scanProc.command = cmd;
-            ctrl.scanProc.running = true;
         }
     }
 }

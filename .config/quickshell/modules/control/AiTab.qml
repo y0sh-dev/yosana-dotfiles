@@ -3,8 +3,8 @@ import QtQuick
 import QtQuick.Layouts
 import "../../services"
 
-// AI tab: borderless stacked cards for local VLM region analysis.
-// Panel close is requested by AiLensService before slurp/grim capture.
+// AI tab: borderless stacked cards for local VLM region analysis with
+// selectable output text and multi-turn follow-up sessions.
 Item {
     id: aiTabRoot
 
@@ -21,9 +21,7 @@ Item {
     readonly property int segmentRadius: Math.max(0, Math.round(Theme.radiusSmall * Theme.uiScale))
 
     readonly property int statusCardHeight: aiTabRoot.pad * 2 + aiTabRoot.controlHeight
-    readonly property int controlCardHeight: aiTabRoot.pad * 2
-        + aiTabRoot.controlHeight * 2
-        + Math.round(Theme.spaceSM * Theme.uiScale)
+    readonly property int controlCardHeight: aiTabRoot.pad * 2 + aiTabRoot.controlHeight
 
     readonly property var modeOptions: [
         { value: "ask", label: "ASK" },
@@ -37,63 +35,51 @@ Item {
         return "OFFLINE";
     }
 
-    readonly property bool showBusy: AiLensService.busy
+    readonly property bool showBusy: AiLensService.busy || AiLensService.capturing
     readonly property bool showError: !AiLensService.busy && AiLensService.errorText.length > 0
-    readonly property bool showResult: !AiLensService.busy
-        && AiLensService.errorText.length === 0
-        && AiLensService.hasResult
+    readonly property bool hasTurns: AiLensService.turns.length > 0
     readonly property bool showIdle: !AiLensService.busy
+        && !AiLensService.capturing
+        && !AiLensService.sessionActive
+        && !aiTabRoot.hasTurns
         && AiLensService.errorText.length === 0
-        && !AiLensService.hasResult
 
-    readonly property var resultSections: {
-        const sections = [];
-        if (AiLensService.summaryJa.length > 0) {
-            sections.push({
-                title: "SUMMARY",
-                body: AiLensService.summaryJa,
-                copyLabel: "Summary copied"
-            });
+    readonly property bool inputBlocked: AiLensService.busy
+        || AiLensService.capturing
+        || AiLensService.awaitingPanelHide
+    readonly property string inputTrimmed: promptInput.text.trim()
+    readonly property bool canFollowUp: AiLensService.sessionActive
+        && AiLensService.turnCount < AiLensService.maxTurns
+        && aiTabRoot.inputTrimmed.length > 0
+    readonly property string primaryLabel: aiTabRoot.showBusy
+        ? "Analyzing..."
+        : (aiTabRoot.canFollowUp ? "Ask" : "Scan")
+    readonly property string inputPlaceholder: {
+        if (AiLensService.sessionActive) {
+            if (AiLensService.turnCount < AiLensService.maxTurns) {
+                return "Follow-up... ("
+                    + (AiLensService.turnCount + 1)
+                    + "/" + AiLensService.maxTurns + ")";
+            }
+            return "Session limit reached - start a new scan";
         }
-        if (AiLensService.translationJa.length > 0) {
-            sections.push({
-                title: "TRANSLATION",
-                body: AiLensService.translationJa,
-                copyLabel: "Translation copied"
-            });
-        }
-        if (AiLensService.extractedText.length > 0) {
-            sections.push({
-                title: "EXTRACTED TEXT",
-                body: AiLensService.extractedText,
-                copyLabel: "Extracted text copied"
-            });
-        }
-        if (AiLensService.searchQuery.length > 0) {
-            sections.push({
-                title: "SEARCH QUERY",
-                body: AiLensService.searchQuery,
-                copyLabel: "Search query copied"
-            });
-        }
-        return sections;
+        return "Optional prompt...";
     }
 
-    readonly property string combinedText: aiTabRoot.combinedResultText()
-
     readonly property string metadataText: {
-        if (!AiLensService.hasResult) return "";
+        if (AiLensService.turnCount === 0) return "";
         const parts = [];
-        if (AiLensService.modelName.length > 0) {
-            const segments = String(AiLensService.modelName).split("/");
+        if (AiLensService.latestModelName.length > 0) {
+            const segments = String(AiLensService.latestModelName).split("/");
             parts.push(segments[segments.length - 1]);
         }
-        if (AiLensService.elapsedMs > 0) {
-            parts.push(Math.round(AiLensService.elapsedMs) + " ms");
+        if (AiLensService.latestElapsedMs > 0) {
+            parts.push(Math.round(AiLensService.latestElapsedMs) + " ms");
         }
-        if (AiLensService.promptTokens > 0 || AiLensService.completionTokens > 0) {
-            parts.push(AiLensService.promptTokens + "+" + AiLensService.completionTokens + " tok");
+        if (AiLensService.latestPromptTokens > 0 || AiLensService.latestCompletionTokens > 0) {
+            parts.push(AiLensService.latestPromptTokens + "+" + AiLensService.latestCompletionTokens + " tok");
         }
+        parts.push(AiLensService.turnCount + "/" + AiLensService.maxTurns + " turns");
         return parts.join(" · ");
     }
 
@@ -101,24 +87,55 @@ Item {
         return Theme.relativeLuminance(bg) > 0.35 ? "#0b0e14" : "#f0f4f8";
     }
 
-    function combinedResultText() {
-        const parts = [];
-        if (AiLensService.summaryJa.length > 0) {
-            parts.push("SUMMARY\n" + AiLensService.summaryJa);
+    function turnSections(turn) {
+        const out = [];
+        if (!turn) return out;
+        if (String(turn.summaryJa || "").length > 0) {
+            out.push({ title: "SUMMARY", body: String(turn.summaryJa) });
         }
-        if (AiLensService.translationJa.length > 0) {
-            parts.push("TRANSLATION\n" + AiLensService.translationJa);
+        if (String(turn.translationJa || "").length > 0) {
+            out.push({ title: "TRANSLATION", body: String(turn.translationJa) });
         }
-        if (AiLensService.extractedText.length > 0) {
-            parts.push("EXTRACTED TEXT\n" + AiLensService.extractedText);
+        if (String(turn.extractedText || "").length > 0) {
+            out.push({ title: "EXTRACTED TEXT", body: String(turn.extractedText) });
         }
-        if (AiLensService.searchQuery.length > 0) {
-            parts.push("SEARCH QUERY\n" + AiLensService.searchQuery);
+        if (String(turn.searchQuery || "").length > 0) {
+            out.push({ title: "SEARCH QUERY", body: String(turn.searchQuery) });
         }
-        if (parts.length === 0 && AiLensService.rawText.length > 0) {
-            parts.push(AiLensService.rawText);
+        if (out.length === 0 && String(turn.rawText || "").length > 0) {
+            out.push({ title: "RAW OUTPUT", body: String(turn.rawText) });
         }
-        return parts.join("\n\n");
+        return out;
+    }
+
+    function submitInput() {
+        if (aiTabRoot.inputBlocked) return;
+        const text = promptInput.text.trim();
+        if (AiLensService.sessionActive) {
+            if (AiLensService.turnCount < AiLensService.maxTurns && text.length > 0) {
+                AiLensService.sendFollowUp(text);
+                promptInput.text = "";
+            }
+            return;
+        }
+        AiLensService.startScan(text);
+        promptInput.text = "";
+    }
+
+    function primaryAction() {
+        if (aiTabRoot.inputBlocked) return;
+        if (aiTabRoot.canFollowUp) {
+            AiLensService.sendFollowUp(promptInput.text);
+            promptInput.text = "";
+            return;
+        }
+        AiLensService.startScan(promptInput.text);
+        promptInput.text = "";
+    }
+
+    function endSession() {
+        AiLensService.clearSession();
+        promptInput.text = "";
     }
 
     visible: active
@@ -131,11 +148,28 @@ Item {
         if (active) AiLensService.checkHealth();
     }
 
+    Shortcut {
+        sequences: ["Escape"]
+        enabled: aiTabRoot.active
+        onActivated: aiTabRoot.endSession()
+    }
+
     Connections {
         target: AiLensService
-        function onHasResultChanged() { resultFlick.contentY = 0; }
+        function onTurnsChanged() {
+            Qt.callLater(function() {
+                if (resultFlick) {
+                    resultFlick.contentY = Math.max(0, resultFlick.contentHeight - resultFlick.height);
+                }
+            });
+        }
         function onErrorTextChanged() { resultFlick.contentY = 0; }
-        function onBusyChanged() { resultFlick.contentY = 0; }
+        function onBusyChanged() {
+            resultFlick.contentY = 0;
+            if (!AiLensService.busy && AiLensService.sessionActive) {
+                AiLensService.checkHealth();
+            }
+        }
     }
 
     ColumnLayout {
@@ -224,7 +258,7 @@ Item {
             }
         }
 
-        // ── Controls card: mode segmented chips, prompt input, primary scan ──
+        // ── Controls card: mode chips, prompt/follow-up input, primary action ──
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: aiTabRoot.controlCardHeight
@@ -232,104 +266,65 @@ Item {
             color: Theme.cardBg
             border.width: 0
 
-            ColumnLayout {
+            RowLayout {
                 anchors.fill: parent
-                anchors.margins: aiTabRoot.pad
+                anchors.leftMargin: aiTabRoot.pad
+                anchors.rightMargin: aiTabRoot.pad
                 spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
-                RowLayout {
-                    Layout.fillWidth: true
+                Rectangle {
+                    Layout.preferredWidth: Math.round(216 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
-                    spacing: Math.round(Theme.spaceSM * Theme.uiScale)
+                    radius: Math.round(Theme.radiusPill * Theme.uiScale)
+                    color: Theme.cardInset
+                    border.width: 0
 
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: aiTabRoot.controlHeight
-                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Theme.cardInset
-                        border.width: 0
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: aiTabRoot.segmentPad
+                        spacing: 0
 
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.margins: aiTabRoot.segmentPad
-                            spacing: 0
+                        Repeater {
+                            model: aiTabRoot.modeOptions
+                            delegate: Rectangle {
+                                id: modeSeg
+                                required property var modelData
+                                readonly property bool selected: AiLensService.mode === modeSeg.modelData.value
 
-                            Repeater {
-                                model: aiTabRoot.modeOptions
-                                delegate: Rectangle {
-                                    id: modeSeg
-                                    required property var modelData
-                                    readonly property bool selected: AiLensService.mode === modeSeg.modelData.value
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.minimumWidth: 0
+                                radius: aiTabRoot.segmentRadius
+                                color: modeSeg.selected
+                                    ? Qt.rgba(
+                                        Theme.accent.r,
+                                        Theme.accent.g,
+                                        Theme.accent.b,
+                                        modeMouse.containsMouse ? 0.30 : 0.22
+                                    )
+                                    : (modeMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                                border.width: 0
 
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    Layout.minimumWidth: 0
-                                    radius: aiTabRoot.segmentRadius
-                                    color: modeSeg.selected
-                                        ? Qt.rgba(
-                                            Theme.accent.r,
-                                            Theme.accent.g,
-                                            Theme.accent.b,
-                                            modeMouse.containsMouse ? 0.30 : 0.22
-                                        )
-                                        : (modeMouse.containsMouse ? Theme.cardBgHover : "transparent")
-                                    border.width: 0
+                                Behavior on color { ColorAnimation { duration: 120 } }
 
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modeSeg.modelData.label
+                                    color: modeSeg.selected ? Theme.fgSoft : Theme.subtextDim
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
 
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: modeSeg.modelData.label
-                                        color: modeSeg.selected ? Theme.fgSoft : Theme.subtextDim
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                        font.weight: Font.DemiBold
-                                        elide: Text.ElideRight
-                                    }
-
-                                    MouseArea {
-                                        id: modeMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: AiLensService.setMode(modeSeg.modelData.value)
-                                    }
+                                MouseArea {
+                                    id: modeMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: AiLensService.setMode(modeSeg.modelData.value)
                                 }
                             }
-                        }
-                    }
-
-                    Rectangle {
-                        Layout.preferredWidth: Math.round(168 * Theme.uiScale)
-                        Layout.preferredHeight: aiTabRoot.controlHeight
-                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                        color: AiLensService.busy
-                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
-                            : (scanMouse.containsMouse
-                                ? Qt.lighter(Theme.accent, 1.12)
-                                : Theme.accent)
-                        border.width: 0
-                        scale: scanMouse.pressed && !AiLensService.busy ? 0.985 : 1.0
-
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on scale { NumberAnimation { duration: 80 } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: AiLensService.busy ? "Analyzing..." : "󰄀 Scan Region"
-                            color: aiTabRoot.ctaInk(Theme.accent)
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                            font.weight: Font.DemiBold
-                        }
-
-                        MouseArea {
-                            id: scanMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            enabled: !AiLensService.busy
-                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: AiLensService.startScan(promptInput.text)
                         }
                     }
                 }
@@ -347,7 +342,7 @@ Item {
                         anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
                         verticalAlignment: Text.AlignVCenter
                         visible: promptInput.text.length === 0
-                        text: "Optional prompt..."
+                        text: aiTabRoot.inputPlaceholder
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
@@ -368,17 +363,84 @@ Item {
                         clip: true
                         selectByMouse: true
 
-                        onAccepted: {
-                            if (!AiLensService.busy) {
-                                AiLensService.startScan(text);
-                            }
+                        Keys.onEscapePressed: aiTabRoot.endSession()
+
+                        onAccepted: aiTabRoot.submitInput()
+                    }
+                }
+
+                Rectangle {
+                    visible: AiLensService.sessionActive && !aiTabRoot.showBusy
+                    Layout.preferredWidth: newLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
+                    Layout.preferredHeight: aiTabRoot.controlHeight
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                    color: newMouse.pressed
+                        ? Theme.cardBgPressed
+                        : (newMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                    border.width: 0
+
+                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+
+                    Text {
+                        id: newLabel
+                        anchors.centerIn: parent
+                        text: "New"
+                        color: newMouse.containsMouse ? Theme.accent : Theme.subtext
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.weight: Font.DemiBold
+                    }
+
+                    MouseArea {
+                        id: newMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            AiLensService.startScan("");
+                            promptInput.text = "";
                         }
+                    }
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: Math.round(128 * Theme.uiScale)
+                    Layout.preferredHeight: aiTabRoot.controlHeight
+                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                    color: aiTabRoot.inputBlocked
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                        : (scanMouse.containsMouse
+                            ? Qt.lighter(Theme.accent, 1.12)
+                            : Theme.accent)
+                    border.width: 0
+                    scale: scanMouse.pressed && !aiTabRoot.inputBlocked ? 0.985 : 1.0
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on scale { NumberAnimation { duration: 80 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: aiTabRoot.primaryLabel
+                        color: aiTabRoot.ctaInk(Theme.accent)
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.weight: Font.DemiBold
+                    }
+
+                    MouseArea {
+                        id: scanMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: !aiTabRoot.inputBlocked
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: aiTabRoot.primaryAction()
                     }
                 }
             }
         }
 
-        // ── Result card ──
+        // ── Conversation card ──
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -407,17 +469,6 @@ Item {
                     }
 
                     Item { Layout.fillWidth: true }
-
-                    Text {
-                        Layout.alignment: Qt.AlignVCenter
-                        visible: AiLensService.lastCopiedLabel.length > 0
-                        text: AiLensService.lastCopiedLabel
-                        color: Theme.accent
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                    }
                 }
 
                 Item {
@@ -473,9 +524,9 @@ Item {
                                 }
                             }
 
-                            // Busy state
+                            // Busy state (no turns yet)
                             Item {
-                                visible: aiTabRoot.showBusy
+                                visible: aiTabRoot.showBusy && !aiTabRoot.hasTurns
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: resultFlick.height
 
@@ -493,7 +544,9 @@ Item {
 
                                     Text {
                                         Layout.alignment: Qt.AlignHCenter
-                                        text: "Analyzing region..."
+                                        text: AiLensService.capturing
+                                            ? "Capturing region..."
+                                            : "Analyzing region..."
                                         color: Theme.subtext
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
@@ -501,9 +554,9 @@ Item {
                                 }
                             }
 
-                            // Error state
+                            // Error state (no turns yet)
                             Item {
-                                visible: aiTabRoot.showError
+                                visible: aiTabRoot.showError && !aiTabRoot.hasTurns
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: resultFlick.height
 
@@ -532,74 +585,159 @@ Item {
                                 }
                             }
 
-                            // Result sections
-                            Repeater {
-                                model: aiTabRoot.showResult ? aiTabRoot.resultSections : []
-                                delegate: ColumnLayout {
-                                    id: sectionBlock
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+                            // Compact error banner when a session is already visible
+                            Rectangle {
+                                visible: aiTabRoot.showError && aiTabRoot.hasTurns
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: errorBannerText.implicitHeight
+                                    + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                                radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                                color: Theme.cardInset
+                                border.width: 0
 
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: Math.round(22 * Theme.uiScale)
+                                Text {
+                                    id: errorBannerText
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.margins: Math.round(Theme.spaceMD * Theme.uiScale)
+                                    text: AiLensService.errorText
+                                    color: Theme.urgent
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+
+                            // Conversation turns (chronological)
+                            Repeater {
+                                model: AiLensService.turns
+                                delegate: Rectangle {
+                                    id: turnBlock
+                                    required property var modelData
+                                    required property int index
+
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: turnBody.implicitHeight
+                                        + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                                    color: Theme.cardInset
+                                    border.width: 0
+
+                                    ColumnLayout {
+                                        id: turnBody
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: Math.round(Theme.spaceMD * Theme.uiScale)
                                         spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
-                                        Text {
+                                        RowLayout {
                                             Layout.fillWidth: true
-                                            Layout.alignment: Qt.AlignVCenter
-                                            text: sectionBlock.modelData.title
-                                            color: Theme.subtextDim
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                            font.weight: Font.DemiBold
-                                            font.letterSpacing: 0.8
-                                        }
+                                            spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
-                                        Rectangle {
-                                            Layout.preferredWidth: copyLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
-                                            Layout.preferredHeight: Math.round(22 * Theme.uiScale)
-                                            Layout.alignment: Qt.AlignVCenter
-                                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                                            color: copyMouse.pressed
-                                                ? Theme.cardBgPressed
-                                                : (copyMouse.containsMouse ? Theme.cardBgHover : "transparent")
-                                            border.width: 0
+                                            Rectangle {
+                                                Layout.preferredWidth: turnBadge.implicitWidth
+                                                    + Math.round(Theme.spaceSM * 1.5 * Theme.uiScale)
+                                                Layout.preferredHeight: Math.round(20 * Theme.uiScale)
+                                                Layout.alignment: Qt.AlignVCenter
+                                                radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                                                color: Qt.rgba(
+                                                    Theme.accent.r,
+                                                    Theme.accent.g,
+                                                    Theme.accent.b,
+                                                    0.18
+                                                )
+                                                border.width: 0
 
-                                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+                                                Text {
+                                                    id: turnBadge
+                                                    anchors.centerIn: parent
+                                                    text: (turnBlock.index + 1) + "/" + AiLensService.maxTurns
+                                                    color: Theme.accent
+                                                    font.family: Theme.fontFamily
+                                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                                    font.weight: Font.DemiBold
+                                                }
+                                            }
 
                                             Text {
-                                                id: copyLabel
-                                                anchors.centerIn: parent
-                                                text: "Copy"
-                                                color: copyMouse.containsMouse ? Theme.accent : Theme.subtext
+                                                Layout.fillWidth: true
+                                                Layout.alignment: Qt.AlignVCenter
+                                                visible: String(turnBlock.modelData.userPrompt || "").length > 0
+                                                text: String(turnBlock.modelData.userPrompt || "")
+                                                color: Theme.subtext
                                                 font.family: Theme.fontFamily
                                                 font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                                font.weight: Font.DemiBold
+                                                elide: Text.ElideRight
                                             }
+                                        }
 
-                                            MouseArea {
-                                                id: copyMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: AiLensService.copyText(
-                                                    sectionBlock.modelData.body,
-                                                    sectionBlock.modelData.copyLabel
-                                                )
+                                        Repeater {
+                                            model: aiTabRoot.turnSections(turnBlock.modelData)
+                                            delegate: ColumnLayout {
+                                                id: sectionBlock
+                                                required property var modelData
+
+                                                Layout.fillWidth: true
+                                                spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: sectionBlock.modelData.title
+                                                    color: Theme.subtextDim
+                                                    font.family: Theme.fontFamily
+                                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                                    font.weight: Font.DemiBold
+                                                    font.letterSpacing: 0.8
+                                                }
+
+                                                TextEdit {
+                                                    Layout.fillWidth: true
+                                                    Layout.preferredHeight: Math.max(
+                                                        contentHeight,
+                                                        Math.round(Theme.fontBody * Theme.uiScale)
+                                                    )
+                                                    text: sectionBlock.modelData.body
+                                                    readOnly: true
+                                                    selectByMouse: true
+                                                    activeFocusOnPress: false
+                                                    wrapMode: TextEdit.Wrap
+                                                    textFormat: TextEdit.PlainText
+                                                    color: Theme.fgSoft
+                                                    selectionColor: Theme.accent
+                                                    selectedTextColor: Theme.panelBg
+                                                    font.family: Theme.fontFamily
+                                                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                                    padding: 0
+                                                }
                                             }
                                         }
                                     }
+                                }
+                            }
 
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: sectionBlock.modelData.body
-                                        color: Theme.fgSoft
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
-                                        wrapMode: Text.Wrap
-                                    }
+                            // Inline busy indicator while following up
+                            RowLayout {
+                                visible: aiTabRoot.showBusy && aiTabRoot.hasTurns
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Math.round(22 * Theme.uiScale)
+                                spacing: Math.round(Theme.spaceSM * Theme.uiScale)
+
+                                Rectangle {
+                                    Layout.preferredWidth: Math.round(8 * Theme.uiScale)
+                                    Layout.preferredHeight: Math.round(8 * Theme.uiScale)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    radius: width / 2
+                                    color: Theme.accent
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: "Analyzing follow-up..."
+                                    color: Theme.subtext
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
                                 }
                             }
                         }
@@ -623,7 +761,7 @@ Item {
                     }
 
                     Rectangle {
-                        visible: AiLensService.searchQuery.length > 0 && !AiLensService.busy
+                        visible: AiLensService.latestSearchQuery.length > 0 && !aiTabRoot.showBusy
                         Layout.preferredWidth: searchLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
                         Layout.preferredHeight: Math.round(26 * Theme.uiScale)
                         Layout.alignment: Qt.AlignVCenter
@@ -655,42 +793,10 @@ Item {
                     }
 
                     Rectangle {
-                        visible: !AiLensService.busy
-                            && AiLensService.hasResult
-                            && aiTabRoot.combinedText.length > 0
-                        Layout.preferredWidth: copyAllLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
-                        Layout.preferredHeight: Math.round(26 * Theme.uiScale)
-                        Layout.alignment: Qt.AlignVCenter
-                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                        color: copyAllMouse.pressed
-                            ? Theme.cardBgPressed
-                            : (copyAllMouse.containsMouse ? Theme.cardBgHover : "transparent")
-                        border.width: 0
-
-                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
-
-                        Text {
-                            id: copyAllLabel
-                            anchors.centerIn: parent
-                            text: "󰆏 Copy All"
-                            color: copyAllMouse.containsMouse ? Theme.accent : Theme.subtext
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                            font.weight: Font.DemiBold
-                        }
-
-                        MouseArea {
-                            id: copyAllMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: AiLensService.copyText(aiTabRoot.combinedText, "Copied all")
-                        }
-                    }
-
-                    Rectangle {
-                        visible: !AiLensService.busy
-                            && (AiLensService.hasResult || AiLensService.errorText.length > 0)
+                        visible: AiLensService.sessionActive
+                            || aiTabRoot.hasTurns
+                            || AiLensService.errorText.length > 0
+                            || aiTabRoot.showBusy
                         Layout.preferredWidth: clearLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
                         Layout.preferredHeight: Math.round(26 * Theme.uiScale)
                         Layout.alignment: Qt.AlignVCenter
@@ -717,7 +823,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: AiLensService.clearResult()
+                            onClicked: aiTabRoot.endSession()
                         }
                     }
                 }
