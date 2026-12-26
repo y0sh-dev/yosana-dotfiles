@@ -20,10 +20,12 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 DEFAULT_ENDPOINT = "http://127.0.0.1:8081/v1/chat/completions"
+DEFAULT_SEARXNG_URL = "http://127.0.0.1:8888"
 CAPTURE_DIR = Path("/tmp/qs-lens")
 CAPTURE_PATH = CAPTURE_DIR / "last_capture.png"
 
@@ -388,6 +390,119 @@ def as_text(value) -> str:
     return str(value)
 
 
+def search_searxng(
+    query: str,
+    base_url: str,
+    timeout: float = 3.5,
+    limit: int = 4,
+) -> list[dict]:
+    """Query SearXNG JSON API and return cleaned results, or [] on any failure."""
+    query = query.strip()
+    if not query or not base_url:
+        return []
+    params = urllib.parse.urlencode(
+        {"q": query, "format": "json", "language": "ja-JP"}
+    )
+    url = f"{base_url.rstrip('/')}/search?{params}"
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "qs-lens/1.0", "Accept": "application/json"},
+            method="GET",
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            body = json.loads(resp.read().decode("utf-8", errors="replace"))
+    except Exception:
+        return []
+    if not isinstance(body, dict):
+        return []
+    raw_results = body.get("results")
+    if not isinstance(raw_results, list):
+        return []
+    results: list[dict] = []
+    for item in raw_results:
+        if not isinstance(item, dict):
+            continue
+        title = " ".join(str(item.get("title") or "").split())
+        link = str(item.get("url") or "").strip()
+        if not title or not link:
+            continue
+        snippet = " ".join(str(item.get("content") or "").split())
+        if len(snippet) > 200:
+            snippet = snippet[:200].rstrip() + "…"
+        results.append({"title": title, "url": link, "snippet": snippet})
+        if len(results) >= limit:
+            break
+    return results
+
+
+def synthesize_with_sources(
+    endpoint: str,
+    model: str | None,
+    summary_ja: str,
+    search_query: str,
+    sources: list[dict],
+    max_tokens: int,
+    timeout: float,
+    enable_thinking: bool,
+) -> str:
+    """Refine summary_ja using web snippets via a text-only chat completion."""
+    if not sources:
+        return ""
+    source_blocks = []
+    for idx, src in enumerate(sources, start=1):
+        source_blocks.append(
+            f"[{idx}] {src.get('title', '')}\nURL: {src.get('url', '')}\n"
+            f"Snippet: {src.get('snippet', '')}"
+        )
+    prompt = (
+        "You are given an initial Japanese observation from a screenshot and web "
+        "search snippets. Write a concise, grounded Japanese explanation "
+        "combining the initial observation with relevant facts from the snippets. "
+        "Do not invent facts beyond the provided snippets. "
+        f"Search query: {search_query}\n"
+        f"Initial observation: {summary_ja}\n"
+        "Web search snippets:\n"
+        + "\n\n".join(source_blocks)
+        + "\n\nReturn ONLY a single strict JSON object with exactly one key: "
+        '"summary_ja" (concise grounded Japanese explanation in 1-3 short '
+        "sentences). Do not wrap the JSON in markdown code fences. "
+        "Do not output any text outside the JSON object."
+    )
+    payload: dict = {
+        "messages": [{"role": "user", "content": prompt}],
+        "max_tokens": max_tokens,
+        "temperature": 0.1,
+        "stream": False,
+        "chat_template_kwargs": {"enable_thinking": enable_thinking},
+    }
+    if model:
+        payload["model"] = model
+    try:
+        data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            endpoint,
+            data=data,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            resp_body = json.loads(resp.read().decode("utf-8"))
+        choices = resp_body.get("choices") or []
+        if not choices:
+            return ""
+        message = (choices[0].get("message") or {})
+        text = (message.get("content") or "").strip()
+        if not text:
+            return ""
+        parsed = parse_vlm_json(text)
+        if parsed is None:
+            return ""
+        return as_text(parsed.get("summary_ja"))
+    except Exception:
+        return ""
+
+
 def copy_with_y4p(text: str) -> None:
     if shutil.which("y4p") is None:
         print("[WARN] y4p not found; skipping clipboard store.", file=sys.stderr)
@@ -482,6 +597,16 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Store the result in the y4p clipboard (off by default).",
     )
+    parser.add_argument(
+        "--web",
+        action="store_true",
+        help="Enable SearXNG web lookup and synthesis for ask mode.",
+    )
+    parser.add_argument(
+        "--searxng-url",
+        default=os.environ.get("QS_LENS_SEARXNG_URL", DEFAULT_SEARXNG_URL),
+        help=f"SearXNG base URL (default: {DEFAULT_SEARXNG_URL}).",
+    )
     return parser.parse_args()
 
 
@@ -493,6 +618,7 @@ def build_result(
     extracted_text: str = "",
     translation_ja: str = "",
     search_query: str = "",
+    sources: list | None = None,
     raw_text: str = "",
     model: str = "unknown",
     elapsed_ms: float = 0.0,
@@ -509,6 +635,7 @@ def build_result(
         "extracted_text": extracted_text,
         "translation_ja": translation_ja,
         "search_query": search_query,
+        "sources": list(sources) if sources else [],
         "raw_text": raw_text,
         "model": model,
         "elapsed_ms": elapsed_ms,
@@ -685,6 +812,23 @@ def main() -> int:
         translation_ja = ""
         search_query = ""
 
+    sources: list[dict] = []
+    if args.mode == "ask" and args.web and not history and search_query:
+        sources = search_searxng(search_query, args.searxng_url)
+        if sources:
+            refined = synthesize_with_sources(
+                endpoint=args.endpoint,
+                model=args.model,
+                summary_ja=summary_ja,
+                search_query=search_query,
+                sources=sources,
+                max_tokens=1536 if args.think else 512,
+                timeout=args.timeout,
+                enable_thinking=args.think,
+            )
+            if refined:
+                summary_ja = refined
+
     result = build_result(
         ok=True,
         mode=args.mode,
@@ -692,6 +836,7 @@ def main() -> int:
         extracted_text=extracted_text,
         translation_ja=translation_ja,
         search_query=search_query,
+        sources=sources,
         raw_text=text,
         model=str(meta.get("model") or "unknown"),
         elapsed_ms=round(float(meta.get("elapsed_ms") or 0.0), 2),
