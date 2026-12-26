@@ -84,7 +84,7 @@ MODE_JSON_INSTRUCTIONS = {
     ),
     "translate": (
         "Return ONLY a single strict JSON object with exactly one key: "
-        '"translation_ja" (natural Japanese translation preserving structure). '
+        '"translation_ja" (natural translation in the requested target language, defaulting to Japanese if unspecified, preserving line breaks and structure). '
         "Do not wrap the JSON in markdown code fences. "
         "Do not output any text outside the JSON object."
     ),
