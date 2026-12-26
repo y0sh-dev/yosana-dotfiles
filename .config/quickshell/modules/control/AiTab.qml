@@ -10,6 +10,8 @@ Item {
 
     property bool active: false
     property int cardGap: 0
+    property string askInputMode: "scan"
+    property bool scanMenuOpen: false
 
     readonly property int gap: aiTabRoot.cardGap > 0
         ? aiTabRoot.cardGap
@@ -23,6 +25,22 @@ Item {
 
     readonly property int statusBarHeight: Math.round(42 * Theme.uiScale)
     readonly property int controlCardHeight: Math.round(58 * Theme.uiScale)
+    readonly property int inputBoxTargetHeight: {
+        if (promptInput.text.length === 0 && !promptInput.activeFocus) {
+            return aiTabRoot.controlHeight;
+        }
+        return Math.min(
+            Math.round(112 * Theme.uiScale),
+            Math.max(
+                aiTabRoot.controlHeight,
+                Math.ceil(promptInput.contentHeight) + Math.round(18 * Theme.uiScale)
+            )
+        );
+    }
+    readonly property int controlCardTargetHeight: Math.max(
+        aiTabRoot.controlCardHeight,
+        aiTabRoot.inputBoxTargetHeight + Math.round(20 * Theme.uiScale)
+    )
 
     readonly property var modeOptions: [
         { value: "ask", label: "ASK" },
@@ -49,6 +67,12 @@ Item {
         || AiLensService.capturing
         || AiLensService.awaitingPanelHide
     readonly property string inputTrimmed: promptInput.text.trim()
+    readonly property bool splitControlVisible: AiLensService.mode === "ask"
+        && !AiLensService.sessionActive
+    readonly property bool splitTextMode: aiTabRoot.splitControlVisible
+        && aiTabRoot.askInputMode === "text"
+    readonly property bool splitMainDisabled: aiTabRoot.inputBlocked
+        || (aiTabRoot.splitTextMode && aiTabRoot.inputTrimmed.length === 0)
     readonly property bool canFollowUp: AiLensService.sessionActive
         && AiLensService.turnCount < AiLensService.maxTurns
         && aiTabRoot.inputTrimmed.length > 0
@@ -63,6 +87,9 @@ Item {
                     + "/" + AiLensService.maxTurns + ")";
             }
             return "Session limit reached - start a new scan";
+        }
+        if (AiLensService.mode === "ask" && aiTabRoot.askInputMode === "text") {
+            return "Ask anything...";
         }
         return "Optional prompt...";
     }
@@ -135,12 +162,28 @@ Item {
             }
             return;
         }
+        if (AiLensService.mode === "ask" && aiTabRoot.askInputMode === "text") {
+            if (text.length === 0) return;
+            AiLensService.askTextOnly(text);
+            promptInput.text = "";
+            aiTabRoot.scanMenuOpen = false;
+            return;
+        }
         AiLensService.startScan(text);
         promptInput.text = "";
     }
 
     function primaryAction() {
         if (aiTabRoot.inputBlocked) return;
+        if (AiLensService.mode === "ask" && !AiLensService.sessionActive
+                && aiTabRoot.askInputMode === "text") {
+            const text = promptInput.text.trim();
+            if (text.length === 0) return;
+            AiLensService.askTextOnly(text);
+            promptInput.text = "";
+            aiTabRoot.scanMenuOpen = false;
+            return;
+        }
         if (aiTabRoot.canFollowUp) {
             AiLensService.sendFollowUp(promptInput.text);
             promptInput.text = "";
@@ -158,7 +201,11 @@ Item {
     visible: active
 
     onActiveChanged: {
-        if (active) AiLensService.checkHealth();
+        if (active) {
+            AiLensService.checkHealth();
+        } else {
+            scanMenuOpen = false;
+        }
     }
 
     Component.onCompleted: {
@@ -181,6 +228,12 @@ Item {
             });
         }
         function onErrorTextChanged() { resultFlick.contentY = 0; }
+        function onModeChanged() {
+            if (AiLensService.mode !== "ask") {
+                aiTabRoot.askInputMode = "scan";
+                aiTabRoot.scanMenuOpen = false;
+            }
+        }
         function onBusyChanged() {
             resultFlick.contentY = 0;
             if (!AiLensService.busy && AiLensService.sessionActive) {
@@ -273,13 +326,71 @@ Item {
                     }
                 }
 
+                Rectangle {
+                    id: serverToggleButton
+                    readonly property bool toggleDisabled: AiLensService.serverActionBusy
+                        || aiTabRoot.inputBlocked
+                    readonly property string toggleLabel: AiLensService.serverActionBusy
+                        ? (AiLensService.serverActionStarting ? "Starting..." : "Stopping...")
+                        : (AiLensService.serverOnline ? "Stop" : "Start")
+                    Layout.preferredWidth: serverToggleLabel.implicitWidth
+                        + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
+                    Layout.preferredHeight: Math.round(26 * Theme.uiScale)
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                    color: {
+                        if (serverToggleButton.toggleDisabled) return "transparent";
+                        if (serverToggleMouse.pressed) return Theme.cardBgPressed;
+                        if (AiLensService.serverOnline) {
+                            return serverToggleMouse.containsMouse ? Theme.cardBgHover : "transparent";
+                        }
+                        return serverToggleMouse.containsMouse
+                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.26)
+                            : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14);
+                    }
+                    border.width: 0
+                    opacity: serverToggleButton.toggleDisabled ? 0.5 : 1.0
+
+                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
+
+                    Text {
+                        id: serverToggleLabel
+                        anchors.centerIn: parent
+                        text: serverToggleButton.toggleLabel
+                        color: {
+                            if (serverToggleButton.toggleDisabled) return Theme.subtextDim;
+                            if (AiLensService.serverOnline) {
+                                return serverToggleMouse.containsMouse ? Theme.urgent : Theme.subtext;
+                            }
+                            return Theme.accent;
+                        }
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.weight: Font.DemiBold
+                    }
+
+                    MouseArea {
+                        id: serverToggleMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: !serverToggleButton.toggleDisabled
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: AiLensService.toggleServer()
+                    }
+                }
+
             }
         }
 
         // ── Controls card: mode chips, prompt/follow-up input, primary action ──
         Rectangle {
+            id: controlCard
             Layout.fillWidth: true
-            Layout.preferredHeight: aiTabRoot.controlCardHeight
+            Layout.preferredHeight: aiTabRoot.controlCardTargetHeight
+            Behavior on Layout.preferredHeight {
+                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            }
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
             color: Theme.cardBg
             border.width: 0
@@ -293,7 +404,7 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: Math.round(216 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: Qt.AlignBottom
                     radius: Math.round(Theme.radiusPill * Theme.uiScale)
                     color: Theme.cardInset
                     border.width: 0
@@ -350,8 +461,11 @@ Item {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: aiTabRoot.controlHeight
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.preferredHeight: aiTabRoot.inputBoxTargetHeight
+                    Layout.alignment: Qt.AlignBottom
+                    Behavior on Layout.preferredHeight {
+                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                    }
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: Theme.cardInset
                     border.width: 0
@@ -369,23 +483,63 @@ Item {
                         elide: Text.ElideRight
                     }
 
-                    TextInput {
-                        id: promptInput
+                    Flickable {
+                        id: promptFlick
                         anchors.fill: parent
                         anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
                         anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                        verticalAlignment: TextInput.AlignVCenter
-                        color: Theme.fgSoft
-                        selectionColor: Theme.accent
-                        selectedTextColor: Theme.fgSoft
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                        anchors.topMargin: Math.round(9 * Theme.uiScale)
+                        anchors.bottomMargin: Math.round(9 * Theme.uiScale)
                         clip: true
-                        selectByMouse: true
+                        interactive: contentHeight > height
+                        contentWidth: width
+                        contentHeight: promptInput.height
+                        boundsBehavior: Flickable.StopAtBounds
 
-                        Keys.onEscapePressed: aiTabRoot.endSession()
+                        TextEdit {
+                            id: promptInput
+                            width: promptFlick.width
+                            height: Math.max(promptFlick.height, promptInput.contentHeight)
+                            wrapMode: TextEdit.Wrap
+                            verticalAlignment: TextEdit.AlignVCenter
+                            color: Theme.fgSoft
+                            selectionColor: Theme.accent
+                            selectedTextColor: Theme.fgSoft
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                            selectByMouse: true
+                            topPadding: 0
+                            bottomPadding: 0
 
-                        onAccepted: aiTabRoot.submitInput()
+                            onCursorRectangleChanged: {
+                                if (cursorRectangle.y - 4 < promptFlick.contentY) {
+                                    promptFlick.contentY = Math.max(0, cursorRectangle.y - 4);
+                                } else if (cursorRectangle.y + cursorRectangle.height + 4 > promptFlick.contentY + promptFlick.height) {
+                                    promptFlick.contentY = Math.max(0, Math.min(
+                                        Math.max(0, promptFlick.contentHeight - promptFlick.height),
+                                        cursorRectangle.y + cursorRectangle.height + 4 - promptFlick.height
+                                    ));
+                                }
+                            }
+
+                            Keys.onReturnPressed: (event) => {
+                                if (event.modifiers & Qt.ShiftModifier) {
+                                    event.accepted = false;
+                                    return;
+                                }
+                                event.accepted = true;
+                                aiTabRoot.submitInput();
+                            }
+                            Keys.onEnterPressed: (event) => {
+                                if (event.modifiers & Qt.ShiftModifier) {
+                                    event.accepted = false;
+                                    return;
+                                }
+                                event.accepted = true;
+                                aiTabRoot.submitInput();
+                            }
+                            Keys.onEscapePressed: aiTabRoot.endSession()
+                        }
                     }
                 }
 
@@ -393,7 +547,7 @@ Item {
                     visible: AiLensService.sessionActive && !aiTabRoot.showBusy
                     Layout.preferredWidth: newLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: Qt.AlignBottom
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: newMouse.pressed
                         ? Theme.cardBgPressed
@@ -427,7 +581,7 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: thinkLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: Qt.AlignBottom
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: AiLensService.thinking
                         ? Theme.accent
@@ -468,7 +622,7 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: webLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: Qt.AlignBottom
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: AiLensService.webSearch
                         ? Theme.accent
@@ -508,9 +662,98 @@ Item {
                 }
 
                 Rectangle {
+                    id: askSplitControl
+                    visible: aiTabRoot.splitControlVisible
                     Layout.preferredWidth: Math.round(128 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: Qt.AlignBottom
+                    color: "transparent"
+                    border.width: 0
+
+                    Row {
+                        anchors.fill: parent
+                        spacing: Math.round(2 * Theme.uiScale)
+
+                        Rectangle {
+                            id: splitMainButton
+                            readonly property bool isText: aiTabRoot.askInputMode === "text"
+                            readonly property bool disabled: aiTabRoot.splitMainDisabled
+                            width: parent.width - splitChevron.width - parent.spacing
+                            height: parent.height
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: splitMainButton.disabled
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                                : (splitMainMouse.containsMouse
+                                    ? Qt.lighter(Theme.accent, 1.12)
+                                    : Theme.accent)
+                            border.width: 0
+                            scale: splitMainMouse.pressed && !splitMainButton.disabled ? 0.985 : 1.0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on scale { NumberAnimation { duration: 80 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: splitMainButton.isText ? "Ask" : "Scan"
+                                color: aiTabRoot.ctaInk(Theme.accent)
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                font.weight: Font.DemiBold
+                            }
+
+                            MouseArea {
+                                id: splitMainMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: !splitMainButton.disabled
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: {
+                                    aiTabRoot.scanMenuOpen = false;
+                                    aiTabRoot.primaryAction();
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            id: splitChevron
+                            width: Math.round(28 * Theme.uiScale)
+                            height: parent.height
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: splitChevronMouse.pressed
+                                ? Theme.cardBgPressed
+                                : (splitChevronMouse.containsMouse
+                                    ? Theme.cardBgHover
+                                    : Theme.cardInset)
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "▾"
+                                color: splitChevronMouse.containsMouse
+                                    ? Theme.fgSoft
+                                    : Theme.subtext
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            }
+
+                            MouseArea {
+                                id: splitChevronMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: aiTabRoot.scanMenuOpen = !aiTabRoot.scanMenuOpen
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    visible: !aiTabRoot.splitControlVisible
+                    Layout.preferredWidth: Math.round(128 * Theme.uiScale)
+                    Layout.preferredHeight: aiTabRoot.controlHeight
+                    Layout.alignment: Qt.AlignBottom
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: aiTabRoot.inputBlocked
                         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
@@ -559,7 +802,7 @@ Item {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.round(18 * Theme.uiScale)
+                    Layout.preferredHeight: Math.round(24 * Theme.uiScale)
                     spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
                     Text {
@@ -567,7 +810,7 @@ Item {
                         text: "󰚩  AI LENS"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.8
                     }
@@ -610,7 +853,7 @@ Item {
                                         text: "󰚩"
                                         color: Theme.subtextDim
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontTitle * Theme.uiScale)
+                                        font.pixelSize: Math.round(52 * Theme.uiScale)
                                     }
 
                                     Text {
@@ -800,7 +1043,7 @@ Item {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: Math.max(
                                                         contentHeight,
-                                                        Math.round(Theme.fontBody * Theme.uiScale)
+                                                        Math.round(Theme.fontBody * 1.4 * Theme.uiScale)
                                                     )
                                                     text: sectionBlock.modelData.body
                                                     readOnly: true
@@ -1015,6 +1258,128 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: aiTabRoot.endSession()
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        visible: aiTabRoot.scanMenuOpen
+        z: 40
+        onClicked: aiTabRoot.scanMenuOpen = false
+    }
+
+    Rectangle {
+        id: scanMenuCard
+        visible: aiTabRoot.scanMenuOpen && AiLensService.mode === "ask"
+        z: 50
+        width: Math.round(156 * Theme.uiScale)
+        height: scanMenuColumn.implicitHeight
+            + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
+        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+        color: Theme.panelBg
+        border.width: 0
+        x: aiTabRoot.width - aiTabRoot.pad - width
+        y: {
+            const origin = askSplitControl.mapToItem(aiTabRoot, 0, 0);
+            return origin.y + askSplitControl.height
+                + Math.round(Theme.spaceXS * Theme.uiScale);
+        }
+
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 1
+            color: Theme.cardHighlightTop
+            radius: parent.radius
+        }
+
+        Column {
+            id: scanMenuColumn
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.topMargin: Math.round(Theme.spaceXS * Theme.uiScale)
+            spacing: 0
+
+            Rectangle {
+                id: scanRegionItem
+                readonly property bool active: aiTabRoot.askInputMode === "scan"
+                width: parent.width
+                height: Math.round(34 * Theme.uiScale)
+                radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                color: scanRegionItem.active
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, scanRegionMouse.containsMouse ? 0.34 : 0.28)
+                    : (scanRegionMouse.containsMouse
+                        ? Theme.cardBgHover
+                        : "transparent")
+                border.width: 0
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Scan Region"
+                    color: scanRegionItem.active || scanRegionMouse.containsMouse
+                        ? Theme.fgSoft
+                        : Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                    font.weight: scanRegionItem.active ? Font.Bold : Font.Normal
+                }
+
+                MouseArea {
+                    id: scanRegionMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        aiTabRoot.askInputMode = "scan";
+                        aiTabRoot.scanMenuOpen = false;
+                    }
+                }
+            }
+
+            Rectangle {
+                id: textOnlyItem
+                readonly property bool active: aiTabRoot.askInputMode === "text"
+                width: parent.width
+                height: Math.round(34 * Theme.uiScale)
+                radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                color: textOnlyItem.active
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, textOnlyMouse.containsMouse ? 0.34 : 0.28)
+                    : (textOnlyMouse.containsMouse
+                        ? Theme.cardBgHover
+                        : "transparent")
+                border.width: 0
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Text Only"
+                    color: textOnlyItem.active || textOnlyMouse.containsMouse
+                        ? Theme.fgSoft
+                        : Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                    font.weight: textOnlyItem.active ? Font.Bold : Font.Normal
+                }
+
+                MouseArea {
+                    id: textOnlyMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        aiTabRoot.askInputMode = "text";
+                        aiTabRoot.scanMenuOpen = false;
+                        promptInput.forceActiveFocus();
                     }
                 }
             }

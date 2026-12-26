@@ -187,12 +187,26 @@ def capture_region(output_path: Path) -> Path:
     return output_path
 
 
+TEXT_ONLY_READABILITY_RULES = (
+    "Respond in concise, natural Japanese. "
+    "Start directly with the core fact (no greeting or filler opener). "
+    "Use \"\\n\\n\" between paragraphs and 2-4 concise \"- \" bullet points "
+    "where it improves readability. Avoid vague hype words and generic closing phrases."
+)
+
+
 def build_prompt(mode: str, custom_prompt: str | None, as_json: bool) -> str:
     base = custom_prompt if custom_prompt else MODE_PROMPTS[mode]
     if as_json:
         instruction = MODE_JSON_INSTRUCTIONS.get(mode, MODE_JSON_INSTRUCTIONS["ask"])
         return f"{base}\n\n{instruction}"
     return base
+
+
+def build_text_only_prompt(mode: str, custom_prompt: str | None) -> str:
+    base = custom_prompt if custom_prompt else MODE_PROMPTS[mode]
+    instruction = MODE_JSON_INSTRUCTIONS.get(mode, MODE_JSON_INSTRUCTIONS["ask"])
+    return f"{base}\n\n{instruction}\n\n{TEXT_ONLY_READABILITY_RULES}"
 
 
 def load_history(path: Path) -> list[dict]:
@@ -271,9 +285,41 @@ def build_messages(
     return messages
 
 
+def build_text_messages(
+    prompt: str,
+    history: list[dict] | None = None,
+) -> list[dict]:
+    turns = history or []
+
+    if not turns:
+        return [
+            {
+                "role": "user",
+                "content": [{"type": "text", "text": prompt}],
+            }
+        ]
+
+    messages: list[dict] = []
+    for turn in turns:
+        role = turn.get("role")
+        if role not in ("user", "assistant"):
+            continue
+        content = turn.get("content", "")
+        if not isinstance(content, str):
+            content = as_text(content)
+        messages.append({"role": role, "content": content})
+    messages.append(
+        {
+            "role": "user",
+            "content": [{"type": "text", "text": prompt}],
+        }
+    )
+    return messages
+
+
 def query_vlm(
     endpoint: str,
-    image_path: Path,
+    image_path: Path | None,
     prompt: str,
     max_tokens: int,
     timeout: float,
@@ -281,23 +327,28 @@ def query_vlm(
     enable_thinking: bool,
     history: list[dict] | None = None,
 ) -> tuple[str, dict]:
-    raw_bytes = image_path.read_bytes()
-    b64 = base64.b64encode(raw_bytes).decode("ascii")
-    mime = "image/png"
-    suffix = image_path.suffix.lower()
-    if suffix in (".jpg", ".jpeg"):
-        mime = "image/jpeg"
-    elif suffix == ".webp":
-        mime = "image/webp"
-    elif suffix == ".gif":
-        mime = "image/gif"
-
-    payload: dict = {
-        "messages": build_messages(
+    if image_path is None:
+        raw_bytes = b""
+        messages = build_text_messages(prompt, history)
+    else:
+        raw_bytes = image_path.read_bytes()
+        b64 = base64.b64encode(raw_bytes).decode("ascii")
+        mime = "image/png"
+        suffix = image_path.suffix.lower()
+        if suffix in (".jpg", ".jpeg"):
+            mime = "image/jpeg"
+        elif suffix == ".webp":
+            mime = "image/webp"
+        elif suffix == ".gif":
+            mime = "image/gif"
+        messages = build_messages(
             f"data:{mime};base64,{b64}",
             prompt,
             history,
-        ),
+        )
+
+    payload: dict = {
+        "messages": messages,
         "max_tokens": max_tokens,
         "temperature": 0.1,
         "stream": False,
@@ -609,6 +660,11 @@ def parse_args() -> argparse.Namespace:
         help="Capture a region to --out and exit without querying the VLM.",
     )
     parser.add_argument(
+        "--text-only",
+        action="store_true",
+        help="Send a text-only prompt (requires --prompt) without capturing or reading an image.",
+    )
+    parser.add_argument(
         "--out",
         type=Path,
         default=CAPTURE_PATH,
@@ -767,8 +823,29 @@ def main() -> int:
             print(image_path)
         return 0
 
+    if args.text_only and not (args.prompt or "").strip():
+        error = "Text-only mode requires --prompt."
+        if args.json:
+            print(
+                json.dumps(
+                    build_result(
+                        ok=False,
+                        mode=args.mode,
+                        raw_text="",
+                        model=args.model or "unknown",
+                        error=error,
+                    ),
+                    ensure_ascii=False,
+                )
+            )
+        else:
+            print(f"[ERROR] {error}", file=sys.stderr)
+        return 1
+
     try:
-        if args.image is not None:
+        if args.text_only:
+            image_path = None
+        elif args.image is not None:
             image_path = args.image.expanduser()
             if not image_path.is_file():
                 raise RuntimeError(f"Image file not found: {image_path}")
@@ -780,7 +857,10 @@ def main() -> int:
             if args.history_json is not None
             else []
         )
-        prompt = build_prompt(args.mode, args.prompt, args.json)
+        if args.text_only:
+            prompt = build_text_only_prompt(args.mode, args.prompt)
+        else:
+            prompt = build_prompt(args.mode, args.prompt, args.json)
         max_tokens = resolve_max_tokens(args.mode, args.think, args.max_tokens)
         text, meta = query_vlm(
             endpoint=args.endpoint,

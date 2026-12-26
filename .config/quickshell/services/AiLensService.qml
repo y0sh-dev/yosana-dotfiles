@@ -23,6 +23,8 @@ QtObject {
 
     property bool serverOnline: false
     property bool serverChecking: false
+    property bool serverActionBusy: false
+    property bool serverActionStarting: false
     property string serverStatusText: "UNKNOWN"
 
     property bool awaitingPanelHide: false
@@ -35,6 +37,7 @@ QtObject {
     property string errorText: ""
 
     property bool sessionActive: false
+    property bool textOnlySession: false
     property int turnCount: 0
     property var turns: []
     property var llmHistory: []
@@ -73,6 +76,20 @@ QtObject {
         healthProc.running = true;
     }
 
+    function toggleServer() {
+        if (serverActionBusy || serverProc.running) return;
+        const starting = !serverOnline;
+        serverActionStarting = starting;
+        serverActionBusy = true;
+        serverStatusText = starting ? "STARTING" : "STOPPING";
+        serverProc.command = [
+            "systemctl", "--user",
+            starting ? "start" : "stop",
+            "llama-server.service"
+        ];
+        serverProc.running = true;
+    }
+
     function setMode(m) {
         const next = String(m || "").toLowerCase();
         if (["ask", "ocr", "translate"].indexOf(next) === -1) return;
@@ -81,6 +98,7 @@ QtObject {
 
     function startScan(customPrompt) {
         if (busy || capturing || awaitingPanelHide) return;
+        textOnlySession = false;
         generation += 1;
         turns = [];
         llmHistory = [];
@@ -219,6 +237,49 @@ QtObject {
         analyzeProc.running = true;
     }
 
+    function askTextOnly(promptText) {
+        if (busy || capturing || awaitingPanelHide || mode !== "ask") return;
+        const text = String(promptText || "").trim();
+        if (text.length === 0) return;
+
+        turns = [];
+        llmHistory = [];
+        turnCount = 0;
+        errorText = "";
+        latestSearchQuery = "";
+        latestModelName = "";
+        latestElapsedMs = 0;
+        latestPromptTokens = 0;
+        latestCompletionTokens = 0;
+        pendingPrompt = "";
+        pendingFollowUp = "";
+
+        textOnlySession = true;
+        sessionActive = true;
+        currentDisplayPrompt = text;
+        currentPromptUsed = text;
+        busy = true;
+        generation += 1;
+        analyzeRunId = generation;
+
+        const cmd = [
+            "python3", scriptPath,
+            "--endpoint", endpoint,
+            "--mode", "ask",
+            "--text-only",
+            "--prompt", text,
+            "--json"
+        ];
+        if (ctrl.thinking) {
+            cmd.push("--think");
+        }
+        if (ctrl.webSearch) {
+            cmd.push("--web");
+        }
+        analyzeProc.command = cmd;
+        analyzeProc.running = true;
+    }
+
     function sendFollowUp(promptText) {
         const text = String(promptText || "").trim();
         if (!sessionActive || busy || capturing || awaitingPanelHide) return;
@@ -253,13 +314,19 @@ QtObject {
         analyzeRunId = generation;
         const cmd = [
             "python3", scriptPath,
-            "--endpoint", endpoint,
-            "--image", capturePath,
+            "--endpoint", endpoint
+        ];
+        if (ctrl.textOnlySession) {
+            cmd.push("--text-only");
+        } else {
+            cmd.push("--image", capturePath);
+        }
+        cmd.push(
             "--mode", mode,
             "--history-json", historyPath,
             "--prompt", text,
             "--json"
-        ];
+        );
         if (ctrl.thinking) {
             cmd.push("--think");
         }
@@ -372,6 +439,7 @@ QtObject {
 
     function clearSession() {
         generation += 1;
+        textOnlySession = false;
         safetyTimer.stop();
         postHideTimer.stop();
         capturePending = false;
@@ -457,6 +525,38 @@ QtObject {
                     ctrl.serverStatusText = "OFFLINE";
                     ctrl.serverChecking = false;
                 }
+            }
+        }
+    }
+
+    property var serverProc: Process {
+        onExited: function(exitCode) {
+            ctrl.serverActionBusy = false;
+            if (exitCode !== 0) {
+                ctrl.serverStatusText = ctrl.serverOnline ? "ONLINE" : "OFFLINE";
+            }
+            ctrl.serverCheckDelayTimer.interval = ctrl.serverActionStarting ? 1200 : 500;
+            ctrl.serverCheckDelayTimer.restart();
+            if (ctrl.serverActionStarting) {
+                ctrl.serverRecheckTimer.restart();
+            }
+        }
+    }
+
+    property var serverCheckDelayTimer: Timer {
+        interval: 1200
+        repeat: false
+        onTriggered: {
+            ctrl.checkHealth();
+        }
+    }
+
+    property var serverRecheckTimer: Timer {
+        interval: 1800
+        repeat: false
+        onTriggered: {
+            if (ctrl.serverActionStarting && !ctrl.serverOnline) {
+                ctrl.checkHealth();
             }
         }
     }
