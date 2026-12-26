@@ -6,4 +6,5 @@ singleton BluetoothService 1.0 BluetoothService.qml
 singleton SystemTelemetryService 1.0 SystemTelemetryService.qml
 singleton ControlCenterService 1.0 ControlCenterService.qml
 singleton NotificationService 1.0 NotificationService.qml
+singleton AiLensService 1.0 AiLensService.qml
 HyprlandState 1.0 HyprlandState.qml

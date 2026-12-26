@@ -19,6 +19,7 @@ PanelWindow {
     property bool panelShown: false
     property bool editMode: false
     property string activeTab: "MAIN"
+    property string pendingOpenTab: ""
     property bool timerExpanded: false
 
     // Built-in countdown timer state (seconds)
@@ -242,7 +243,12 @@ PanelWindow {
 
     onIsOpenChanged: {
         if (isOpen) {
-            activeTab = "MAIN";
+            if (pendingOpenTab.length > 0) {
+                activeTab = pendingOpenTab;
+                pendingOpenTab = "";
+            } else {
+                activeTab = "MAIN";
+            }
             editMode = false;
             timerExpanded = false;
             if (!panelShown) {
@@ -283,6 +289,26 @@ PanelWindow {
         target: ControlCenterService
         function onCloseRequested() {
             controlRoot.isOpen = false;
+        }
+    }
+
+    Connections {
+        target: AiLensService
+        function onRequestClosePanel() {
+            controlRoot.isOpen = false;
+            if (!controlRoot.panelShown) {
+                AiLensService.notifyPanelHidden();
+            }
+        }
+        function onRequestOpenAiTab() {
+            controlRoot.pendingOpenTab = "AI";
+            controlRoot.editMode = false;
+            if (controlRoot.isOpen) {
+                controlRoot.activeTab = "AI";
+                controlRoot.pendingOpenTab = "";
+            } else {
+                controlRoot.isOpen = true;
+            }
         }
     }
 
@@ -386,7 +412,7 @@ PanelWindow {
     readonly property int cardGap: Math.round(Theme.spaceXL * Theme.uiScale)
     readonly property int tabGap: Math.round(Theme.spaceSM * Theme.uiScale)
     readonly property int tabHeight: Math.round(48 * Theme.uiScale)
-    readonly property int tabBlockWidth: Math.round(176 * Theme.uiScale)
+    readonly property int tabBlockWidth: Math.round(148 * Theme.uiScale)
     readonly property int timerCollapsedHeight: Math.round(56 * Theme.uiScale)
     readonly property int timerExpandedHeight: Math.round(96 * Theme.uiScale)
     readonly property int editRowHeight: Math.round(48 * Theme.uiScale)
@@ -465,6 +491,7 @@ PanelWindow {
             onFinished: {
                 if (!controlRoot.isOpen) {
                     controlRoot.panelShown = false;
+                    AiLensService.notifyPanelHidden();
                     popGroup.scale = 0.72;
                     popGroup.opacity = 0.0;
                 }
@@ -493,7 +520,8 @@ PanelWindow {
                         { id: "MAIN", icon: "󰋜", label: "MAIN" },
                         { id: "CAPTURE", icon: "󰄀", label: "CAPTURE" },
                         { id: "LOOK", icon: "󰃟", label: "LOOK" },
-                        { id: "TOOLS", icon: "󰒓", label: "TOOLS" }
+                        { id: "TOOLS", icon: "󰒓", label: "TOOLS" },
+                        { id: "AI", icon: "󰚩", label: "AI" }
                     ]
                     delegate: Rectangle {
                         id: tabBlock
@@ -639,7 +667,7 @@ PanelWindow {
                         toolsTimeSummary: controlRoot.toolsTimeSummary
                         onTabRequested: function(tabId) {
                             const target = (tabId || "").toString().toUpperCase();
-                            if (!["MAIN", "CAPTURE", "LOOK", "TOOLS"].includes(target)) return;
+                            if (!["MAIN", "CAPTURE", "LOOK", "TOOLS", "AI"].includes(target)) return;
                             controlRoot.editMode = false;
                             controlRoot.activeTab = target;
                         }
@@ -698,6 +726,15 @@ PanelWindow {
                         onStopwatchToggled: controlRoot.toggleStopwatch()
                         onStopwatchLapRequested: controlRoot.lapStopwatch()
                         onStopwatchResetRequested: controlRoot.resetStopwatch()
+                    }
+
+                    // ═════════════════════════════════════════════════════════
+                    // TAB: AI (local VLM region lens)
+                    // ═════════════════════════════════════════════════════════
+                    AiTab {
+                        anchors.fill: parent
+                        active: !controlRoot.editMode && controlRoot.activeTab === "AI"
+                        cardGap: controlRoot.cardGap
                     }
 
                     // ── Edit Mode: 3-column grouped Bento checklist ──
