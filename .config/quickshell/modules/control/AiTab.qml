@@ -621,7 +621,7 @@ Item {
                         text: "󰚩  AI LENS"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.8
                     }
@@ -675,7 +675,7 @@ Item {
                                             : "Server offline - start llama-server, then press Check"
                                         color: Theme.subtextDim
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                         horizontalAlignment: Text.AlignHCenter
                                         wrapMode: Text.Wrap
                                     }
@@ -854,7 +854,7 @@ Item {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: Math.max(
                                                         contentHeight,
-                                                        Math.round(Theme.fontSubtitle * 1.4 * Theme.uiScale)
+                                                        Math.round(Theme.fontBody * 1.4 * Theme.uiScale)
                                                     )
                                                     text: sectionBlock.modelData.body
                                                     readOnly: true
@@ -866,7 +866,7 @@ Item {
                                                     selectionColor: Theme.accent
                                                     selectedTextColor: Theme.panelBg
                                                     font.family: Theme.fontFamily
-                                                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                                                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                                     padding: 0
 
                                                     Keys.onEscapePressed: aiTabRoot.endSession()
