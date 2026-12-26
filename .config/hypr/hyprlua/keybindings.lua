@@ -8,7 +8,7 @@
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
 local terminal = "kitty"
-local menu = "rofi -show drun"
+local menu = "qs ipc call launcher toggle"
 local fileManager = "thunar"
 local browser = "vivaldi"
 
@@ -29,7 +29,6 @@ hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle
-hl.bind(mainMod .. " + CTRL + V", hl.dsp.exec_cmd("y4p-rofi"))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
 
 -- Move focus with mainMod + arrow keys
