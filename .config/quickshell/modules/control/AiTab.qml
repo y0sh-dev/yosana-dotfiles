@@ -16,12 +16,13 @@ Item {
         : Math.round(Theme.spaceXL * Theme.uiScale)
     readonly property int pad: Math.round(18 * Theme.uiScale)
     readonly property int unit: Theme.uiScale
-    readonly property int controlHeight: Math.round((Theme.space2XL + Theme.spaceXS) * Theme.uiScale)
+    readonly property int controlHeight: Math.round(38 * Theme.uiScale)
     readonly property int segmentPad: Math.round(Theme.spaceXS * 0.75 * Theme.uiScale)
     readonly property int segmentRadius: Math.max(0, Math.round(Theme.radiusSmall * Theme.uiScale))
+    readonly property int topGap: Math.round(Theme.spaceMD * Theme.uiScale)
 
-    readonly property int statusCardHeight: aiTabRoot.pad * 2 + aiTabRoot.controlHeight
-    readonly property int controlCardHeight: aiTabRoot.pad * 2 + aiTabRoot.controlHeight
+    readonly property int statusBarHeight: Math.round(42 * Theme.uiScale)
+    readonly property int controlCardHeight: Math.round(58 * Theme.uiScale)
 
     readonly property var modeOptions: [
         { value: "ask", label: "ASK" },
@@ -174,12 +175,12 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: aiTabRoot.gap
+        spacing: aiTabRoot.topGap
 
         // ── Server status bar ──
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: aiTabRoot.statusCardHeight
+            Layout.preferredHeight: aiTabRoot.statusBarHeight
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
             color: Theme.cardBg
             border.width: 0
@@ -275,6 +276,7 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: Math.round(216 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
+                    Layout.alignment: Qt.AlignVCenter
                     radius: Math.round(Theme.radiusPill * Theme.uiScale)
                     color: Theme.cardInset
                     border.width: 0
@@ -332,6 +334,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: aiTabRoot.controlHeight
+                    Layout.alignment: Qt.AlignVCenter
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: Theme.cardInset
                     border.width: 0
@@ -345,7 +348,7 @@ Item {
                         text: aiTabRoot.inputPlaceholder
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                         elide: Text.ElideRight
                     }
 
@@ -359,7 +362,7 @@ Item {
                         selectionColor: Theme.accent
                         selectedTextColor: Theme.fgSoft
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                         clip: true
                         selectByMouse: true
 
@@ -407,6 +410,7 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: Math.round(128 * Theme.uiScale)
                     Layout.preferredHeight: aiTabRoot.controlHeight
+                    Layout.alignment: Qt.AlignVCenter
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: aiTabRoot.inputBlocked
                         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
@@ -424,7 +428,7 @@ Item {
                         text: aiTabRoot.primaryLabel
                         color: aiTabRoot.ctaInk(Theme.accent)
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                         font.weight: Font.DemiBold
                     }
 
@@ -517,7 +521,7 @@ Item {
                                             : "Server offline - start llama-server, then press Check"
                                         color: Theme.subtextDim
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                         horizontalAlignment: Text.AlignHCenter
                                         wrapMode: Text.Wrap
                                     }
@@ -549,7 +553,7 @@ Item {
                                             : "Analyzing region..."
                                         color: Theme.subtext
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                     }
                                 }
                             }
@@ -578,7 +582,7 @@ Item {
                                         text: AiLensService.errorText
                                         color: Theme.urgent
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                         horizontalAlignment: Text.AlignHCenter
                                         wrapMode: Text.Wrap
                                     }
