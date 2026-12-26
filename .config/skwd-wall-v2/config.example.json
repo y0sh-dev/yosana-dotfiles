@@ -1,0 +1,108 @@
+{
+  "components": {
+    "wallpaperSelector": {
+      "activeLayout": "マイレイアウト",
+      "cornerAll": 26,
+      "cornerBL": 26,
+      "cornerBR": 26,
+      "cornerStyle": "round",
+      "cornerTL": 26,
+      "cornerTR": 26,
+      "cornersSame": true,
+      "displayMode": "slices",
+      "expandedWidth": 912,
+      "loopAround": false,
+      "savedLayouts": [
+        {
+          "name": "マイレイアウト",
+          "values": {
+            "components.wallpaperSelector.cornerAll": 26,
+            "components.wallpaperSelector.cornerBL": 26,
+            "components.wallpaperSelector.cornerBR": 26,
+            "components.wallpaperSelector.cornerStyle": "round",
+            "components.wallpaperSelector.cornerTL": 26,
+            "components.wallpaperSelector.cornerTR": 26,
+            "components.wallpaperSelector.cornersSame": true,
+            "components.wallpaperSelector.displayMode": "slices",
+            "components.wallpaperSelector.expandedWidth": 912,
+            "components.wallpaperSelector.loopAround": false,
+            "components.wallpaperSelector.skewOffset": 0,
+            "components.wallpaperSelector.sliceEdgeTilt": 0,
+            "components.wallpaperSelector.sliceHeight": 513,
+            "components.wallpaperSelector.sliceParallax": true,
+            "components.wallpaperSelector.sliceShadows": false,
+            "components.wallpaperSelector.sliceSpacing": 10,
+            "components.wallpaperSelector.sliceStageX": 0,
+            "components.wallpaperSelector.sliceStageY": 0,
+            "components.wallpaperSelector.sliceWidth": 106,
+            "components.wallpaperSelector.sliceWobble": false,
+            "components.wallpaperSelector.startPosition": "beginning",
+            "components.wallpaperSelector.visibleCount": 9,
+            "general.closeOnSelection": true,
+            "general.hoverSelects": true,
+            "general.openFadeFrom": 0,
+            "launch.animation": "zoom",
+            "motion.filterSwapSpeed": "standard",
+            "motion.launchSpeed": "standard"
+          }
+        }
+      ],
+      "skewOffset": 0,
+      "sliceEdgeTilt": 0,
+      "sliceHeight": 513,
+      "sliceParallax": true,
+      "sliceShadows": false,
+      "sliceSpacing": 10,
+      "sliceStageX": 0,
+      "sliceStageY": 0,
+      "sliceWidth": 106,
+      "sliceWobble": false,
+      "startPosition": "beginning",
+      "visibleCount": 9
+    }
+  },
+  "filterBar": {
+    "show": {
+      "arrange": false,
+      "colors": false,
+      "colourStudio": false,
+      "swatch": false,
+      "theme": false,
+      "widgets": false
+    }
+  },
+  "general": {
+    "applyOnPickerMonitor": false,
+    "closeOnSelection": true,
+    "filterBarVisibility": "hover",
+    "hoverSelects": true,
+    "openFadeFrom": 0
+  },
+  "launch": {
+    "animation": "zoom"
+  },
+  "library": {
+    "folders": [
+      "/home/yukkkk1/Pictures/Wallpapers",
+      "/home/yukkkk1/.config/hypr/wallpaper"
+    ]
+  },
+  "motion": {
+    "filterSwapSpeed": "standard",
+    "launchSpeed": "standard"
+  },
+  "sources": {
+    "wallhaven": {
+      "showApplyButton": true
+    }
+  },
+  "theme": {
+    "policy": "off",
+    "backend": "off"
+  },
+  "transition": {
+    "durationMs": 900,
+    "family": "fade",
+    "shader": "colour-distance"
+  }
+}

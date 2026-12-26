@@ -386,3 +386,17 @@ hl.layer_rule({
     no_anim = true,
 })
 
+-- 6. skwd-paper (Disable compositor layer animation; daemon renders wallpaper transitions)
+hl.layer_rule({
+    name    = "skwd-paper-no-anim",
+    match   = { namespace = "^(skwd-paper.*)$" },
+    no_anim = true,
+})
+
+-- 7. skwd-wall (Disable compositor layer animation to isolate shrink/secondary-fade artifact)
+hl.layer_rule({
+    name    = "skwd-wall-no-anim",
+    match   = { namespace = "^(skwd-wall.*)$" },
+    no_anim = true,
+})
+
