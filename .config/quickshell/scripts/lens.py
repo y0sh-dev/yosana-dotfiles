@@ -106,12 +106,24 @@ def check_health(chat_endpoint: str, timeout: float, as_json: bool) -> int:
         return 1
 
 
+class CaptureCancelled(RuntimeError):
+    pass
+
+
 def capture_region(output_path: Path) -> Path:
     for tool in ("slurp", "grim"):
         if shutil.which(tool) is None:
             raise RuntimeError(f"Required command not found: {tool}")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    pkill = shutil.which("pkill")
+    if pkill is not None:
+        subprocess.run(
+            [pkill, "-x", "slurp"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
     slurp_proc = subprocess.run(
         ["slurp"],
         capture_output=True,
@@ -119,7 +131,7 @@ def capture_region(output_path: Path) -> Path:
         check=False,
     )
     if slurp_proc.returncode != 0:
-        raise RuntimeError("Region selection cancelled.")
+        raise CaptureCancelled("Region selection cancelled.")
 
     geometry = slurp_proc.stdout.strip()
     if not geometry:
@@ -145,6 +157,82 @@ def build_prompt(mode: str, custom_prompt: str | None, as_json: bool) -> str:
     return base
 
 
+def load_history(path: Path) -> list[dict]:
+    history_path = path.expanduser()
+    if not history_path.is_file():
+        raise RuntimeError(f"History file not found: {history_path}")
+    try:
+        data = json.loads(history_path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise RuntimeError(f"Invalid history JSON: {exc}") from exc
+    if not isinstance(data, list):
+        raise RuntimeError("History JSON must be a list of conversation turns.")
+    turns: list[dict] = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        role = item.get("role")
+        if role not in ("user", "assistant"):
+            continue
+        content = item.get("content", "")
+        if not isinstance(content, str):
+            content = as_text(content)
+        turns.append({"role": role, "content": content})
+    return turns
+
+
+def build_messages(
+    image_url: str,
+    prompt: str,
+    history: list[dict] | None = None,
+) -> list[dict]:
+    image_part = {"type": "image_url", "image_url": {"url": image_url}}
+    turns = history or []
+
+    if not turns:
+        return [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    image_part,
+                ],
+            }
+        ]
+
+    messages: list[dict] = []
+    image_attached = False
+    for turn in turns:
+        role = turn.get("role")
+        if role not in ("user", "assistant"):
+            continue
+        content = turn.get("content", "")
+        if not isinstance(content, str):
+            content = as_text(content)
+        if role == "user" and not image_attached:
+            messages.append(
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": content},
+                        image_part,
+                    ],
+                }
+            )
+            image_attached = True
+        else:
+            messages.append({"role": role, "content": content})
+    if not image_attached:
+        messages.insert(0, {"role": "user", "content": [image_part]})
+    messages.append(
+        {
+            "role": "user",
+            "content": [{"type": "text", "text": prompt}],
+        }
+    )
+    return messages
+
+
 def query_vlm(
     endpoint: str,
     image_path: Path,
@@ -153,6 +241,7 @@ def query_vlm(
     timeout: float,
     model: str | None,
     enable_thinking: bool,
+    history: list[dict] | None = None,
 ) -> tuple[str, dict]:
     raw_bytes = image_path.read_bytes()
     b64 = base64.b64encode(raw_bytes).decode("ascii")
@@ -166,18 +255,11 @@ def query_vlm(
         mime = "image/gif"
 
     payload: dict = {
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": prompt},
-                    {
-                        "type": "image_url",
-                        "image_url": {"url": f"data:{mime};base64,{b64}"},
-                    },
-                ],
-            }
-        ],
+        "messages": build_messages(
+            f"data:{mime};base64,{b64}",
+            prompt,
+            history,
+        ),
         "max_tokens": max_tokens,
         "temperature": 0.1,
         "stream": False,
@@ -289,6 +371,22 @@ def parse_args() -> argparse.Namespace:
         help="Use an existing image file instead of slurp/grim capture.",
     )
     parser.add_argument(
+        "--capture-only",
+        action="store_true",
+        help="Capture a region to --out and exit without querying the VLM.",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=CAPTURE_PATH,
+        help=f"Output path for region capture (default: {CAPTURE_PATH}).",
+    )
+    parser.add_argument(
+        "--history-json",
+        type=Path,
+        help="Optional JSON file with prior conversation turns for follow-up.",
+    )
+    parser.add_argument(
         "--mode",
         choices=tuple(MODE_PROMPTS.keys()),
         default="ask",
@@ -385,14 +483,52 @@ def main() -> int:
     if args.health:
         return check_health(args.endpoint, min(args.timeout, 10.0), args.json)
 
+    out_path = args.out.expanduser()
+
+    if args.capture_only:
+        try:
+            image_path = capture_region(out_path)
+        except (RuntimeError, OSError) as exc:
+            error = str(exc)
+            cancelled = isinstance(exc, CaptureCancelled)
+            if args.json:
+                print(
+                    json.dumps(
+                        {
+                            "ok": False,
+                            "cancelled": cancelled,
+                            "error": error,
+                        },
+                        ensure_ascii=False,
+                    )
+                )
+            else:
+                print(f"[ERROR] {error}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(
+                json.dumps(
+                    {"ok": True, "image_path": str(image_path)},
+                    ensure_ascii=False,
+                )
+            )
+        else:
+            print(image_path)
+        return 0
+
     try:
         if args.image is not None:
             image_path = args.image.expanduser()
             if not image_path.is_file():
                 raise RuntimeError(f"Image file not found: {image_path}")
         else:
-            image_path = capture_region(CAPTURE_PATH)
+            image_path = capture_region(out_path)
 
+        history = (
+            load_history(args.history_json)
+            if args.history_json is not None
+            else []
+        )
         prompt = build_prompt(args.mode, args.prompt, args.json)
         text, meta = query_vlm(
             endpoint=args.endpoint,
@@ -402,6 +538,7 @@ def main() -> int:
             timeout=args.timeout,
             model=args.model,
             enable_thinking=args.think,
+            history=history,
         )
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace").strip()
