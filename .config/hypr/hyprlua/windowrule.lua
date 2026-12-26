@@ -352,6 +352,16 @@ hl.layer_rule({
     no_anim      = true,
 })
 
+-- Quickshell Launcher (Native surface; QML owns the transition)
+hl.layer_rule({
+    name         = "quickshell-launcher-no-anim",
+    match        = { namespace = "^(launcher)$" },
+    blur         = false,
+    ignore_alpha = 0.2,
+    xray         = false,
+    no_anim      = true,
+})
+
 -- 2. Quickshell TopBar Islands Blur (Floating bar pill blur)
 -- ignore_alpha 0.5 prevents transparent padding/gaps between islands from blurring
 hl.layer_rule({
