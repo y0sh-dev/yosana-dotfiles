@@ -57,12 +57,12 @@ QtObject {
 
     function defaultPromptForMode(m) {
         if (m === "ocr") {
-            return "Transcribe all visible text in this image exactly as written, preserving line breaks. Output only the extracted text.";
+            return "Extract all visible text from the image exactly as it appears.";
         }
         if (m === "translate") {
-            return "Translate all visible text in this image into natural Japanese. If it is already Japanese, summarize it concisely in Japanese.";
+            return "Translate all visible text in this image into natural Japanese.";
         }
-        return "Identify what is shown in this screenshot region. If it contains text, extract the key text accurately. Reply concisely in Japanese.";
+        return "Identify what is shown in this screenshot region and explain it clearly in natural Japanese.";
     }
 
     function checkHealth() {
@@ -309,9 +309,30 @@ QtObject {
         const elapsed = Number(parsed.elapsed_ms) || 0;
         const promptTokens = parsed.prompt_tokens != null ? Number(parsed.prompt_tokens) : 0;
         const completionTokens = parsed.completion_tokens != null ? Number(parsed.completion_tokens) : 0;
-        const assistantContent = rawText.length > 0
-            ? rawText
-            : (summary.length > 0 ? summary : extracted);
+        const parsedSources = Array.isArray(parsed.sources) ? parsed.sources : [];
+        const assistantParts = [];
+        if (summary.length > 0) assistantParts.push(summary);
+        if (translation.length > 0) assistantParts.push(translation);
+        if (extracted.length > 0) assistantParts.push(extracted);
+        let assistantContent = assistantParts.length > 0 ? assistantParts.join("\n\n") : rawText;
+        if (parsedSources.length > 0) {
+            const sourceLines = parsedSources
+                .filter(function(item) {
+                    return item && typeof item === "object" && String(item.url || "").trim().length > 0;
+                })
+                .slice(0, 4)
+                .map(function(item) {
+                    const sourceTitle = String(item.title || item.url || "").trim();
+                    const sourceUrl = String(item.url || "").trim();
+                    return "- " + sourceTitle + " (" + sourceUrl + ")";
+                });
+            if (sourceLines.length > 0) {
+                const sourcesBlock = "Sources:\n" + sourceLines.join("\n");
+                assistantContent = assistantContent.length > 0
+                    ? assistantContent + "\n\n" + sourcesBlock
+                    : sourcesBlock;
+            }
+        }
 
         const turn = {
             userPrompt: currentDisplayPrompt,
@@ -319,7 +340,7 @@ QtObject {
             translationJa: translation,
             extractedText: extracted,
             searchQuery: query,
-            sources: Array.isArray(parsed.sources) ? parsed.sources : [],
+            sources: parsedSources,
             rawText: rawText,
             elapsedMs: elapsed,
             promptTokens: promptTokens,
