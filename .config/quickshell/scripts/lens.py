@@ -30,7 +30,7 @@ CAPTURE_DIR = Path("/tmp/qs-lens")
 CAPTURE_PATH = CAPTURE_DIR / "last_capture.png"
 
 MODE_MAX_TOKENS = {
-    "ask": 768,
+    "ask": 1024,
     "ocr": 1536,
     "translate": 1024,
 }
@@ -43,8 +43,12 @@ THINK_MAX_TOKENS = {
 
 MODE_PROMPTS = {
     "ask": (
-        "Identify what is shown in this screenshot region and explain the key point clearly in Japanese "
-        "(what it is, important names/values, and a brief note if anything looks non-obvious). "
+        "Identify what is shown in this screenshot region and explain it clearly in natural Japanese. "
+        "Start directly with the core fact (no greeting or filler opener). "
+        "Structure the answer for readability using line breaks and blank lines (\\n\\n): "
+        "first a short 1-2 sentence overview, then 2-4 concise bullet points (\"- \") covering concrete names, values, features, or caveats, "
+        "and an optional 1-sentence note if something looks non-obvious or suspicious (e.g. strange links). "
+        "Use only facts visible in the image; avoid vague hype words and generic closing phrases. "
         "Do not transcribe long blocks verbatim."
     ),
     "ocr": (
@@ -63,9 +67,9 @@ MODE_PROMPTS = {
 MODE_JSON_INSTRUCTIONS = {
     "ask": (
         "Return ONLY a single strict JSON object with exactly these keys: "
-        '"summary_ja" (concise Japanese explanation in 1-3 short sentences; '
-        "focus on what it is and the key point without transcribing long "
-        'text verbatim), '
+        '"summary_ja" (structured Japanese explanation using \\n and \\n\\n for readability: '
+        'short overview paragraph, then 2-4 concise "- " bullet points with concrete facts, '
+        "plus an optional brief note; no fluff or closing phrases), "
         '"search_query" (a concise 2-6 word web search query whenever a product, model, error message, term, or entity is visible; empty string only if nothing is searchable). '
         "Do not wrap the JSON in markdown code fences. "
         "Do not output any text outside the JSON object."
@@ -457,16 +461,23 @@ def synthesize_with_sources(
         )
     prompt = (
         "You are given an initial Japanese observation from a screenshot and web "
-        "search snippets. Write a concise, grounded Japanese explanation "
-        "combining the initial observation with relevant facts from the snippets. "
-        "Do not invent facts beyond the provided snippets. "
+        "search snippets. Write a grounded Japanese explanation combining the "
+        "initial observation with relevant facts from the snippets. "
+        "Start directly with the core fact (no greeting or filler opener). "
+        "Use \\n\\n between paragraphs and include 2-4 concise '- ' bullet points "
+        "grounded strictly in the observation and snippets. "
+        "Include concrete names, numbers, and caveats when present; "
+        "flag anything uncertain or unverified instead of guessing. "
+        "Avoid vague hype words and generic closing phrases. "
+        "Do not invent facts beyond the provided observation and snippets. "
         f"Search query: {search_query}\n"
         f"Initial observation: {summary_ja}\n"
         "Web search snippets:\n"
         + "\n\n".join(source_blocks)
         + "\n\nReturn ONLY a single strict JSON object with exactly one key: "
-        '"summary_ja" (concise grounded Japanese explanation in 1-3 short '
-        "sentences). Do not wrap the JSON in markdown code fences. "
+        '"summary_ja" (structured grounded Japanese explanation with a short '
+        "overview paragraph, then 2-4 concise '- ' bullet points, plus an "
+        "optional brief note). Do not wrap the JSON in markdown code fences. "
         "Do not output any text outside the JSON object."
     )
     payload: dict = {
@@ -822,7 +833,7 @@ def main() -> int:
                 summary_ja=summary_ja,
                 search_query=search_query,
                 sources=sources,
-                max_tokens=1536 if args.think else 512,
+                max_tokens=1536 if args.think else 768,
                 timeout=args.timeout,
                 enable_thinking=args.think,
             )
