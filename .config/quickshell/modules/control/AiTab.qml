@@ -257,44 +257,6 @@ Item {
                     }
                 }
 
-                Rectangle {
-                    Layout.preferredWidth: thinkLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
-                    Layout.preferredHeight: Math.round(26 * Theme.uiScale)
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: AiLensService.thinking
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                        : (thinkMouse.pressed
-                            ? Theme.cardBgPressed
-                            : (thinkMouse.containsMouse ? Theme.cardBgHover : "transparent"))
-                    border.width: 0
-                    opacity: aiTabRoot.inputBlocked ? 0.5 : 1.0
-
-                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
-
-                    Text {
-                        id: thinkLabel
-                        anchors.centerIn: parent
-                        text: "THINK"
-                        color: AiLensService.thinking
-                            ? Theme.fgSoft
-                            : (thinkMouse.containsMouse && !aiTabRoot.inputBlocked
-                                ? Theme.fgSoft
-                                : Theme.subtextDim)
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                        font.weight: AiLensService.thinking ? Font.Bold : Font.Medium
-                    }
-
-                    MouseArea {
-                        id: thinkMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        enabled: !aiTabRoot.inputBlocked
-                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: AiLensService.toggleThinking()
-                    }
-                }
             }
         }
 
@@ -443,6 +405,47 @@ Item {
                             AiLensService.startScan("");
                             promptInput.text = "";
                         }
+                    }
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: thinkLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
+                    Layout.preferredHeight: aiTabRoot.controlHeight
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                    color: AiLensService.thinking
+                        ? Theme.accent
+                        : (thinkMouse.pressed
+                            ? Theme.cardBgPressed
+                            : (thinkMouse.containsMouse && !aiTabRoot.inputBlocked
+                                ? Theme.panelBgSoft
+                                : "transparent"))
+                    border.width: 0
+                    opacity: aiTabRoot.inputBlocked ? 0.5 : 1.0
+
+                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+
+                    Text {
+                        id: thinkLabel
+                        anchors.centerIn: parent
+                        text: "THINK"
+                        color: AiLensService.thinking
+                            ? aiTabRoot.ctaInk(Theme.accent)
+                            : (thinkMouse.containsMouse && !aiTabRoot.inputBlocked
+                                ? Theme.fgSoft
+                                : Theme.subtextDim)
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.weight: AiLensService.thinking ? Font.Bold : Font.Medium
+                    }
+
+                    MouseArea {
+                        id: thinkMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: !aiTabRoot.inputBlocked
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: AiLensService.toggleThinking()
                     }
                 }
 
@@ -744,7 +747,7 @@ Item {
                                                     text: sectionBlock.modelData.body
                                                     readOnly: true
                                                     selectByMouse: true
-                                                    activeFocusOnPress: false
+                                                    activeFocusOnPress: true
                                                     wrapMode: TextEdit.Wrap
                                                     textFormat: TextEdit.PlainText
                                                     color: Theme.fgSoft
@@ -753,6 +756,16 @@ Item {
                                                     font.family: Theme.fontFamily
                                                     font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                                                     padding: 0
+
+                                                    Keys.onEscapePressed: aiTabRoot.endSession()
+                                                    Keys.onPressed: function(event) {
+                                                        if ((event.modifiers & Qt.ControlModifier)
+                                                            && event.key === Qt.Key_C
+                                                            && selectedText.length > 0) {
+                                                            AiLensService.copySelected(selectedText);
+                                                            event.accepted = true;
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }

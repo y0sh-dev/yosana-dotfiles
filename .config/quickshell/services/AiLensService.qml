@@ -368,6 +368,13 @@ QtObject {
         currentPromptUsed = "";
     }
 
+    function copySelected(text) {
+        const value = String(text || "");
+        if (value.length === 0) return;
+        copyProc.command = ["sh", "-c", 'printf %s "$1" | y4p store text/plain', "_", value];
+        copyProc.running = true;
+    }
+
     function searchWeb(query) {
         const q = String(query || "").trim();
         if (q.length === 0) return;
@@ -445,6 +452,8 @@ QtObject {
             ctrl.handleHistoryWritten(exitCode);
         }
     }
+
+    property var copyProc: Process {}
 
     property var analyzeProc: Process {
         stdout: StdioCollector {
