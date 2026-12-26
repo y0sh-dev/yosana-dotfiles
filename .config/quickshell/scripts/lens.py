@@ -39,8 +39,11 @@ MODE_PROMPTS = {
         "Do not translate, summarize, or add any commentary."
     ),
     "translate": (
-        "Translate all visible text in this image into natural Japanese. "
-        "If it is already Japanese, summarize it concisely in Japanese."
+        "Translate all visible text in this image into natural Japanese, "
+        "preserving line breaks and structure. "
+        "Keep code, identifiers, URLs, and numbers unchanged. "
+        "If the text is already Japanese, summarize it concisely in Japanese. "
+        "Do not add commentary."
     ),
 }
 
@@ -63,11 +66,8 @@ MODE_JSON_INSTRUCTIONS = {
         "Do not output any text outside the JSON object."
     ),
     "translate": (
-        "Return ONLY a single strict JSON object with exactly these keys: "
-        '"summary_ja" (concise Japanese summary), '
-        '"extracted_text" (all visible text transcribed verbatim, or empty string), '
-        '"translation_ja" (Japanese translation of the visible text, or empty string), '
-        '"search_query" (a short web search query, or empty string). '
+        "Return ONLY a single strict JSON object with exactly one key: "
+        '"translation_ja" (natural Japanese translation preserving structure). '
         "Do not wrap the JSON in markdown code fences. "
         "Do not output any text outside the JSON object."
     ),
