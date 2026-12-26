@@ -15,6 +15,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -362,12 +363,75 @@ def parse_vlm_json(text: str) -> dict | None:
         candidates.append(cleaned[start : end + 1])
     for candidate in candidates:
         try:
-            obj = json.loads(candidate)
+            obj = json.loads(candidate, strict=False)
         except (ValueError, TypeError):
             continue
         if isinstance(obj, dict):
             return obj
+    if cleaned.startswith("{"):
+        return _extract_fields_fallback(cleaned)
     return None
+
+
+_FALLBACK_KEYS = ("summary_ja", "extracted_text", "translation_ja")
+
+
+def _extract_json_string_field_str(text: str, key: str) -> str | None:
+    """Conservatively extract a JSON string value, tolerating literal newlines/tabs."""
+    match = re.search(r'"' + re.escape(key) + r'"\s*:\s*"', text)
+    if not match:
+        return None
+    i = match.end()
+    out: list[str] = []
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == '"':
+            return "".join(out)
+        if ch == "\\" and i + 1 < n:
+            nxt = text[i + 1]
+            if nxt == "n":
+                out.append("\n")
+                i += 2
+            elif nxt == "t":
+                out.append("\t")
+                i += 2
+            elif nxt == "r":
+                out.append("\r")
+                i += 2
+            elif nxt == "b":
+                out.append("\b")
+                i += 2
+            elif nxt == "f":
+                out.append("\f")
+                i += 2
+            elif nxt in ('"', "\\", "/"):
+                out.append(nxt)
+                i += 2
+            elif nxt == "u" and i + 6 <= n:
+                try:
+                    out.append(chr(int(text[i + 2 : i + 6], 16)))
+                    i += 6
+                except ValueError:
+                    out.append(nxt)
+                    i += 2
+            else:
+                out.append(nxt)
+                i += 2
+            continue
+        out.append(ch)
+        i += 1
+    return None
+
+
+def _extract_fields_fallback(cleaned: str) -> dict | None:
+    """Fallback extraction for malformed JSON so raw wrappers do not leak into the UI."""
+    result: dict[str, str] = {}
+    for key in _FALLBACK_KEYS:
+        value = _extract_json_string_field_str(cleaned, key)
+        if value is not None:
+            result[key] = value
+    return result or None
 
 
 def parse_structured_response(text: str, mode: str = "ask") -> dict | None:
