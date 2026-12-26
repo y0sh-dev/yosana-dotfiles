@@ -24,6 +24,10 @@ QtObject {
     property string serverStatusText: "UNKNOWN"
 
     property bool awaitingPanelHide: false
+    property bool capturePending: false
+    property bool captureExited: false
+    property bool captureStdoutReady: false
+    property string captureStdoutText: ""
     property bool capturing: false
     property bool busy: false
     property string errorText: ""
@@ -87,6 +91,7 @@ QtObject {
         latestPromptTokens = 0;
         latestCompletionTokens = 0;
         pendingPrompt = String(customPrompt || "").trim();
+        console.debug("AiLens: startScan mode=" + mode + " hasPrompt=" + (pendingPrompt.length > 0));
         awaitingPanelHide = true;
         requestClosePanel();
         safetyTimer.restart();
@@ -94,23 +99,50 @@ QtObject {
 
     function notifyPanelHidden() {
         if (!awaitingPanelHide) return;
+        console.debug("AiLens: notifyPanelHidden scheduling capture");
         awaitingPanelHide = false;
         safetyTimer.stop();
+        capturePending = true;
+        postHideTimer.restart();
+    }
+
+    function launchCapture() {
+        if (!capturePending) return;
+        capturePending = false;
         capturing = true;
+        captureExited = false;
+        captureStdoutReady = false;
+        captureStdoutText = "";
         captureRunId = generation;
+        console.debug("AiLens: capture launch path=" + capturePath);
         captureProc.command = [
-            "python3", scriptPath,
-            "--capture-only",
-            "--out", capturePath,
-            "--json"
+            "sh", "-c",
+            "pkill -x slurp >/dev/null 2>&1 || true\n"
+                + "mkdir -p /tmp/qs-lens\n"
+                + "geo=$(slurp </dev/null 2>/dev/null) || { printf '{\"ok\":false,\"cancelled\":true}\\n'; exit 1; }\n"
+                + "[ -n \"$geo\" ] || { printf '{\"ok\":false,\"cancelled\":true}\\n'; exit 1; }\n"
+                + "grim -g \"$geo\" \"$1\" </dev/null || { printf '{\"ok\":false,\"cancelled\":false,\"error\":\"grim failed\"}\\n'; exit 1; }\n"
+                + "printf '{\"ok\":true,\"image_path\":\"%s\"}\\n' \"$1\"",
+            "lens-capture",
+            capturePath
         ];
         captureProc.running = true;
+    }
+
+    function finalizeCapture(exitCode) {
+        if (!capturing) return;
+        if (!captureExited || !captureStdoutReady) return;
+        const raw = captureStdoutText;
+        captureStdoutReady = false;
+        captureExited = false;
+        handleCaptureOutput(exitCode, raw);
     }
 
     function handleCaptureOutput(exitCode, rawOutput) {
         if (!capturing) return;
         if (captureRunId !== generation) return;
         capturing = false;
+        console.debug("AiLens: capture result exit=" + exitCode + " bytes=" + String(rawOutput || "").length);
 
         const text = String(rawOutput || "").trim();
         let parsed = null;
@@ -293,7 +325,13 @@ QtObject {
     function clearSession() {
         generation += 1;
         safetyTimer.stop();
+        postHideTimer.stop();
+        capturePending = false;
+        captureExited = false;
+        captureStdoutReady = false;
+        captureStdoutText = "";
         if (captureProc.running) captureProc.running = false;
+        Quickshell.execDetached(["pkill", "-x", "slurp"]);
         if (analyzeProc.running) analyzeProc.running = false;
         if (historyProc.running) historyProc.running = false;
 
@@ -369,12 +407,24 @@ QtObject {
     }
 
     property var captureProc: Process {
+        property int lastExitCode: 0
         stdout: StdioCollector {
             id: captureStdout
             waitForEnd: true
+            onStreamFinished: {
+                ctrl.captureStdoutText = (data || "").toString();
+                ctrl.captureStdoutReady = true;
+                if (ctrl.captureExited) {
+                    ctrl.finalizeCapture(ctrl.captureProc.lastExitCode);
+                }
+            }
         }
         onExited: function(exitCode) {
-            ctrl.handleCaptureOutput(exitCode, (captureStdout.data || "").toString());
+            lastExitCode = exitCode;
+            ctrl.captureExited = true;
+            if (ctrl.captureStdoutReady) {
+                ctrl.finalizeCapture(exitCode);
+            }
         }
     }
 
@@ -391,6 +441,14 @@ QtObject {
         }
         onExited: function(exitCode) {
             ctrl.handleAnalyzeOutput(exitCode, (analyzeStdout.data || "").toString());
+        }
+    }
+
+    property var postHideTimer: Timer {
+        interval: 120
+        repeat: false
+        onTriggered: {
+            ctrl.launchCapture();
         }
     }
 
