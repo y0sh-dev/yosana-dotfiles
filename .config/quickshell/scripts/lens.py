@@ -27,11 +27,23 @@ DEFAULT_ENDPOINT = "http://127.0.0.1:8081/v1/chat/completions"
 CAPTURE_DIR = Path("/tmp/qs-lens")
 CAPTURE_PATH = CAPTURE_DIR / "last_capture.png"
 
+MODE_MAX_TOKENS = {
+    "ask": 768,
+    "ocr": 1536,
+    "translate": 1024,
+}
+
+THINK_MAX_TOKENS = {
+    "ask": 2560,
+    "ocr": 2048,
+    "translate": 2048,
+}
+
 MODE_PROMPTS = {
     "ask": (
-        "Identify what is shown in this screenshot region and explain "
-        "the key point concisely in Japanese. Do not copy long blocks "
-        "of text verbatim."
+        "Identify what is shown in this screenshot region and explain the key point clearly in Japanese "
+        "(what it is, important names/values, and a brief note if anything looks non-obvious). "
+        "Do not transcribe long blocks verbatim."
     ),
     "ocr": (
         "Extract all visible text from the image exactly as it appears. "
@@ -39,10 +51,9 @@ MODE_PROMPTS = {
         "Do not translate, summarize, or add any commentary."
     ),
     "translate": (
-        "Translate all visible text in this image into natural Japanese, "
-        "preserving line breaks and structure. "
+        "Translate all visible text in this image into natural Japanese, preserving line breaks and structure. "
         "Keep code, identifiers, URLs, and numbers unchanged. "
-        "If the text is already Japanese, summarize it concisely in Japanese. "
+        "If the visible text is already entirely Japanese, do not rewrite it verbatim—instead reply with a short concise Japanese summary. "
         "Do not add commentary."
     ),
 }
@@ -53,8 +64,7 @@ MODE_JSON_INSTRUCTIONS = {
         '"summary_ja" (concise Japanese explanation in 1-3 short sentences; '
         "focus on what it is and the key point without transcribing long "
         'text verbatim), '
-        '"search_query" (short 2-6 word web search query only if helpful, '
-        "otherwise empty string). "
+        '"search_query" (a concise 2-6 word web search query whenever a product, model, error message, term, or entity is visible; empty string only if nothing is searchable). '
         "Do not wrap the JSON in markdown code fences. "
         "Do not output any text outside the JSON object."
     ),
@@ -443,8 +453,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--max-tokens",
         type=int,
-        default=1024,
-        help="Maximum generated tokens (default: 1024).",
+        default=None,
+        help="Maximum generated tokens (default: mode-aware preset).",
     )
     parser.add_argument(
         "--think",
@@ -510,6 +520,12 @@ def build_result(
     }
 
 
+def resolve_max_tokens(mode: str, think: bool, override: int | None) -> int:
+    if override is not None:
+        return override
+    return (THINK_MAX_TOKENS if think else MODE_MAX_TOKENS)[mode]
+
+
 def main() -> int:
     args = parse_args()
 
@@ -563,11 +579,12 @@ def main() -> int:
             else []
         )
         prompt = build_prompt(args.mode, args.prompt, args.json)
+        max_tokens = resolve_max_tokens(args.mode, args.think, args.max_tokens)
         text, meta = query_vlm(
             endpoint=args.endpoint,
             image_path=image_path,
             prompt=prompt,
-            max_tokens=args.max_tokens,
+            max_tokens=max_tokens,
             timeout=args.timeout,
             model=args.model,
             enable_thinking=args.think,
@@ -627,6 +644,33 @@ def main() -> int:
             )
         else:
             print(f"[ERROR] {error}", file=sys.stderr)
+        return 1
+
+    if args.json and not text:
+        if str(meta.get("finish_reason") or "") == "length" or meta.get("reasoning"):
+            error = (
+                "Model exhausted max_tokens before producing output "
+                "(try higher --max-tokens or disable --think)."
+            )
+        else:
+            error = "Model returned empty content."
+        print(
+            json.dumps(
+                build_result(
+                    ok=False,
+                    mode=args.mode,
+                    raw_text="",
+                    model=str(meta.get("model") or "unknown"),
+                    elapsed_ms=round(float(meta.get("elapsed_ms") or 0.0), 2),
+                    image_bytes=int(meta.get("image_bytes") or 0),
+                    prompt_tokens=meta.get("prompt_tokens"),
+                    completion_tokens=meta.get("completion_tokens"),
+                    finish_reason=str(meta.get("finish_reason") or "unknown"),
+                    error=error,
+                ),
+                ensure_ascii=False,
+            )
+        )
         return 1
 
     parsed = parse_structured_response(text, args.mode) if text else None
