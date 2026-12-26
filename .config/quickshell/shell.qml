@@ -135,6 +135,11 @@ ShellRoot {
         screen: root.focusedScreen
     }
 
+    LauncherPanel {
+        id: launcherPanel
+        screen: root.focusedScreen
+    }
+
     NotificationPopupLayer {
         id: notificationPopupLayer
         screen: root.primaryScreen
@@ -146,6 +151,15 @@ ShellRoot {
             if (players[i] && players[i].isPlaying) return players[i];
         }
         return players.length > 0 ? players[0] : null;
+    }
+
+    IpcHandler {
+        target: "launcher"
+
+        function toggle(): void { launcherPanel.toggle('apps'); }
+        function open(mode: string): void { launcherPanel.open(mode || 'apps'); }
+        function clipboard(): void { launcherPanel.toggle('clip'); }
+        function close(): void { launcherPanel.isOpen = false; }
     }
 
     // Native MPRIS IPC bridge (replaces external playerctl dependency)
