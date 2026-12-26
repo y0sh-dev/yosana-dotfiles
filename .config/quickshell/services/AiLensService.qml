@@ -18,6 +18,7 @@ QtObject {
 
     property string endpoint: "http://127.0.0.1:8081/v1/chat/completions"
     property string mode: "ask"
+    property bool thinking: false
 
     property bool serverOnline: false
     property bool serverChecking: false
@@ -174,6 +175,10 @@ QtObject {
         requestOpenAiTab();
     }
 
+    function toggleThinking() {
+        thinking = !thinking;
+    }
+
     function startAnalysisTurn(displayPrompt, customPrompt) {
         const trimmed = String(customPrompt || "").trim();
         currentDisplayPrompt = String(displayPrompt || "").trim();
@@ -192,6 +197,9 @@ QtObject {
         ];
         if (trimmed.length > 0) {
             cmd.push("--prompt", trimmed);
+        }
+        if (ctrl.thinking) {
+            cmd.push("--think");
         }
         analyzeProc.command = cmd;
         analyzeProc.running = true;
@@ -229,7 +237,7 @@ QtObject {
         currentPromptUsed = text;
         pendingFollowUp = "";
         analyzeRunId = generation;
-        analyzeProc.command = [
+        const cmd = [
             "python3", scriptPath,
             "--endpoint", endpoint,
             "--image", capturePath,
@@ -238,6 +246,10 @@ QtObject {
             "--prompt", text,
             "--json"
         ];
+        if (ctrl.thinking) {
+            cmd.push("--think");
+        }
+        analyzeProc.command = cmd;
         analyzeProc.running = true;
     }
 
