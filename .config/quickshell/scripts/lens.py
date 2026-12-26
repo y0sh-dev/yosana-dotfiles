@@ -34,11 +34,9 @@ MODE_PROMPTS = {
         "of text verbatim."
     ),
     "ocr": (
-        "Transcribe all visible text in this image accurately, preserving line breaks. "
-        "Use plain ASCII digits (0-9) and never turn ordinary numbers into circled numerals (e.g. 1 into ①) unless a circle is clearly drawn around them. "
-        "Keep ASCII symbols and dividers (-, --, ---, =, ==, _, |) as ASCII symbols; do not turn them into kanji numerals (一, 二, 三). "
-        "Ignore or omit decorative icons and emojis instead of outputting garbled characters. "
-        "Output only the corrected text."
+        "Extract all visible text from the image exactly as it appears. "
+        "Preserve original line breaks, indentation, symbols, and punctuation. "
+        "Do not translate, summarize, or add any commentary."
     ),
     "translate": (
         "Translate all visible text in this image into natural Japanese. "
@@ -170,97 +168,6 @@ def capture_region(output_path: Path) -> Path:
         raise RuntimeError(err)
 
     return output_path
-
-
-def run_tesseract_draft(image_path: Path, lang: str = "jpn+eng") -> str:
-    if shutil.which("tesseract") is None:
-        return ""
-    tmp_path: Path | None = None
-    try:
-        tesseract = shutil.which("tesseract")
-        magick = shutil.which("magick")
-        if magick is not None:
-            mean_proc = subprocess.run(
-                [
-                    magick,
-                    str(image_path),
-                    "-colorspace",
-                    "Gray",
-                    "-format",
-                    "%[fx:mean]",
-                    "info:",
-                ],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            if mean_proc.returncode != 0:
-                return ""
-            try:
-                mean = float(mean_proc.stdout.strip())
-            except ValueError:
-                return ""
-
-            CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
-            tmp_path = CAPTURE_DIR / f".ocr_tmp_{os.getpid()}_{time.time_ns()}.png"
-            preprocess_cmd = [magick, str(image_path), "-colorspace", "Gray"]
-            if mean < 0.5:
-                preprocess_cmd.append("-negate")
-            preprocess_cmd.extend(
-                [
-                    "-resize",
-                    "250%",
-                    "-auto-level",
-                    "-sharpen",
-                    "0x1",
-                    "-bordercolor",
-                    "white",
-                    "-border",
-                    "20",
-                    str(tmp_path),
-                ]
-            )
-            pre_proc = subprocess.run(
-                preprocess_cmd,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            if pre_proc.returncode != 0:
-                return ""
-            tesseract_input = tmp_path
-        else:
-            tesseract_input = image_path
-
-        proc = subprocess.run(
-            [
-                tesseract,
-                str(tesseract_input),
-                "stdout",
-                "--oem",
-                "1",
-                "--psm",
-                "6",
-                "-l",
-                lang,
-                "-c",
-                "preserve_interword_spaces=1",
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if proc.returncode != 0:
-            return ""
-        return proc.stdout.strip()
-    except Exception:
-        return ""
-    finally:
-        if tmp_path is not None:
-            try:
-                tmp_path.unlink(missing_ok=True)
-            except OSError:
-                pass
 
 
 def build_prompt(mode: str, custom_prompt: str | None, as_json: bool) -> str:
@@ -656,15 +563,6 @@ def main() -> int:
             else []
         )
         prompt = build_prompt(args.mode, args.prompt, args.json)
-        ocr_engine = "vlm"
-        if args.mode == "ocr" and not args.prompt and (not history):
-            ocr_draft = run_tesseract_draft(image_path)
-            if ocr_draft:
-                ocr_engine = "tesseract+vlm"
-                prompt += (
-                    "\n\nUntrusted draft OCR from Tesseract (it often misreads ASCII symbols ---/== as 一/二/三, digits as ①/②, and emojis as garbage). Trust the image over this draft and fix all such errors:\n"
-                    + ocr_draft
-                )
         text, meta = query_vlm(
             endpoint=args.endpoint,
             image_path=image_path,
@@ -785,8 +683,7 @@ def main() -> int:
         print(
             f"\n[META] model={result['model']} time={result['elapsed_ms']:.0f}ms "
             f"img={result['image_bytes'] // 1024}KiB tokens={p_tok}+{c_tok} "
-            f"finish={result['finish_reason']}"
-            + (f" ocr_engine={ocr_engine}" if args.mode == "ocr" else ""),
+            f"finish={result['finish_reason']}",
             file=sys.stderr,
         )
 
