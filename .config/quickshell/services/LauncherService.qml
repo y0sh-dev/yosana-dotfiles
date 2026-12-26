@@ -43,10 +43,24 @@ QtObject {
                 : "Currently OFF — select to show result icons",
             badge: root.showIcons ? "ON" : "OFF",
             autocomplete: ""
+        },
+        {
+            provider: "action",
+            identifier: "wallpaper",
+            text: "Wallpaper",
+            subtext: "Open skwd-wall-v2 picker  (>wall)",
+            badge: "APP",
+            autocomplete: ""
         }
     ]
 
     property bool showIcons: true
+    readonly property string thumbDir: "/tmp/qs-launcher-thumbs"
+    property var clipThumbs: ({})
+    property int clipThumbVersion: 0
+    property var thumbQueue: []
+    property var thumbRequested: ({})
+    property string activeThumbId: ""
     property string mode: "apps"
     property string query: ""
     property var results: []
@@ -66,6 +80,46 @@ QtObject {
     function toggleIcons(): void {
         showIcons = !showIcons;
         if (root.mode === "actions") root.refresh();
+    }
+
+    function ensureClipThumb(id) {
+        var key = String(id || "");
+        if (!key || !root.showIcons || root.clipThumbs[key] || root.thumbRequested[key])
+            return;
+        root.thumbRequested[key] = true;
+        root.thumbQueue.push(key);
+        root.processNextThumb();
+    }
+
+    function processNextThumb() {
+        if (root.thumbProc.running) return;
+        if (root.thumbQueue.length === 0) {
+            root.activeThumbId = "";
+            return;
+        }
+        root.activeThumbId = String(root.thumbQueue.shift());
+        root.thumbProc.command = [
+            "sh", "-c",
+            'id="$1"; out="/tmp/qs-launcher-thumbs/$id.png"; mkdir -p /tmp/qs-launcher-thumbs || exit 1; if [ ! -s "$out" ]; then y4p show "$id" --id --raw | magick - -thumbnail 96x96 "$out" || { rm -f "$out"; exit 1; }; fi; [ -s "$out" ] && printf "%s" "$out"',
+            "sh", root.activeThumbId
+        ];
+        root.thumbProc.running = true;
+    }
+
+    function handleThumbExited(exitCode) {
+        var id = root.activeThumbId;
+        root.activeThumbId = "";
+        if (id && exitCode === 0) {
+            var out = String(thumbStdout.data || "").trim();
+            if (out.length > 0) {
+                var next = {};
+                for (var k in root.clipThumbs) next[k] = root.clipThumbs[k];
+                next[id] = "file:///tmp/qs-launcher-thumbs/" + id + ".png";
+                root.clipThumbs = next;
+                root.clipThumbVersion += 1;
+            }
+        }
+        root.processNextThumb();
     }
 
     function isValidMode(m) {
@@ -114,7 +168,7 @@ QtObject {
         root.activeQuery = root.query;
 
         if (root.mode === "clip") {
-            root.queryProc.command = ["y4p", "list", "--raw", "--id"];
+            root.queryProc.command = ["y4p", "list", "0-255", "--raw", "--id"];
         } else {
             var provider = root.providerFor(root.mode);
             root.queryProc.command = ["elephant", "query", "--json", provider + ";" + root.query + ";20;false"];
@@ -171,7 +225,9 @@ QtObject {
 
     function activate(item) {
         if (!item) return;
-        if (item.provider === "clip") {
+        if (item.provider === "action" && item.identifier === "wallpaper") {
+            Quickshell.execDetached(["skwd-wall-v2"]);
+        } else if (item.provider === "clip") {
             Quickshell.execDetached(["y4p", "copy-to", String(item.identifier), "--id"]);
         } else {
             Quickshell.execDetached([
@@ -218,19 +274,22 @@ QtObject {
         var lines = String(raw || "").split(/\r?\n/);
         var re = /^\[(\d+)\]\s+([*-])\s+\[([^\]]+)\]\s*(.*)$/;
         var needle = String(q || "").toLowerCase();
-        for (var i = 0; i < lines.length && items.length < 40; i++) {
+        for (var i = 0; i < lines.length && items.length < 96; i++) {
             var line = lines[i];
             if (!line || !line.trim()) continue;
             var m = re.exec(line);
             if (!m) continue;
             var preview = (m[4] || "").trim();
             if (needle && preview.toLowerCase().indexOf(needle) === -1) continue;
+            var isImage = m[3].trim() === "IMG";
             items.push({
                 provider: "clip",
                 identifier: m[1],
                 text: preview,
                 subtext: (m[2] === "*" ? "PINNED · " : "") + m[3].trim(),
                 icon: "",
+                isImage: isImage,
+                thumbId: isImage ? m[1] : "",
                 action: "copy",
                 score: 0
             });
@@ -260,6 +319,17 @@ QtObject {
         interval: 80
         repeat: false
         onTriggered: root.refresh()
+    }
+
+    property var thumbProc: Process {
+        command: []
+        stdout: StdioCollector {
+            id: thumbStdout
+            waitForEnd: true
+        }
+        onExited: function(exitCode, exitStatus) {
+            root.handleThumbExited(exitCode);
+        }
     }
 
     property var queryProc: Process {
