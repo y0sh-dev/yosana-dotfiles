@@ -11,6 +11,19 @@ PanelWindow {
     // screen is bound by shell.qml to the Hyprland-focused monitor (focusedScreen)
 
     readonly property real s: Theme.uiScale
+    readonly property var resultItems: LauncherService.results || []
+    readonly property bool hasResults: root.resultItems.length > 0
+    readonly property bool awaitingCalc: LauncherService.mode === "calc"
+        && String(LauncherService.query || "").trim().length === 0
+    readonly property string statusText: {
+        if (LauncherService.errorText.length > 0) return LauncherService.errorText;
+        if (root.awaitingCalc) return "Type an expression to calculate";
+        if (!root.hasResults && !LauncherService.loading) return "No results";
+        return "";
+    }
+    readonly property bool statusVisible: root.statusText.length > 0
+    readonly property bool drawerVisible: root.hasResults || root.statusVisible
+    readonly property bool footerVisible: root.drawerVisible || LauncherService.mode === "actions"
 
     function resolveIconSource(raw) {
         if (!LauncherService.showIcons)
@@ -239,23 +252,40 @@ PanelWindow {
         radius: Math.round(Theme.radiusPanel * root.s)
         border.width: 0
         opacity: root.isOpen ? 1.0 : 0.0
-        scale: root.isOpen ? 1.0 : 0.97
         visible: root.isOpen || opacity > 0
+        property real motionScale: root.isOpen ? 1.0 : 0.96
+        property real motionTravel: root.isOpen ? 0 : Math.round(10 * root.s)
 
         Behavior on opacity {
             NumberAnimation {
-                duration: root.isOpen ? Theme.panelFadeInDuration : Theme.panelFadeOutDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.isOpen ? Theme.panelFadeInCurve : Theme.panelFadeOutCurve
+                duration: root.isOpen ? 110 : 80
+                easing.type: root.isOpen ? Easing.OutCubic : Easing.InCubic
             }
         }
-        Behavior on scale {
+        Behavior on motionScale {
             NumberAnimation {
-                duration: root.isOpen ? Theme.panelPopDuration : Theme.panelDepartDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.isOpen ? Theme.panelPopCurve : Theme.panelDepartCurve
+                duration: 160
+                easing.type: Easing.OutCubic
             }
         }
+        Behavior on motionTravel {
+            NumberAnimation {
+                duration: 160
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        transform: [
+            Scale {
+                origin.x: card.width / 2
+                origin.y: card.height / 2
+                xScale: card.motionScale
+                yScale: card.motionScale
+            },
+            Translate {
+                y: card.motionTravel
+            }
+        ]
 
         // Swallow clicks on the card so they never reach the backdrop handler.
         MouseArea {
@@ -287,7 +317,7 @@ PanelWindow {
                         anchors.fill: parent
                         focus: root.isOpen
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontSubtitle * root.s)
+                        font.pixelSize: Math.max(12, Math.round(Theme.fontSubtitle * root.s))
                         color: Theme.fgSoft
                         selectionColor: Theme.accent
                         verticalAlignment: TextInput.AlignVCenter
@@ -323,6 +353,13 @@ PanelWindow {
                         color: chip.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : "transparent"
                         border.width: 0
 
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 90
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+
                         Text {
                             id: chipText
                             anchors.centerIn: parent
@@ -331,6 +368,13 @@ PanelWindow {
                             font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * root.s))
                             font.weight: chip.active ? Font.DemiBold : Font.Normal
                             color: chip.active ? Theme.accent : Theme.subtext
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 90
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
                         }
 
                         MouseArea {
@@ -343,124 +387,192 @@ PanelWindow {
                 }
             }
 
-            ListView {
-                id: resultsList
+            Rectangle {
+                id: headerDivider
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(contentHeight, Math.round(380 * root.s))
-                Layout.maximumHeight: Math.round(380 * root.s)
+                Layout.preferredHeight: 1
+                implicitHeight: 1
+                visible: root.drawerVisible
+                color: Qt.rgba(1, 1, 1, 0.06)
+                border.width: 0
+            }
+
+            Item {
+                id: resultsDrawer
+                readonly property real maxListHeight: Math.round(372 * root.s)
+                readonly property real listHeight: root.hasResults
+                    ? Math.min(resultsList.contentHeight, resultsDrawer.maxListHeight)
+                    : 0
+                readonly property real statusHeight: root.statusVisible
+                    ? Math.round(40 * root.s)
+                    : 0
+                readonly property real targetHeight: resultsDrawer.listHeight
+                    + resultsDrawer.statusHeight
+                    + (resultsDrawer.listHeight > 0 && resultsDrawer.statusHeight > 0
+                        ? Math.round(8 * root.s) : 0)
+                property real animatedHeight: targetHeight
+                Layout.fillWidth: true
+                Layout.preferredHeight: animatedHeight
+                visible: animatedHeight > 0.5 || targetHeight > 0
                 clip: true
-                spacing: Math.round(4 * root.s)
-                boundsBehavior: Flickable.StopAtBounds
-                model: LauncherService.results
-                currentIndex: root.currentIndex
 
-                delegate: Rectangle {
-                    id: resultRow
-                    required property var modelData
-                    required property int index
-                    readonly property bool current: index === root.currentIndex
-                    readonly property bool hasSubtext: (modelData.subtext || "").length > 0
-                    readonly property bool badgeActive: modelData.badge === "ON"
-                    width: resultsList.width
-                    height: Math.round((resultRow.hasSubtext ? 52 : 40) * root.s)
-                    radius: Math.round(Theme.radiusSmall * root.s)
-                    color: resultRow.current ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : (rowHover.containsMouse ? Theme.cardBgHover : "transparent")
-                    border.width: 0
+                Behavior on animatedHeight {
+                    NumberAnimation {
+                        duration: 130
+                        easing.type: Easing.OutCubic
+                    }
+                }
 
-                    MouseArea {
-                        id: rowHover
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: root.currentIndex = resultRow.index
-                        onClicked: root.activateItem(resultRow.modelData)
+                ListView {
+                    id: resultsList
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: resultsDrawer.listHeight
+                    clip: true
+                    spacing: Math.round(4 * root.s)
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: root.resultItems
+                    currentIndex: root.currentIndex
+                    highlightFollowsCurrentItem: true
+                    highlightMoveDuration: 90
+                    highlightMoveVelocity: -1
+                    highlightResizeDuration: 90
+
+                    // Sliding current-row highlight keeps selection continuity across keyboard/hover moves.
+                    highlight: Rectangle {
+                        width: resultsList.width
+                        height: resultsList.currentItem ? resultsList.currentItem.height : 0
+                        radius: Math.round(Theme.radiusSmall * root.s)
+                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                        border.width: 0
                     }
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: Math.round(12 * root.s)
-                        anchors.rightMargin: Math.round(12 * root.s)
-                        spacing: Math.round(10 * root.s)
+                    delegate: Rectangle {
+                        id: resultRow
+                        required property var modelData
+                        required property int index
+                        readonly property bool current: index === root.currentIndex
+                        readonly property bool hasSubtext: (modelData.subtext || "").length > 0
+                        readonly property bool badgeActive: modelData.badge === "ON"
+                        width: resultsList.width
+                        height: Math.round((resultRow.hasSubtext ? 52 : 40) * root.s)
+                        radius: Math.round(Theme.radiusSmall * root.s)
+                        color: rowHover.containsMouse && !resultRow.current
+                            ? Theme.cardBgHover : "transparent"
+                        border.width: 0
 
-                        Image {
-                            id: resultIcon
-                            visible: LauncherService.showIcons
-                                && (resultRow.modelData.icon || "").length > 0
-                                && status === Image.Ready
-                            source: root.resolveIconSource(resultRow.modelData.icon)
-                            Layout.preferredWidth: Math.round(20 * root.s)
-                            Layout.preferredHeight: Math.round(20 * root.s)
-                            Layout.alignment: Qt.AlignVCenter
-                            sourceSize.width: Math.round(40 * root.s)
-                            sourceSize.height: Math.round(40 * root.s)
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: true
-                            smooth: true
-                            mipmap: true
+                        MouseArea {
+                            id: rowHover
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: root.currentIndex = resultRow.index
+                            onClicked: root.activateItem(resultRow.modelData)
                         }
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: Math.round(2 * root.s)
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: Math.round(12 * root.s)
+                            anchors.rightMargin: Math.round(12 * root.s)
+                            spacing: Math.round(10 * root.s)
 
-                            Text {
-                                Layout.fillWidth: true
-                                text: resultRow.modelData.text || ""
-                                elide: Text.ElideRight
-                                maximumLineCount: 1
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontBody * root.s)
-                                color: Theme.fgSoft
+                            Image {
+                                id: resultIcon
+                                visible: LauncherService.showIcons
+                                    && (resultRow.modelData.icon || "").length > 0
+                                    && status === Image.Ready
+                                source: root.resolveIconSource(resultRow.modelData.icon)
+                                Layout.preferredWidth: Math.round(20 * root.s)
+                                Layout.preferredHeight: Math.round(20 * root.s)
+                                Layout.alignment: Qt.AlignVCenter
+                                sourceSize.width: Math.round(40 * root.s)
+                                sourceSize.height: Math.round(40 * root.s)
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true
+                                smooth: true
+                                mipmap: true
                             }
 
-                            Text {
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                visible: resultRow.hasSubtext
-                                text: resultRow.modelData.subtext || ""
-                                elide: Text.ElideRight
-                                maximumLineCount: 1
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * root.s))
-                                color: Theme.subtext
+                                spacing: Math.round(2 * root.s)
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: resultRow.modelData.text || ""
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.max(12, Math.round(Theme.fontBody * root.s))
+                                    color: Theme.fgSoft
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    visible: resultRow.hasSubtext
+                                    text: resultRow.modelData.subtext || ""
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * root.s))
+                                    color: Theme.subtext
+                                }
                             }
-                        }
 
-                        Rectangle {
-                            Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
-                            implicitWidth: badgeText.implicitWidth
-                                + (resultRow.badgeActive ? Math.round(12 * root.s) : 0)
-                            implicitHeight: badgeText.implicitHeight
-                                + (resultRow.badgeActive ? Math.round(4 * root.s) : 0)
-                            radius: Math.round(Theme.radiusSmall * root.s)
-                            color: resultRow.badgeActive
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
-                                : "transparent"
+                            Rectangle {
+                                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                                implicitWidth: badgeText.implicitWidth
+                                    + (resultRow.badgeActive ? Math.round(12 * root.s) : 0)
+                                implicitHeight: badgeText.implicitHeight
+                                    + (resultRow.badgeActive ? Math.round(4 * root.s) : 0)
+                                radius: Math.round(Theme.radiusSmall * root.s)
+                                color: resultRow.badgeActive
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
+                                    : "transparent"
 
-                            Text {
-                                id: badgeText
-                                anchors.centerIn: parent
-                                text: root.badgeFor(resultRow.modelData)
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * root.s))
-                                color: resultRow.badgeActive ? Theme.fgSoft : Theme.subtextDim
+                                Text {
+                                    id: badgeText
+                                    anchors.centerIn: parent
+                                    text: root.badgeFor(resultRow.modelData)
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * root.s))
+                                    color: resultRow.badgeActive ? Theme.fgSoft : Theme.subtextDim
+                                }
                             }
                         }
                     }
+                }
+
+                Text {
+                    anchors.top: resultsList.bottom
+                    anchors.topMargin: root.hasResults && root.statusVisible
+                        ? Math.round(8 * root.s) : 0
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: resultsDrawer.statusHeight
+                    visible: root.statusVisible
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    text: root.statusText
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * root.s))
+                    color: LauncherService.errorText.length > 0 ? Theme.urgent : Theme.subtextDim
                 }
             }
 
             Text {
                 Layout.fillWidth: true
-                visible: LauncherService.errorText.length > 0
-                    || ((LauncherService.results || []).length === 0 && !LauncherService.loading)
-                text: LauncherService.errorText.length > 0
-                    ? LauncherService.errorText
-                    : "No results"
+                visible: root.footerVisible
+                text: "↑↓ navigate  ·  ↵ run  ·  Tab complete  ·  Esc close"
+                horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
                 maximumLineCount: 1
                 font.family: Theme.fontFamily
                 font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * root.s))
-                color: LauncherService.errorText.length > 0 ? Theme.urgent : Theme.subtextDim
+                color: Theme.subtextDim
             }
         }
     }
