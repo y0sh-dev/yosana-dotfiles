@@ -232,7 +232,7 @@ PanelWindow {
     Rectangle {
         id: card
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round(parent.height * 0.455)
+        y: Math.round(parent.height * 0.4)
         width: Math.round(620 * root.s)
         height: contentColumn.implicitHeight + Math.round(32 * root.s)
         color: Theme.panelBgSoft
