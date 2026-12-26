@@ -8,21 +8,43 @@ PanelWindow {
     id: root
     property bool isOpen: false
     property int currentIndex: 0
+    property bool hoverArmed: false
+    property real lastPointerX: -1
+    property real lastPointerY: -1
     // screen is bound by shell.qml to the Hyprland-focused monitor (focusedScreen)
 
+    Timer {
+        id: hoverArmTimer
+        interval: 320
+        repeat: false
+        onTriggered: {
+            if (root.isOpen) root.hoverArmed = true;
+        }
+    }
+
     readonly property real s: Theme.uiScale
-    readonly property var resultItems: LauncherService.results || []
+    readonly property var rawResults: LauncherService.results || []
+    readonly property bool appsIdleView: LauncherService.mode === "apps"
+        && String(searchInput.text || "").trim().length === 0
+    readonly property bool appsNoMatch: LauncherService.mode === "apps"
+        && !root.appsIdleView
+        && root.rawResults.length === 0
+        && !LauncherService.loading
+        && LauncherService.errorText.length === 0
+    readonly property bool appsEmptyView: root.appsIdleView || root.appsNoMatch
+    readonly property var resultItems: root.appsIdleView ? [] : root.rawResults
     readonly property bool hasResults: root.resultItems.length > 0
     readonly property bool awaitingCalc: LauncherService.mode === "calc"
         && String(LauncherService.query || "").trim().length === 0
     readonly property string statusText: {
         if (LauncherService.errorText.length > 0) return LauncherService.errorText;
         if (root.awaitingCalc) return "Type an expression to calculate";
+        if (root.appsEmptyView) return "";
         if (!root.hasResults && !LauncherService.loading) return "No results";
         return "";
     }
     readonly property bool statusVisible: root.statusText.length > 0
-    readonly property bool drawerVisible: root.hasResults || root.statusVisible
+    readonly property bool drawerVisible: root.hasResults || root.statusVisible || root.appsEmptyView
     readonly property bool footerVisible: root.drawerVisible || LauncherService.mode === "actions"
 
     function resolveIconSource(raw) {
@@ -35,6 +57,19 @@ PanelWindow {
             return icon
         var resolved = Quickshell.iconPath(icon, true)
         return resolved ? resolved : ""
+    }
+
+    function resolveResultIcon(item) {
+        if (!item || !LauncherService.showIcons)
+            return ""
+        if (item.isImage) {
+            var version = LauncherService.clipThumbVersion
+            var thumbs = LauncherService.clipThumbs || ({})
+            var key = (item.identifier !== undefined && item.identifier !== null)
+                ? String(item.identifier) : ""
+            return (version >= 0 && key.length > 0 && thumbs[key]) ? thumbs[key] : ""
+        }
+        return root.resolveIconSource(item.icon)
     }
     readonly property var modes: [
         { id: "apps", label: "APPS" },
@@ -57,13 +92,26 @@ PanelWindow {
     }
 
     color: "transparent"
-    visible: root.isOpen || bgDim.opacity > 0
+    visible: root.isOpen || closeAnim.running || card.opacity > 0 || bgDim.opacity > 0
 
     onIsOpenChanged: {
         if (root.isOpen) {
+            root.hoverArmed = false;
+            root.lastPointerX = -1;
+            root.lastPointerY = -1;
+            hoverArmTimer.restart();
+            root.currentIndex = 0;
             Qt.callLater(function() {
-                if (root.isOpen) searchInput.forceActiveFocus();
+                if (root.isOpen) {
+                    resultsList.positionViewAtBeginning();
+                    searchInput.forceActiveFocus();
+                }
             });
+        } else {
+            hoverArmTimer.stop();
+            root.hoverArmed = false;
+            root.lastPointerX = -1;
+            root.lastPointerY = -1;
         }
     }
 
@@ -128,9 +176,21 @@ PanelWindow {
         root.applyInput(prefix);
         root.currentIndex = 0;
         root.isOpen = true;
+        resultsList.positionViewAtBeginning();
         Qt.callLater(function() {
-            if (root.isOpen) searchInput.forceActiveFocus();
+            if (root.isOpen) {
+                resultsList.positionViewAtBeginning();
+                searchInput.forceActiveFocus();
+            }
         });
+    }
+
+    function prefillCommand(cmd) {
+        var nextText = String(cmd || "") + " ";
+        if (searchInput.text !== nextText) searchInput.text = nextText;
+        root.applyInput(nextText);
+        searchInput.cursorPosition = searchInput.text.length;
+        if (root.isOpen) searchInput.forceActiveFocus();
     }
 
     function toggle(initialMode) {
@@ -146,7 +206,7 @@ PanelWindow {
     }
 
     function moveSelection(delta) {
-        var count = (LauncherService.results || []).length;
+        var count = root.resultItems.length;
         if (count === 0) return;
         var next = root.currentIndex + delta;
         if (next < 0) next = 0;
@@ -163,6 +223,11 @@ PanelWindow {
                 if (root.isOpen) searchInput.forceActiveFocus();
                 return;
             }
+            if (item.identifier === "wallpaper") {
+                root.isOpen = false;
+                Quickshell.execDetached(["skwd-wall-v2"]);
+                return;
+            }
             var nextText = String(item.autocomplete || "");
             if (searchInput.text !== nextText) searchInput.text = nextText;
             root.applyInput(nextText);
@@ -176,7 +241,7 @@ PanelWindow {
     }
 
     function activateCurrent() {
-        var items = LauncherService.results || [];
+        var items = root.resultItems;
         var item = items[root.currentIndex];
         root.activateItem(item);
     }
@@ -218,6 +283,10 @@ PanelWindow {
     Connections {
         target: LauncherService
         function onResultsChanged() {
+            root.hoverArmed = false;
+            root.lastPointerX = -1;
+            root.lastPointerY = -1;
+            if (root.isOpen) hoverArmTimer.restart();
             root.currentIndex = 0;
             resultsList.positionViewAtBeginning();
         }
@@ -246,46 +315,82 @@ PanelWindow {
         id: card
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round(parent.height * 0.4)
-        width: Math.round(620 * root.s)
-        height: contentColumn.implicitHeight + Math.round(32 * root.s)
+        width: Math.round(680 * root.s)
+        height: contentColumn.implicitHeight + Math.round(36 * root.s)
         color: Theme.panelBgSoft
         radius: Math.round(Theme.radiusPanel * root.s)
         border.width: 0
-        opacity: root.isOpen ? 1.0 : 0.0
-        visible: root.isOpen || opacity > 0
-        property real motionScale: root.isOpen ? 1.0 : 0.96
-        property real motionTravel: root.isOpen ? 0 : Math.round(10 * root.s)
+        transformOrigin: Item.Center
+        scale: 0.72
+        opacity: 0.0
+        visible: root.isOpen || closeAnim.running || opacity > 0
 
-        Behavior on opacity {
+        ParallelAnimation {
+            id: openAnim
             NumberAnimation {
-                duration: root.isOpen ? 110 : 80
-                easing.type: root.isOpen ? Easing.OutCubic : Easing.InCubic
+                target: card
+                property: "scale"
+                to: 1.0
+                duration: Theme.panelPopDuration
+                easing.type: Easing.OutBack
+                easing.overshoot: 0.45
             }
-        }
-        Behavior on motionScale {
             NumberAnimation {
-                duration: 160
-                easing.type: Easing.OutCubic
-            }
-        }
-        Behavior on motionTravel {
-            NumberAnimation {
-                duration: 160
-                easing.type: Easing.OutCubic
+                target: card
+                property: "opacity"
+                to: 1.0
+                duration: 260
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelFadeInCurve
             }
         }
 
-        transform: [
-            Scale {
-                origin.x: card.width / 2
-                origin.y: card.height / 2
-                xScale: card.motionScale
-                yScale: card.motionScale
-            },
-            Translate {
-                y: card.motionTravel
+        ParallelAnimation {
+            id: closeAnim
+            NumberAnimation {
+                target: card
+                property: "scale"
+                to: 0.72
+                duration: Theme.panelDepartDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelDepartCurve
             }
-        ]
+            NumberAnimation {
+                target: card
+                property: "opacity"
+                to: 0.0
+                duration: Theme.panelDepartDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelFadeOutCurve
+            }
+            onFinished: {
+                if (!root.isOpen) {
+                    card.scale = 0.72;
+                    card.opacity = 0.0;
+                }
+            }
+        }
+
+        Connections {
+            target: root
+            function onIsOpenChanged() {
+                if (root.isOpen) {
+                    resultsList.positionViewAtBeginning();
+                    closeAnim.stop();
+                    openAnim.restart();
+                } else {
+                    openAnim.stop();
+                    closeAnim.restart();
+                }
+            }
+        }
+
+        Component.onCompleted: {
+            if (root.isOpen) {
+                card.scale = 1.0;
+                card.opacity = 1.0;
+            }
+        }
 
         // Swallow clicks on the card so they never reach the backdrop handler.
         MouseArea {
@@ -299,9 +404,9 @@ PanelWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.leftMargin: Math.round(18 * root.s)
-            anchors.rightMargin: Math.round(18 * root.s)
-            anchors.topMargin: Math.round(16 * root.s)
+            anchors.leftMargin: Math.round(20 * root.s)
+            anchors.rightMargin: Math.round(20 * root.s)
+            anchors.topMargin: Math.round(18 * root.s)
             spacing: Math.round(12 * root.s)
 
             RowLayout {
@@ -399,14 +504,18 @@ PanelWindow {
 
             Item {
                 id: resultsDrawer
-                readonly property real maxListHeight: Math.round(372 * root.s)
+                readonly property real maxListHeight: Math.round(476 * root.s)
                 readonly property real listHeight: root.hasResults
                     ? Math.min(resultsList.contentHeight, resultsDrawer.maxListHeight)
+                    : 0
+                readonly property real emptyHeight: root.appsEmptyView
+                    ? Math.round(216 * root.s)
                     : 0
                 readonly property real statusHeight: root.statusVisible
                     ? Math.round(40 * root.s)
                     : 0
                 readonly property real targetHeight: resultsDrawer.listHeight
+                    + resultsDrawer.emptyHeight
                     + resultsDrawer.statusHeight
                     + (resultsDrawer.listHeight > 0 && resultsDrawer.statusHeight > 0
                         ? Math.round(8 * root.s) : 0)
@@ -429,8 +538,9 @@ PanelWindow {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     height: resultsDrawer.listHeight
+                    visible: root.hasResults
                     clip: true
-                    spacing: Math.round(4 * root.s)
+                    spacing: Math.round(6 * root.s)
                     boundsBehavior: Flickable.StopAtBounds
                     model: root.resultItems
                     currentIndex: root.currentIndex
@@ -455,8 +565,23 @@ PanelWindow {
                         readonly property bool current: index === root.currentIndex
                         readonly property bool hasSubtext: (modelData.subtext || "").length > 0
                         readonly property bool badgeActive: modelData.badge === "ON"
+                        readonly property bool isImage: modelData.isImage === true
+
+                        Component.onCompleted: {
+                            if (LauncherService.showIcons && resultRow.isImage)
+                                LauncherService.ensureClipThumb(resultRow.modelData.identifier);
+                        }
+
+                        Connections {
+                            target: LauncherService
+                            function onShowIconsChanged() {
+                                if (LauncherService.showIcons && resultRow.isImage)
+                                    LauncherService.ensureClipThumb(resultRow.modelData.identifier);
+                            }
+                        }
+
                         width: resultsList.width
-                        height: Math.round((resultRow.hasSubtext ? 52 : 40) * root.s)
+                        height: Math.round((resultRow.hasSubtext ? 58 : 46) * root.s)
                         radius: Math.round(Theme.radiusSmall * root.s)
                         color: rowHover.containsMouse && !resultRow.current
                             ? Theme.cardBgHover : "transparent"
@@ -467,19 +592,40 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onEntered: root.currentIndex = resultRow.index
+                            onPositionChanged: function(mouse) {
+                                if (!root.hoverArmed) {
+                                    root.lastPointerX = -1;
+                                    root.lastPointerY = -1;
+                                    return;
+                                }
+                                if (!root.isOpen || !root.drawerVisible
+                                    || resultsList.moving || resultsList.dragging) return;
+                                var pt = rowHover.mapToItem(card, mouse.x, mouse.y);
+                                if (root.lastPointerX < 0) {
+                                    root.lastPointerX = pt.x;
+                                    root.lastPointerY = pt.y;
+                                    return;
+                                }
+                                if (Math.abs(pt.x - root.lastPointerX) < 1.0
+                                    && Math.abs(pt.y - root.lastPointerY) < 1.0) return;
+                                root.lastPointerX = pt.x;
+                                root.lastPointerY = pt.y;
+                                if (root.currentIndex !== resultRow.index)
+                                    root.currentIndex = resultRow.index;
+                            }
                             onClicked: root.activateItem(resultRow.modelData)
                         }
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: Math.round(12 * root.s)
-                            anchors.rightMargin: Math.round(12 * root.s)
+                            anchors.leftMargin: Math.round(14 * root.s)
+                            anchors.rightMargin: Math.round(14 * root.s)
                             spacing: Math.round(10 * root.s)
 
                             Image {
                                 id: resultIcon
                                 visible: LauncherService.showIcons
+                                    && !resultRow.isImage
                                     && (resultRow.modelData.icon || "").length > 0
                                     && status === Image.Ready
                                 source: root.resolveIconSource(resultRow.modelData.icon)
@@ -492,6 +638,31 @@ PanelWindow {
                                 asynchronous: true
                                 smooth: true
                                 mipmap: true
+                            }
+
+                            Rectangle {
+                                id: resultThumbSlot
+                                visible: LauncherService.showIcons
+                                    && resultRow.isImage
+                                    && resultThumb.status === Image.Ready
+                                Layout.preferredWidth: Math.round(34 * root.s)
+                                Layout.preferredHeight: Math.round(34 * root.s)
+                                Layout.alignment: Qt.AlignVCenter
+                                radius: Math.round(Theme.radiusSmall * 0.6 * root.s)
+                                color: "transparent"
+                                clip: true
+
+                                Image {
+                                    id: resultThumb
+                                    anchors.fill: parent
+                                    source: root.resolveResultIcon(resultRow.modelData)
+                                    sourceSize.width: Math.round(68 * root.s)
+                                    sourceSize.height: Math.round(68 * root.s)
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    smooth: true
+                                    mipmap: true
+                                }
                             }
 
                             ColumnLayout {
@@ -544,8 +715,103 @@ PanelWindow {
                     }
                 }
 
+                Item {
+                    id: appsEmptyState
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: resultsDrawer.emptyHeight
+                    visible: root.appsEmptyView
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        width: Math.min(parent.width, Math.round(420 * root.s))
+                        spacing: Math.round(12 * root.s)
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: root.appsIdleView ? "\uf135" : "\uf002"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.max(12, Math.round(28 * root.s))
+                            color: Theme.subtextDim
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: true
+                            text: root.appsIdleView ? "Ready to launch" : "No matching apps"
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.max(12, Math.round(Theme.fontSubtitle * root.s))
+                            font.weight: Font.DemiBold
+                            color: Theme.fgSoft
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: true
+                            text: root.appsIdleView
+                                ? "Start typing to search, or try a command below"
+                                : "Try another keyword or switch with \">\""
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * root.s))
+                            color: Theme.subtext
+                        }
+
+                        RowLayout {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.topMargin: Math.round(10 * root.s)
+                            visible: root.appsIdleView
+                            spacing: Math.round(8 * root.s)
+
+                            Repeater {
+                                model: [">calc", ">run", ">clip"]
+                                delegate: Rectangle {
+                                    id: hintPill
+                                    required property string modelData
+                                    Layout.preferredWidth: hintText.implicitWidth + Math.round(16 * root.s)
+                                    Layout.preferredHeight: Math.round(26 * root.s)
+                                    radius: Math.round(Theme.radiusSmall * root.s)
+                                    color: hintHover.containsMouse ? Theme.cardBgHover : Theme.cardBg
+                                    border.width: 0
+
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: 90
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+
+                                    Text {
+                                        id: hintText
+                                        anchors.centerIn: parent
+                                        text: hintPill.modelData
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * root.s))
+                                        color: hintHover.containsMouse ? Theme.fgSoft : Theme.subtext
+                                    }
+
+                                    MouseArea {
+                                        id: hintHover
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.prefillCommand(hintPill.modelData)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Text {
-                    anchors.top: resultsList.bottom
+                    anchors.top: appsEmptyState.visible ? appsEmptyState.bottom : resultsList.bottom
                     anchors.topMargin: root.hasResults && root.statusVisible
                         ? Math.round(8 * root.s) : 0
                     anchors.left: parent.left
@@ -565,6 +831,7 @@ PanelWindow {
 
             Text {
                 Layout.fillWidth: true
+                Layout.topMargin: Math.round(4 * root.s)
                 visible: root.footerVisible
                 text: "↑↓ navigate  ·  ↵ run  ·  Tab complete  ·  Esc close"
                 horizontalAlignment: Text.AlignHCenter
