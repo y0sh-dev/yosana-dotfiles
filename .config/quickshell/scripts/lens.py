@@ -34,9 +34,11 @@ MODE_PROMPTS = {
         "of text verbatim."
     ),
     "ocr": (
-        "Transcribe all visible text in this image exactly as written, "
-        "preserving line breaks. Pay close attention to numbers, symbols, "
-        "punctuation, and code characters. Output only the corrected text."
+        "Transcribe all visible text in this image accurately, preserving line breaks. "
+        "Use plain ASCII digits (0-9) and never turn ordinary numbers into circled numerals (e.g. 1 into ①) unless a circle is clearly drawn around them. "
+        "Keep ASCII symbols and dividers (-, --, ---, =, ==, _, |) as ASCII symbols; do not turn them into kanji numerals (一, 二, 三). "
+        "Ignore or omit decorative icons and emojis instead of outputting garbled characters. "
+        "Output only the corrected text."
     ),
     "translate": (
         "Translate all visible text in this image into natural Japanese. "
@@ -660,8 +662,7 @@ def main() -> int:
             if ocr_draft:
                 ocr_engine = "tesseract+vlm"
                 prompt += (
-                    "\n\nDraft OCR (from Tesseract, verify against the image and fix "
-                    "misread symbols, numbers, code characters, and garbled text):\n"
+                    "\n\nUntrusted draft OCR from Tesseract (it often misreads ASCII symbols ---/== as 一/二/三, digits as ①/②, and emojis as garbage). Trust the image over this draft and fix all such errors:\n"
                     + ocr_draft
                 )
         text, meta = query_vlm(
