@@ -7,4 +7,5 @@ singleton SystemTelemetryService 1.0 SystemTelemetryService.qml
 singleton ControlCenterService 1.0 ControlCenterService.qml
 singleton NotificationService 1.0 NotificationService.qml
 singleton AiLensService 1.0 AiLensService.qml
+singleton LauncherService 1.0 LauncherService.qml
 HyprlandState 1.0 HyprlandState.qml
