@@ -511,6 +511,17 @@ Item {
                             topPadding: 0
                             bottomPadding: 0
 
+                            onCursorRectangleChanged: {
+                                if (cursorRectangle.y - 4 < promptFlick.contentY) {
+                                    promptFlick.contentY = Math.max(0, cursorRectangle.y - 4);
+                                } else if (cursorRectangle.y + cursorRectangle.height + 4 > promptFlick.contentY + promptFlick.height) {
+                                    promptFlick.contentY = Math.max(0, Math.min(
+                                        Math.max(0, promptFlick.contentHeight - promptFlick.height),
+                                        cursorRectangle.y + cursorRectangle.height + 4 - promptFlick.height
+                                    ));
+                                }
+                            }
+
                             Keys.onReturnPressed: (event) => {
                                 if (event.modifiers & Qt.ShiftModifier) {
                                     event.accepted = false;
@@ -1268,16 +1279,22 @@ Item {
         height: scanMenuColumn.implicitHeight
             + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-        color: Qt.tint(
-            Theme.cardBgHover,
-            Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-        )
+        color: Theme.panelBg
         border.width: 0
         x: aiTabRoot.width - aiTabRoot.pad - width
         y: {
             const origin = askSplitControl.mapToItem(aiTabRoot, 0, 0);
             return origin.y + askSplitControl.height
                 + Math.round(Theme.spaceXS * Theme.uiScale);
+        }
+
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 1
+            color: Theme.cardHighlightTop
+            radius: parent.radius
         }
 
         Column {
@@ -1295,9 +1312,9 @@ Item {
                 height: Math.round(34 * Theme.uiScale)
                 radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                 color: scanRegionItem.active
-                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, scanRegionMouse.containsMouse ? 0.34 : 0.28)
                     : (scanRegionMouse.containsMouse
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                        ? Theme.cardBgHover
                         : "transparent")
                 border.width: 0
                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -1309,7 +1326,7 @@ Item {
                     text: "Scan Region"
                     color: scanRegionItem.active || scanRegionMouse.containsMouse
                         ? Theme.fgSoft
-                        : Theme.subtext
+                        : Theme.subtextDim
                     font.family: Theme.fontFamily
                     font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                     font.weight: scanRegionItem.active ? Font.Bold : Font.Normal
@@ -1334,9 +1351,9 @@ Item {
                 height: Math.round(34 * Theme.uiScale)
                 radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                 color: textOnlyItem.active
-                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, textOnlyMouse.containsMouse ? 0.34 : 0.28)
                     : (textOnlyMouse.containsMouse
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                        ? Theme.cardBgHover
                         : "transparent")
                 border.width: 0
                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -1348,7 +1365,7 @@ Item {
                     text: "Text Only"
                     color: textOnlyItem.active || textOnlyMouse.containsMouse
                         ? Theme.fgSoft
-                        : Theme.subtext
+                        : Theme.subtextDim
                     font.family: Theme.fontFamily
                     font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
                     font.weight: textOnlyItem.active ? Font.Bold : Font.Normal
