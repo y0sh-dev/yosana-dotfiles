@@ -204,7 +204,7 @@ QtObject {
             setPowerProfile(nextProf);
             break;
         case "wallpaper":
-            runDelayedAfterClose(["sh", "-c", "\"$HOME/.config/hypr/scripts/wallpaper_selector_pv.sh\""]);
+            runDelayedAfterClose(["skwd-wall-v2"]);
             break;
         case "updates":
             runDelayedAfterClose(["kitty", "-e", "sh", "-c", "yay -Syu; echo 'Press Enter to close...'; read -r _"]);
