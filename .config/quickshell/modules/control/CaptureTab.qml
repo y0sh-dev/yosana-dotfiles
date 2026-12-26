@@ -61,16 +61,6 @@ Item {
         { value: "webm", label: "WEBM" },
         { value: "gif", label: "GIF" }
     ]
-    readonly property var scanModeOptions: [
-        { value: "ocr", label: "󰊄 OCR" },
-        { value: "qr", label: "󰐲 QR" }
-    ]
-    readonly property var ocrLangOptions: [
-        { value: "jpn+eng", label: "󰗊 jpn+eng" },
-        { value: "eng", label: "󰗊 eng" },
-        { value: "jpn", label: "󰗊 jpn" }
-    ]
-
     visible: active
 
     GridLayout {
@@ -841,7 +831,7 @@ Item {
             }
         }
 
-        // ── Bottom-Right: C6-7 OCR / QR Scan ──
+        // ── Bottom-Right: C6 QR Scan ──
         Rectangle {
             id: scanCard
 
@@ -875,7 +865,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
-                        text: "SCAN"
+                        text: "QR SCAN"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
@@ -884,148 +874,9 @@ Item {
                     }
                 }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Math.round(Theme.spaceSM * captureTabRoot.unit)
-
-                    Text {
-                        Layout.preferredWidth: captureTabRoot.labelWidth
-                        Layout.alignment: Qt.AlignVCenter
-                        text: "MODE"
-                        color: Theme.subtextDim
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                        font.weight: Font.DemiBold
-                        font.letterSpacing: 0.8
-                    }
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: captureTabRoot.controlHeight
-                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Theme.cardInset
-                        border.width: 0
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.margins: captureTabRoot.segmentPad
-                            spacing: 0
-
-                            Repeater {
-                                model: captureTabRoot.scanModeOptions
-                                delegate: Rectangle {
-                                    id: scanModeSeg
-                                    required property var modelData
-                                    readonly property bool selected: ControlCenterService.scanMode === scanModeSeg.modelData.value
-
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    Layout.minimumWidth: 0
-                                    radius: captureTabRoot.segmentRadius
-                                    color: scanModeSeg.selected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, scanModeMouse.containsMouse ? 0.30 : 0.22)
-                                        : (scanModeMouse.containsMouse ? Theme.cardBgHover : "transparent")
-                                    border.width: 0
-
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: scanModeSeg.modelData.label
-                                        color: scanModeSeg.selected ? Theme.fgSoft : Theme.subtextDim
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                        font.weight: Font.DemiBold
-                                        elide: Text.ElideRight
-                                    }
-
-                                    MouseArea {
-                                        id: scanModeMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: ControlCenterService.scanMode = scanModeSeg.modelData.value
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                RowLayout {
-                    visible: ControlCenterService.scanMode === "ocr"
-                    Layout.fillWidth: true
-                    spacing: Math.round(Theme.spaceSM * captureTabRoot.unit)
-
-                    Text {
-                        Layout.preferredWidth: captureTabRoot.labelWidth
-                        Layout.alignment: Qt.AlignVCenter
-                        text: "LANG"
-                        color: Theme.subtextDim
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                        font.weight: Font.DemiBold
-                        font.letterSpacing: 0.8
-                    }
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: captureTabRoot.controlHeight
-                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Theme.cardInset
-                        border.width: 0
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.margins: captureTabRoot.segmentPad
-                            spacing: 0
-
-                            Repeater {
-                                model: captureTabRoot.ocrLangOptions
-                                delegate: Rectangle {
-                                    id: ocrLangSeg
-                                    required property var modelData
-                                    readonly property bool selected: ControlCenterService.ocrLang === ocrLangSeg.modelData.value
-
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    Layout.minimumWidth: 0
-                                    radius: captureTabRoot.segmentRadius
-                                    color: ocrLangSeg.selected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, ocrLangMouse.containsMouse ? 0.30 : 0.22)
-                                        : (ocrLangMouse.containsMouse ? Theme.cardBgHover : "transparent")
-                                    border.width: 0
-
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: ocrLangSeg.modelData.label
-                                        color: ocrLangSeg.selected ? Theme.fgSoft : Theme.subtextDim
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
-                                        font.weight: Font.DemiBold
-                                        elide: Text.ElideRight
-                                    }
-
-                                    MouseArea {
-                                        id: ocrLangMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: ControlCenterService.ocrLang = ocrLangSeg.modelData.value
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
                 Text {
                     Layout.fillWidth: true
-                    text: ControlCenterService.scanMode === "qr"
-                        ? "Select a region containing a QR code"
-                        : "Select a screen region to copy extracted text"
+                    text: "Select a region containing a QR code"
                     color: Theme.subtextDim
                     font.family: Theme.fontFamily
                     font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
@@ -1049,7 +900,7 @@ Item {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "󰐲 Scan Region"
+                        text: "󰐲 Scan QR"
                         color: captureTabRoot.ctaInk(Theme.accent)
                         font.family: Theme.fontFamily
                         font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)

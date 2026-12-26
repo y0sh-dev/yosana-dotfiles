@@ -64,8 +64,8 @@ QtObject {
     // Capture studio states (C5 Color Picker)
     property var colorHistory: []
 
-    // Capture studio states (C6-7 OCR / QR Scan)
-    property string scanMode: "ocr"
+    // Capture studio states (C6 QR Scan)
+    property string scanMode: "qr"
     property string ocrLang: "jpn+eng"
     property string lastScanText: ""
     readonly property string lastScanFile: "/tmp/qs-capture/last_scan.txt"
@@ -500,64 +500,30 @@ QtObject {
             "pkill -x slurp >/dev/null 2>&1 || true",
             "mkdir -p /tmp/qs-capture",
             "sleep 0.35",
-            "mode=\"$1\"; lang=\"$2\"",
-            "notify-send -t 1500 \"Scan\" \"Drag region to scan (Esc to cancel)\"",
+            "command -v zbarimg >/dev/null 2>&1 || { notify-send -t 1500 \"QR Scan\" \"zbarimg is not installed\"; exit 0; }",
+            "command -v grim >/dev/null 2>&1 || { notify-send -t 1500 \"QR Scan\" \"grim is not installed\"; exit 0; }",
+            "notify-send -t 1500 \"QR Scan\" \"Select a QR code\"",
             "geo=$(slurp) || exit 0",
             "[ -z \"$geo\" ] && exit 0",
-            "if [ \"$mode\" = \"qr\" ]; then",
-            "  command -v zbarimg >/dev/null 2>&1 || { notify-send -t 1500 \"Scan\" \"zbarimg is not installed\"; exit 0; }",
-            "else",
-            "  command -v tesseract >/dev/null 2>&1 || { notify-send -t 1500 \"Scan\" \"tesseract is not installed\"; exit 0; }",
-            "fi",
-            "command -v grim >/dev/null 2>&1 || { notify-send -t 1500 \"Scan\" \"grim is not installed\"; exit 0; }",
-            "if [ \"$mode\" = \"qr\" ]; then",
-            "  out=$(grim -g \"$geo\" - 2>/dev/null | zbarimg -q --raw - 2>/dev/null)",
-            "  rc=$?",
-            "else",
-            "  if command -v magick >/dev/null 2>&1; then",
-            "    in=/tmp/qs-capture/ocr_in.png; prep=/tmp/qs-capture/ocr_prep.png",
-            "    if grim -g \"$geo\" \"$in\" 2>/dev/null; then",
-            "      magick \"$in\" -colorspace Gray \"$in\" 2>/dev/null",
-            "      mean=$(magick \"$in\" -format \"%[fx:mean]\" info: 2>/dev/null)",
-            "      dark=$(awk -v m=\"$mean\" 'BEGIN { print (m+0 < 0.5) ? 1 : 0 }' 2>/dev/null)",
-            "      [ \"$dark\" = \"1\" ] && magick \"$in\" -negate \"$in\" 2>/dev/null",
-            "      magick \"$in\" -resize 250% -auto-level -sharpen 0x1 -bordercolor white -border 20 \"$prep\" 2>/dev/null",
-            "      if [ -f \"$prep\" ]; then",
-            "        out=$(tesseract \"$prep\" stdout --oem 1 --psm 6 -l \"$lang\" -c preserve_interword_spaces=1 2>/dev/null)",
-            "      else",
-            "        out=$(tesseract \"$in\" stdout --oem 1 --psm 6 -l \"$lang\" -c preserve_interword_spaces=1 2>/dev/null)",
-            "      fi",
-            "      rc=$?",
-            "      rm -f \"$in\" \"$prep\"",
-            "    else",
-            "      out=\"\"; rc=1",
-            "    fi",
-            "  else",
-            "    out=$(grim -g \"$geo\" - 2>/dev/null | tesseract stdin stdout --oem 1 --psm 6 -l \"$lang\" -c preserve_interword_spaces=1 2>/dev/null)",
-            "    rc=$?",
-            "  fi",
-            "fi",
+            "out=$(grim -g \"$geo\" - 2>/dev/null | zbarimg -q --raw - 2>/dev/null)",
+            "rc=$?",
             "trimmed=$(printf '%s' \"$out\" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')",
-            "if [ \"$mode\" = \"qr\" ]; then",
-            "  if [ \"$rc\" -eq 4 ] || [ -z \"$trimmed\" ]; then notify-send -t 1800 \"Scan\" \"Nothing recognized\"; exit 0; fi",
-            "else",
-            "  if [ \"$rc\" -ne 0 ] || [ -z \"$trimmed\" ]; then notify-send -t 1800 \"Scan\" \"Nothing recognized\"; exit 0; fi",
-            "fi",
-            "printf '%s\\n' \"$out\" > \"$3\"",
+            "if [ \"$rc\" -eq 4 ] || [ -z \"$trimmed\" ]; then notify-send -t 1800 \"QR Scan\" \"Nothing recognized\"; exit 0; fi",
+            "printf '%s\\n' \"$out\" > \"$1\"",
             "printf '%s' \"$out\" | wl-copy",
             "preview=$(printf '%s' \"$trimmed\" | tr -s '[:space:]' ' ')",
             "if [ \"${#preview}\" -gt 80 ]; then preview=\"$(printf '%s' \"$preview\" | cut -c1-79)…\"; fi",
-            "notify-send -t 1800 \"Scan\" \"$preview\"",
+            "notify-send -t 1800 \"QR Scan\" \"$preview\"",
             "exit 0"
         ].join("\n");
         closeRequested();
-        Quickshell.execDetached(["sh", "-c", script, "_", scanMode, ocrLang, lastScanFile]);
+        Quickshell.execDetached(["sh", "-c", script, "_", lastScanFile]);
     }
 
     function copyScanText() {
         if (!lastScanText) return;
         Quickshell.execDetached(["wl-copy", lastScanText]);
-        Quickshell.execDetached(["notify-send", "-t", "1500", "Scan", "Copied to clipboard"]);
+        Quickshell.execDetached(["notify-send", "-t", "1500", "QR Scan", "Copied to clipboard"]);
     }
 
     function refreshUpdates() {
