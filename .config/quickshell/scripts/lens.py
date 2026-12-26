@@ -29,9 +29,9 @@ CAPTURE_PATH = CAPTURE_DIR / "last_capture.png"
 
 MODE_PROMPTS = {
     "ask": (
-        "Identify what is shown in this screenshot region. "
-        "If it contains text, extract the key text accurately. "
-        "Reply concisely in Japanese."
+        "Identify what is shown in this screenshot region and explain "
+        "the key point concisely in Japanese. Do not copy long blocks "
+        "of text verbatim."
     ),
     "ocr": (
         "Transcribe all visible text in this image exactly as written, "
@@ -43,15 +43,36 @@ MODE_PROMPTS = {
     ),
 }
 
-JSON_INSTRUCTION = (
-    "Return ONLY a single strict JSON object with exactly these keys: "
-    '"summary_ja" (concise Japanese summary), '
-    '"extracted_text" (all visible text transcribed verbatim, or empty string), '
-    '"translation_ja" (Japanese translation of the visible text, or empty string), '
-    '"search_query" (a short web search query, or empty string). '
-    "Do not wrap the JSON in markdown code fences. "
-    "Do not output any text outside the JSON object."
-)
+MODE_JSON_INSTRUCTIONS = {
+    "ask": (
+        "Return ONLY a single strict JSON object with exactly these keys: "
+        '"summary_ja" (concise Japanese explanation in 1-3 short sentences; '
+        "focus on what it is and the key point without transcribing long "
+        'text verbatim), '
+        '"search_query" (short 2-6 word web search query only if helpful, '
+        "otherwise empty string). "
+        "Do not wrap the JSON in markdown code fences. "
+        "Do not output any text outside the JSON object."
+    ),
+    "ocr": (
+        "Return ONLY a single strict JSON object with exactly these keys: "
+        '"summary_ja" (concise Japanese summary), '
+        '"extracted_text" (all visible text transcribed verbatim, or empty string), '
+        '"translation_ja" (Japanese translation of the visible text, or empty string), '
+        '"search_query" (a short web search query, or empty string). '
+        "Do not wrap the JSON in markdown code fences. "
+        "Do not output any text outside the JSON object."
+    ),
+    "translate": (
+        "Return ONLY a single strict JSON object with exactly these keys: "
+        '"summary_ja" (concise Japanese summary), '
+        '"extracted_text" (all visible text transcribed verbatim, or empty string), '
+        '"translation_ja" (Japanese translation of the visible text, or empty string), '
+        '"search_query" (a short web search query, or empty string). '
+        "Do not wrap the JSON in markdown code fences. "
+        "Do not output any text outside the JSON object."
+    ),
+}
 
 
 def health_url(chat_endpoint: str) -> str:
@@ -153,7 +174,8 @@ def capture_region(output_path: Path) -> Path:
 def build_prompt(mode: str, custom_prompt: str | None, as_json: bool) -> str:
     base = custom_prompt if custom_prompt else MODE_PROMPTS[mode]
     if as_json:
-        return f"{base}\n\n{JSON_INSTRUCTION}"
+        instruction = MODE_JSON_INSTRUCTIONS.get(mode, MODE_JSON_INSTRUCTIONS["ask"])
+        return f"{base}\n\n{instruction}"
     return base
 
 
@@ -331,6 +353,18 @@ def parse_vlm_json(text: str) -> dict | None:
         if isinstance(obj, dict):
             return obj
     return None
+
+
+def parse_structured_response(text: str, mode: str = "ask") -> dict | None:
+    parsed = parse_vlm_json(text)
+    if parsed is None:
+        return None
+    return {
+        "summary_ja": as_text(parsed.get("summary_ja")),
+        "extracted_text": as_text(parsed.get("extracted_text")),
+        "translation_ja": as_text(parsed.get("translation_ja")),
+        "search_query": as_text(parsed.get("search_query")),
+    }
 
 
 def as_text(value) -> str:
@@ -596,12 +630,12 @@ def main() -> int:
             print(f"[ERROR] {error}", file=sys.stderr)
         return 1
 
-    parsed = parse_vlm_json(text) if text else None
+    parsed = parse_structured_response(text, args.mode) if text else None
     if parsed is not None:
-        summary_ja = as_text(parsed.get("summary_ja"))
-        extracted_text = as_text(parsed.get("extracted_text"))
-        translation_ja = as_text(parsed.get("translation_ja"))
-        search_query = as_text(parsed.get("search_query"))
+        summary_ja = parsed["summary_ja"]
+        extracted_text = parsed["extracted_text"]
+        translation_ja = parsed["translation_ja"]
+        search_query = parsed["search_query"]
     else:
         summary_ja = text.strip()
         extracted_text = text.strip()
