@@ -65,6 +65,31 @@
             "motion.filterSwapSpeed": "standard",
             "motion.launchSpeed": "standard"
           }
+        },
+        {
+          "name": "sandy",
+          "values": {
+            "components.wallpaperSelector.displayMode": "sandy",
+            "components.wallpaperSelector.sandySwapStyle": "saltation",
+            "components.wallpaperSelector.sandyLodAuto": true,
+            "components.wallpaperSelector.sandySwapLoop": false,
+            "components.wallpaperSelector.sandySpacing": 12,
+            "components.wallpaperSelector.sandySkew": 40,
+            "components.wallpaperSelector.sandyDuration": 650,
+            "components.wallpaperSelector.cornerAll": 0,
+            "components.wallpaperSelector.cornerTL": 0,
+            "components.wallpaperSelector.cornerTR": 0,
+            "components.wallpaperSelector.cornerBL": 0,
+            "components.wallpaperSelector.cornerBR": 0,
+            "components.wallpaperSelector.visibleCount": 21,
+            "components.wallpaperSelector.sliceShadows": false,
+            "general.closeOnSelection": true,
+            "general.hoverSelects": true,
+            "general.openFadeFrom": 0,
+            "launch.animation": "zoom",
+            "motion.filterSwapSpeed": "standard",
+            "motion.launchSpeed": "standard"
+          }
         }
       ],
       "skewOffset": 0,
@@ -86,7 +111,13 @@
       "depthFalloffFactor": 0.2,
       "depthCorners": 0,
       "depthShadows": false,
-      "depthSkew": 0
+      "depthSkew": 0,
+      "sandySwapStyle": "saltation",
+      "sandyLodAuto": true,
+      "sandySwapLoop": false,
+      "sandySpacing": 12,
+      "sandySkew": 40,
+      "sandyDuration": 650
     }
   },
   "filterBar": {
