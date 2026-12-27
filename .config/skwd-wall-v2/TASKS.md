@@ -24,8 +24,8 @@ Live `~/.config/skwd-wall-v2/config.json` stays untracked (mode `0600`) because 
   - [ ] `hand` (skipped for now)
   - [x] `sandy`
   - [x] `hex`
-  - [ ] `wall`
-  - [ ] `collection`
+  - [ ] `wall` (skipped for now)
+  - [ ] `collection` (skipped for now)
 - [ ] **Motion polish**: Revisit `motion.{fastMs,standardMs,slowMs}`, `filterSwapSpeed`, and `sand` transition preset (`durationMs >= 4000`).
 - [ ] **Online sources & Steam Workshop**:
   - [ ] Test `wallhaven` (`showApplyButton: true`), `bing`, and `skwd-lens` semantic search
