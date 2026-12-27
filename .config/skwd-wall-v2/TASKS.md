@@ -11,6 +11,7 @@ Live `~/.config/skwd-wall-v2/config.json` stays untracked (mode `0600`) because 
 - [x] First complete preset: `slices` (`912x513`, `sliceWidth: 106`, `visibleCount: 9`, `sliceSpacing: 10`, `cornerAll: 26`, `sliceShadows: false`, `skewOffset: 0`, `sliceParallax: true`, `filterBarVisibility: "hover"`, `arrange`/`swatch` hidden, `launch.animation: "zoom"`, `transition.shader: "colour-distance"`, `durationMs: 900`)
 - [x] Second complete preset: `depth` (`354x496`, `depthCount: 9`, `depthSpacingPx: 276`, `depthFalloffFactor: 0.2`, `depthCorners: 0`, `depthShadows: false`, `depthSkew: 0`, `transition.shader: "directional"`), separated cleanly from `slices` in `savedLayouts`
 - [x] Third complete preset: `sandy` (`sandySwapStyle: "saltation"`, `sandySpacing: 12`, `sandySkew: 40`, `sandyDuration: 650`, `cornerAll: 0`, `visibleCount: 21`, `sliceShadows: false`, `transition.shader: "sand-donut"`)
+- [x] Fourth complete preset: `hex` (`hexShape: "hexagon"`, `hexCurve: "arc"`, `hexParallax: true`)
 - [x] Fix `hyprlock` clock (`$TIME`) and unify `matugen` colors in `set_hyprlock.sh`; run `skwd-helm watch` via user systemd service (`skwd-helm-watch.service`)
 - [x] Switch `ControlCenterService.qml` wallpaper launcher to `skwd-wall-v2` and retire legacy `wallpaper_start.sh` / `wallpaper_selector_pv.sh`
 
@@ -22,7 +23,7 @@ Live `~/.config/skwd-wall-v2/config.json` stays untracked (mode `0600`) because 
   - [x] `depth`
   - [ ] `hand` (skipped for now)
   - [x] `sandy`
-  - [ ] `hex`
+  - [x] `hex`
   - [ ] `wall`
   - [ ] `collection`
 - [ ] **Motion polish**: Revisit `motion.{fastMs,standardMs,slowMs}`, `filterSwapSpeed`, and `sand` transition preset (`durationMs >= 4000`).
