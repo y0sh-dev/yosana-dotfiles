@@ -1,7 +1,7 @@
 {
   "components": {
     "wallpaperSelector": {
-      "activeLayout": "マイレイアウト",
+      "activeLayout": "slices",
       "cornerAll": 26,
       "cornerBL": 26,
       "cornerBR": 26,
@@ -14,7 +14,7 @@
       "loopAround": false,
       "savedLayouts": [
         {
-          "name": "マイレイアウト",
+          "name": "slices",
           "values": {
             "components.wallpaperSelector.cornerAll": 26,
             "components.wallpaperSelector.cornerBL": 26,
