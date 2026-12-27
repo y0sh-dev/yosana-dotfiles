@@ -15,9 +15,10 @@ Live `~/.config/skwd-wall-v2/config.json` stays untracked (mode `0600`) because 
 
 ## In Progress / Backlog
 - [ ] **Upstream quirk — `slices` startup centering shift**: On open, `slices` briefly appears shifted slightly right and springs to center via `position_slice_camera` / `aim_camera` (`src/app/scene/core/view_slices.rs`). No config key exists; patch & rebuild upstream if it remains distracting.
+- [ ] **Upstream quirk — live `mode` switching stuck on `depth` (`v1.0.0-beta.29`)**: `m`/`Shift+m` and `skwd-helm ui mode <mode>` (`ui_command.rs:603` -> `settings::set_view_mode` at `settings.rs:3130`) report `sent:` but do not transition out of `depth` (even after removing `displayMode` from `pickerLayouts.outputs`, and `keys` resets to empty `""` when using Reset to Defaults). Switching `displayMode` in `config.json` and relaunching works. Either patch/rebuild upstream alongside the `slices` camera fix, or add a small restart-wrapper script later.
 - [ ] **Remaining picker presets** (tune one axis at a time, aligned with `quickshell/docs/design-axis.md`):
   - [x] `depth`
-  - [ ] `hand`
+  - [ ] `hand` (skipped for now)
   - [ ] `sandy`
   - [ ] `hex`
   - [ ] `wall`
