@@ -90,6 +90,21 @@
             "motion.filterSwapSpeed": "standard",
             "motion.launchSpeed": "standard"
           }
+        },
+        {
+          "name": "hex",
+          "values": {
+            "components.wallpaperSelector.displayMode": "hex",
+            "components.wallpaperSelector.hexCurve": "arc",
+            "components.wallpaperSelector.hexParallax": true,
+            "components.wallpaperSelector.hexShape": "hexagon",
+            "general.closeOnSelection": true,
+            "general.hoverSelects": true,
+            "general.openFadeFrom": 0,
+            "launch.animation": "zoom",
+            "motion.filterSwapSpeed": "standard",
+            "motion.launchSpeed": "standard"
+          }
         }
       ],
       "skewOffset": 0,
@@ -117,7 +132,10 @@
       "sandySwapLoop": false,
       "sandySpacing": 12,
       "sandySkew": 40,
-      "sandyDuration": 650
+      "sandyDuration": 650,
+      "hexCurve": "arc",
+      "hexParallax": true,
+      "hexShape": "hexagon"
     }
   },
   "filterBar": {
