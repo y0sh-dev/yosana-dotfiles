@@ -9,18 +9,24 @@ if [ -f "$HOME/.cache/wal/matugen-hyprlock.conf" ]; then
   INPUT_CHECK_COLOR="\$matugen_accent"
   INPUT_OUTER_COLOR="\$matugen_accent"
   INPUT_FONT_COLOR="\$matugen_fg"
+  INPUT_INNER_COLOR="\$matugen_bg"
+  INPUT_FAIL_COLOR="\$matugen_error"
+  LABEL_COLOR="\$matugen_fg"
 else
   HYPRLOCK_SOURCE=""
   INPUT_CHECK_COLOR="rgb(30, 107, 204)"
   INPUT_OUTER_COLOR="rgba(0, 0, 0, 0.4)"
   INPUT_FONT_COLOR="rgba(240, 248, 255, 0.8)"
+  INPUT_INNER_COLOR="rgba(16, 13, 14, 0.8)"
+  INPUT_FAIL_COLOR="rgb(255, 180, 171)"
+  LABEL_COLOR="rgba(242, 243, 244, 0.8)"
 fi
 
 cat <<EOD >"$CONFIG_PATH"
 $HYPRLOCK_SOURCE
 background {
   monitor=DP-1
-  blur_passes=1
+  blur_passes=2
   blur_size=7
   noise=0.011700
   path=$WALLPAPER_PATH
@@ -53,10 +59,11 @@ input-field {
   font_color=$INPUT_FONT_COLOR
   halign=center
   hide_input=false
-  inner_color=rgba(0, 0, 0, 0.7)
+  fail_color=$INPUT_FAIL_COLOR
+  inner_color=$INPUT_INNER_COLOR
   outer_color=$INPUT_OUTER_COLOR
   outline_thickness=2
-  placeholder_text=<i><span foreground="##cdd6f4">Input Password...</span></i>
+  placeholder_text=<i>Input Password...</i>
   position=0, -100
   rounding=-1
   valign=center
@@ -64,23 +71,23 @@ input-field {
 
 label {
   monitor=DP-1
-  color=rgba(242, 243, 244, 0.75)
+  color=$LABEL_COLOR
   font_family=FiraCode Nerd Font
   font_size=95
   halign=center
   position=0, 300
-  text=$TIME
+  text=\$TIME
   valign=center
 }
 
 label {
   monitor=DP-1
-  color=rgba(242, 243, 244, 0.75)
+  color=$LABEL_COLOR
   font_family=FiraCode Nerd Font
   font_size=22
   halign=center
   position=0, 200
-  text=cmd[update:1000] echo \$(date +"%A, %B %d")\
+  text=cmd[update:1000] echo \$(date +"%A, %B %d")
 
   valign=center
 }

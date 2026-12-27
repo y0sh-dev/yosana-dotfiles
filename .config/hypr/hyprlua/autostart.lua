@@ -19,7 +19,7 @@ hl.on("hyprland.start", function()
 
         -- 3. Visuals & Themes (High priority for user feedback)
         'hyprctl setcursor "Hakurei Reimu-hyprcursor" 24',
-        "skwd-helm watch --exec '/home/yukkkk1/.config/hypr/scripts/on_wallpaper_changed.sh %path%'",
+        -- skwd-helm watch --exec is managed by skwd-helm-watch.service (systemd user service)
 
         -- 4. UI & Daemons
         "hypridle",
