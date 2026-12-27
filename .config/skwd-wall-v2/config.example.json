@@ -45,6 +45,26 @@
             "motion.filterSwapSpeed": "standard",
             "motion.launchSpeed": "standard"
           }
+        },
+        {
+          "name": "depth",
+          "values": {
+            "components.wallpaperSelector.displayMode": "depth",
+            "components.wallpaperSelector.depthWidthPx": 354,
+            "components.wallpaperSelector.depthHeight": 496,
+            "components.wallpaperSelector.depthCount": 9,
+            "components.wallpaperSelector.depthSpacingPx": 276,
+            "components.wallpaperSelector.depthFalloffFactor": 0.2,
+            "components.wallpaperSelector.depthCorners": 0,
+            "components.wallpaperSelector.depthShadows": false,
+            "components.wallpaperSelector.depthSkew": 0,
+            "general.closeOnSelection": true,
+            "general.hoverSelects": true,
+            "general.openFadeFrom": 0,
+            "launch.animation": "zoom",
+            "motion.filterSwapSpeed": "standard",
+            "motion.launchSpeed": "standard"
+          }
         }
       ],
       "skewOffset": 0,
@@ -58,7 +78,15 @@
       "sliceWidth": 106,
       "sliceWobble": false,
       "startPosition": "beginning",
-      "visibleCount": 9
+      "visibleCount": 9,
+      "depthWidthPx": 354,
+      "depthHeight": 496,
+      "depthCount": 9,
+      "depthSpacingPx": 276,
+      "depthFalloffFactor": 0.2,
+      "depthCorners": 0,
+      "depthShadows": false,
+      "depthSkew": 0
     }
   },
   "filterBar": {
