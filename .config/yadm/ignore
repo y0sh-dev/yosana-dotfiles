@@ -46,3 +46,6 @@ TODO.md
 .config/quickshell/weather_config.json
 .config/quickshell/weather_cache.json
 .config/quickshell/weather_locations.json
+
+# Frequently rotated local configs
+.config/fastfetch/
