@@ -111,7 +111,6 @@ QtObject {
         latestPromptTokens = 0;
         latestCompletionTokens = 0;
         pendingPrompt = String(customPrompt || "").trim();
-        console.debug("AiLens: startScan mode=" + mode + " hasPrompt=" + (pendingPrompt.length > 0));
         awaitingPanelHide = true;
         requestClosePanel();
         safetyTimer.restart();
@@ -119,7 +118,6 @@ QtObject {
 
     function notifyPanelHidden() {
         if (!awaitingPanelHide) return;
-        console.debug("AiLens: notifyPanelHidden scheduling capture");
         awaitingPanelHide = false;
         safetyTimer.stop();
         capturePending = true;
@@ -134,7 +132,6 @@ QtObject {
         captureStdoutReady = false;
         captureStdoutText = "";
         captureRunId = generation;
-        console.debug("AiLens: capture launch path=" + capturePath);
         captureProc.command = [
             "sh", "-c",
             "pkill -x slurp >/dev/null 2>&1 || true\n"
@@ -162,7 +159,6 @@ QtObject {
         if (!capturing) return;
         if (captureRunId !== generation) return;
         capturing = false;
-        console.debug("AiLens: capture result exit=" + exitCode + " bytes=" + String(rawOutput || "").length);
 
         const text = String(rawOutput || "").trim();
         let parsed = null;

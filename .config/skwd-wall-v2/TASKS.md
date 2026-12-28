@@ -30,6 +30,6 @@ Live `~/.config/skwd-wall-v2/config.json` stays untracked (mode `0600`) because 
 - [ ] **Online sources & Steam Workshop**:
   - [ ] Test `wallhaven` (`showApplyButton: true`), `bing`, and `skwd-lens` semantic search
   - [ ] Choose Wallpaper Engine backend: `steamcmd` + Steam Web API key (recommended) vs `skwd-deck-steamworks` + Steam Client
-- [ ] **Optional cleanup**: Update/remove legacy `hypr/conf.d/{autostart,keybindings}.conf` references and legacy `quickshell/PALETTE_GUIDE.md` notes when convenient.
+- [x] **Optional cleanup**: Removed legacy `hypr/conf.d/{autostart,keybindings}.conf` and `quickshell/PALETTE_GUIDE.md`; `quickshell/docs/design-axis.md` is the design SSOT.
 - [ ] **Host package uninstall (human-only)**: `sudo pacman -Rns swaync wpgtk python-pywal awww`
 - [ ] **Lock screen refresh (optional)**: Explore Quickshell `WlSessionLock` replacement for `hyprlock` later.
