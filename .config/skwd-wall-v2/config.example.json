@@ -139,6 +139,7 @@
     }
   },
   "filterBar": {
+    "offsetY": -20,
     "show": {
       "arrange": false,
       "colors": true,
@@ -196,7 +197,14 @@
   "sources": {
     "wallhaven": {
       "showApplyButton": true
+    },
+    "bing": {
+      "enabled": true,
+      "market": "ja-JP"
     }
+  },
+  "steam": {
+    "backend": "steamcmd"
   },
   "theme": {
     "policy": "off",
