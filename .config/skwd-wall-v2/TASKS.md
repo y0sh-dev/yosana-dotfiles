@@ -14,11 +14,11 @@ Live `~/.config/skwd-wall-v2/config.json` stays untracked (mode `0600`) because 
 - [x] Fourth complete preset: `hex` (`hexShape: "hexagon"`, `hexCurve: "arc"`, `hexParallax: true`)
 - [x] Fix `hyprlock` clock (`$TIME`) and unify `matugen` colors in `set_hyprlock.sh`; run `skwd-helm watch` via user systemd service (`skwd-helm-watch.service`)
 - [x] Switch `ControlCenterService.qml` wallpaper launcher to `skwd-wall-v2` and retire legacy `wallpaper_start.sh` / `wallpaper_selector_pv.sh`
+- [x] Fix live `mode` switching (removed 4 unsupported keys from `pickerLayouts.outputs`: `hexParallax`, `sliceParallax`, `sliceWobble`, `launch.animation`)
+- [x] Patch `sandy` `saltation` stream height (`shaders/sandy.wgsl:L228` `ground` -> `u.center.y`) via `~/Documents/Projects/Trialspace/skwd-wall-patch/patches/0001-sandy-saltation-center-y.patch`; installed to `/usr/local/bin/skwd-wall-v2`
 
 ## In Progress / Backlog
-- [ ] **Upstream quirk — `slices` startup centering shift**: On open, `slices` briefly appears shifted slightly right and springs to center via `position_slice_camera` / `aim_camera` (`src/app/scene/core/view_slices.rs`). No config key exists; patch & rebuild upstream if it remains distracting.
-- [ ] **Upstream quirk — live `mode` switching stuck on `depth` (`v1.0.0-beta.29`)**: `m`/`Shift+m` and `skwd-helm ui mode <mode>` (`ui_command.rs:603` -> `settings::set_view_mode` at `settings.rs:3130`) report `sent:` but do not transition out of `depth` (even after removing `displayMode` from `pickerLayouts.outputs`, and `keys` resets to empty `""` when using Reset to Defaults). Switching `displayMode` in `config.json` and relaunching works. Either patch/rebuild upstream alongside the `slices` camera fix, or add a small restart-wrapper script later.
-- [ ] **Upstream quirk — `sandy` `saltation` stream height hardcoded**: `shaders/sandy.wgsl:310-311` pins `style == 6u` (`saltation`) exit Y to `ground`. Patch `ground` -> `u.center.y` alongside the other upstream patches to flow through the hero center.
+- [x] **Upstream quirk — `slices` startup centering shift**: On open, `slices` briefly appears shifted slightly right and springs to center via `position_slice_camera` / `aim_camera` (`src/app/scene/core/view_slices.rs`). No config key exists; patch & rebuild upstream if it remains distracting. **Skipped (no longer needed).**
 - [ ] **Remaining picker presets** (tune one axis at a time, aligned with `quickshell/docs/design-axis.md`):
   - [x] `depth`
   - [ ] `hand` (skipped for now)
