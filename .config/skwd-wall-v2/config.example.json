@@ -50,9 +50,9 @@
           "name": "depth",
           "values": {
             "components.wallpaperSelector.displayMode": "depth",
-            "components.wallpaperSelector.depthWidthPx": 354,
-            "components.wallpaperSelector.depthHeight": 496,
-            "components.wallpaperSelector.depthCount": 9,
+            "components.wallpaperSelector.depthWidthPx": 400,
+            "components.wallpaperSelector.depthHeight": 560,
+            "components.wallpaperSelector.depthCount": 13,
             "components.wallpaperSelector.depthSpacingPx": 276,
             "components.wallpaperSelector.depthFalloffFactor": 0.2,
             "components.wallpaperSelector.depthCorners": 0,
@@ -75,7 +75,7 @@
             "components.wallpaperSelector.sandySwapLoop": false,
             "components.wallpaperSelector.sandySpacing": 12,
             "components.wallpaperSelector.sandySkew": 40,
-            "components.wallpaperSelector.sandyDuration": 650,
+            "components.wallpaperSelector.sandyDuration": 520,
             "components.wallpaperSelector.cornerAll": 0,
             "components.wallpaperSelector.cornerTL": 0,
             "components.wallpaperSelector.cornerTR": 0,
@@ -88,7 +88,10 @@
             "general.openFadeFrom": 0,
             "launch.animation": "zoom",
             "motion.filterSwapSpeed": "standard",
-            "motion.launchSpeed": "standard"
+            "motion.launchSpeed": "standard",
+            "components.wallpaperSelector.sandySliceWidth": 108,
+            "components.wallpaperSelector.sandySliceHeight": 204,
+            "components.wallpaperSelector.sandyBlend": 450
           }
         },
         {
@@ -119,9 +122,9 @@
       "sliceWobble": false,
       "startPosition": "applied",
       "visibleCount": 9,
-      "depthWidthPx": 354,
-      "depthHeight": 496,
-      "depthCount": 9,
+      "depthWidthPx": 400,
+      "depthHeight": 560,
+      "depthCount": 13,
       "depthSpacingPx": 276,
       "depthFalloffFactor": 0.2,
       "depthCorners": 0,
@@ -132,10 +135,13 @@
       "sandySwapLoop": false,
       "sandySpacing": 12,
       "sandySkew": 40,
-      "sandyDuration": 650,
+      "sandyDuration": 520,
       "hexCurve": "arc",
       "hexParallax": true,
-      "hexShape": "hexagon"
+      "hexShape": "hexagon",
+      "sandySliceWidth": 108,
+      "sandySliceHeight": 204,
+      "sandyBlend": 450
     }
   },
   "filterBar": {
@@ -158,9 +164,9 @@
       "widgets": false,
       "type": {
         "all": false,
-        "static": false,
+        "static": true,
         "video": false,
-        "we": false
+        "we": true
       },
       "sort": {
         "color": false,
