@@ -34,9 +34,9 @@
             "components.wallpaperSelector.sliceSpacing": 10,
             "components.wallpaperSelector.sliceStageX": 0,
             "components.wallpaperSelector.sliceStageY": 0,
-            "components.wallpaperSelector.sliceWidth": 106,
+            "components.wallpaperSelector.sliceWidth": 124,
             "components.wallpaperSelector.sliceWobble": false,
-            "components.wallpaperSelector.startPosition": "beginning",
+            "components.wallpaperSelector.startPosition": "applied",
             "components.wallpaperSelector.visibleCount": 9,
             "general.closeOnSelection": true,
             "general.hoverSelects": true,
@@ -115,9 +115,9 @@
       "sliceSpacing": 10,
       "sliceStageX": 0,
       "sliceStageY": 0,
-      "sliceWidth": 106,
+      "sliceWidth": 124,
       "sliceWobble": false,
-      "startPosition": "beginning",
+      "startPosition": "applied",
       "visibleCount": 9,
       "depthWidthPx": 354,
       "depthHeight": 496,
@@ -139,19 +139,45 @@
     }
   },
   "filterBar": {
+    "offsetY": -20,
     "show": {
       "arrange": false,
-      "colors": false,
+      "colors": true,
       "colourStudio": false,
+      "download": false,
+      "favourites": false,
+      "folder": false,
+      "orient": false,
+      "playlists": false,
+      "random": false,
+      "resolution": false,
       "swatch": false,
+      "tagcloud": false,
+      "tagging": false,
       "theme": false,
-      "widgets": false
-    }
+      "widgets": false,
+      "type": {
+        "all": false,
+        "static": false,
+        "video": false,
+        "we": false
+      },
+      "sort": {
+        "color": false,
+        "date": false,
+        "minimalist": false,
+        "pop": false,
+        "recent": false,
+        "res": false,
+        "richness": false
+      }
+    },
+    "visualStyle": "wall"
   },
   "general": {
     "applyOnPickerMonitor": false,
     "closeOnSelection": true,
-    "filterBarVisibility": "hover",
+    "filterBarVisibility": "always",
     "hoverSelects": true,
     "openFadeFrom": 0
   },
@@ -168,10 +194,26 @@
     "filterSwapSpeed": "standard",
     "launchSpeed": "standard"
   },
+  "paper": {
+    "idlePauseSeconds": 360
+  },
+  "playback": {
+    "fullscreen": true,
+    "maximized": true,
+    "fullscreenScope": "display",
+    "muteOnOtherAudio": true
+  },
   "sources": {
     "wallhaven": {
       "showApplyButton": true
+    },
+    "bing": {
+      "enabled": true,
+      "market": "ja-JP"
     }
+  },
+  "steam": {
+    "backend": "steamcmd"
   },
   "theme": {
     "policy": "off",
@@ -181,5 +223,11 @@
     "durationMs": 900,
     "family": "fade",
     "shader": "colour-distance"
+  },
+  "wallpaperVolume": 30,
+  "weRender": {
+    "fps": 30,
+    "scaling": "fill",
+    "disableParticles": false
   }
 }

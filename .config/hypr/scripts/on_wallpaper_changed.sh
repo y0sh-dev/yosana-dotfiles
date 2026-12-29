@@ -7,6 +7,11 @@ WALL="${1:-}"
 [ -n "$WALL" ] || exit 0
 [ -f "$WALL" ] || exit 0
 
+# Ignore temporary remote preview thumbnails emitted by skwd-helm watch.
+case "$WALL" in
+  */skwd-wall-v2/remote-preview/*|"$HOME"/.cache/*) exit 0 ;;
+esac
+
 case "${WALL,,}" in
   *.png|*.jpg|*.jpeg|*.webp|*.bmp|*.avif) ;;
   *) exit 0 ;;
