@@ -16,6 +16,8 @@ Live `~/.config/skwd-wall-v2/config.json` stays untracked (mode `0600`) because 
 - [x] Switch `ControlCenterService.qml` wallpaper launcher to `skwd-wall-v2` and retire legacy `wallpaper_start.sh` / `wallpaper_selector_pv.sh`
 - [x] Fix live `mode` switching (removed 4 unsupported keys from `pickerLayouts.outputs`: `hexParallax`, `sliceParallax`, `sliceWobble`, `launch.animation`)
 - [x] Patch `sandy` `saltation` stream height (`shaders/sandy.wgsl:L228` `ground` -> `u.center.y`) via `~/Documents/Projects/Trialspace/skwd-wall-patch/patches/0001-sandy-saltation-center-y.patch`; installed to `/usr/local/bin/skwd-wall-v2`
+- [x] Patch `0002-cycle-favorite-modes-only.patch` (`m`/`Shift+m` cycles slices, depth, sandy, hex only)
+- [x] Patch `0003-sandy-top-bar-and-square-corners.patch` (`sandy` bar at top with `y_adj -80.0` and always-square strip corners)
 
 ## In Progress / Backlog
 - [x] **Upstream quirk — `slices` startup centering shift**: On open, `slices` briefly appears shifted slightly right and springs to center via `position_slice_camera` / `aim_camera` (`src/app/scene/core/view_slices.rs`). No config key exists; patch & rebuild upstream if it remains distracting. **Skipped (no longer needed).**
