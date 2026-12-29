@@ -194,6 +194,15 @@
     "filterSwapSpeed": "standard",
     "launchSpeed": "standard"
   },
+  "paper": {
+    "idlePauseSeconds": 360
+  },
+  "playback": {
+    "fullscreen": true,
+    "maximized": true,
+    "fullscreenScope": "display",
+    "muteOnOtherAudio": true
+  },
   "sources": {
     "wallhaven": {
       "showApplyButton": true
@@ -214,5 +223,11 @@
     "durationMs": 900,
     "family": "fade",
     "shader": "colour-distance"
+  },
+  "wallpaperVolume": 30,
+  "weRender": {
+    "fps": 30,
+    "scaling": "fill",
+    "disableParticles": false
   }
 }
