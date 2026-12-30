@@ -170,7 +170,20 @@ WlSessionLock {
         Item {
             id: surfaceRoot
             anchors.fill: parent
-            property real backdropBlurLevel: 1.0
+            property real backdropBlurLevel: 0.0
+
+            function startArrival() {
+                surfaceRoot.opacity = 1.0;
+                surfaceRoot.backdropBlurLevel = 0.0;
+                backdropScrim.opacity = 0.0;
+                backdropArriveAnim.restart();
+                if (lockSurface.isPrimary) {
+                    panelRoot.opacity = 0.0;
+                    panelRoot.scale = 0.96;
+                    panelLift.y = Math.round(24 * lockSurface.s);
+                    panelArriveAnim.restart();
+                }
+            }
 
             // Full-screen blurred backdrop (primary and secondary)
             Rectangle { anchors.fill: parent; color: Theme.panelBg }
@@ -197,7 +210,7 @@ WlSessionLock {
                 id: backdropScrim
                 anchors.fill: parent
                 color: Qt.rgba(12 / 255, 12 / 255, 12 / 255, 0.52)
-                opacity: 1
+                opacity: 0.0
             }
 
             // Secondary monitor: quiet clock + date over blurred backdrop
@@ -242,10 +255,10 @@ WlSessionLock {
                     width: lockSurface.panelW
                     height: lockSurface.panelH
                     anchors.centerIn: parent
-                    opacity: 1
-                    scale: 1.0
+                    opacity: 0.0
+                    scale: 0.96
                     transformOrigin: Item.Center
-                    transform: Translate { id: panelLift; y: 0 }
+                    transform: Translate { id: panelLift; y: Math.round(24 * lockSurface.s) }
 
                     Item {
                         id: panelClip
@@ -409,11 +422,9 @@ WlSessionLock {
                 target: sessionLock
                 function onLockedChanged() {
                     if (sessionLock.locked) {
-                        surfaceRoot.opacity = 1.0;
-                        backdropArriveAnim.restart();
+                        surfaceRoot.startArrival();
                         if (lockSurface.isPrimary) {
                             keyCapture.forceActiveFocus();
-                            panelArriveAnim.restart();
                         }
                     }
                 }
@@ -447,19 +458,16 @@ WlSessionLock {
 
         onIsPrimaryChanged: {
             if (isPrimary && sessionLock.locked && !sessionLock.unlockingAnim) {
-                surfaceRoot.opacity = 1.0;
+                surfaceRoot.startArrival();
                 keyCapture.forceActiveFocus();
-                panelArriveAnim.restart();
             }
         }
 
         Component.onCompleted: {
             if (sessionLock.locked) {
-                surfaceRoot.opacity = 1.0;
-                backdropArriveAnim.restart();
+                surfaceRoot.startArrival();
                 if (isPrimary) {
                     keyCapture.forceActiveFocus();
-                    panelArriveAnim.restart();
                 }
             }
         }
