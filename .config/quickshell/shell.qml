@@ -62,6 +62,7 @@ ShellRoot {
 
     TopBar { 
         screen: root.primaryScreen
+        visible: !LockService.hidingForLock
         focusedWs: hyprlandLogic.focusedWs
         displayedWs: hyprlandLogic.displayedWs
         occupiedWs: hyprlandLogic.occupiedWs
@@ -145,6 +146,8 @@ ShellRoot {
         screen: root.primaryScreen
     }
 
+    LockScreen { id: lockScreen }
+
     function activeMprisPlayer() {
         const players = Mpris.players.values;
         for (let i = 0; i < players.length; i++) {
@@ -180,5 +183,13 @@ ShellRoot {
             const target = root.activeMprisPlayer();
             if (target) target.previous();
         }
+    }
+
+    IpcHandler {
+        target: "lock"
+
+        function lock(): void { LockService.requestLock(); }
+        function unlock(): void { LockService.requestUnlock(); }
+        function isLocked(): bool { return LockService.locked; }
     }
 }
