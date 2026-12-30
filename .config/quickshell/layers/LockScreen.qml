@@ -129,7 +129,9 @@ WlSessionLock {
             }
             return !!(screen && target && screen.name === target.name);
         }
-        readonly property real s: Theme.uiScale
+        readonly property real s: (screen && screen.width > 0 && screen.height > 0)
+            ? Math.max(0.7, Math.min(screen.width / 2560, screen.height / 1440))
+            : Theme.uiScale
 
         readonly property real panelW: Math.round(width * 0.72)
         readonly property real panelH: Math.round(height * 0.70)
@@ -713,7 +715,9 @@ WlSessionLock {
                                 anchors.bottomMargin: lockSurface.cardPad
                                 height: lockSurface.forecastTileH
                                 spacing: lockSurface.gapSM
-                                visible: lockSurface.forecastCount > 0
+                                visible: (lockSurface.forecastCount > 0
+                                    && (weatherCard.height - (weatherMetricsRow.y + weatherMetricsRow.height)
+                                        - lockSurface.cardPad) >= Math.round(52 * lockSurface.s))
 
                                 Repeater {
                                     model: lockSurface.forecastItems
@@ -1366,6 +1370,10 @@ WlSessionLock {
 
                                             MouseArea {
                                                 anchors.fill: parent
+                                                enabled: lockSurface.mediaPlayer !== null
+                                                cursorShape: lockSurface.mediaPlayer !== null
+                                                    ? Qt.PointingHandCursor
+                                                    : Qt.ArrowCursor
                                                 onClicked: {
                                                     if (lockSurface.mediaPlayer) lockSurface.mediaPlayer.previous();
                                                 }
@@ -1400,6 +1408,10 @@ WlSessionLock {
 
                                             MouseArea {
                                                 anchors.fill: parent
+                                                enabled: lockSurface.mediaPlayer !== null
+                                                cursorShape: lockSurface.mediaPlayer !== null
+                                                    ? Qt.PointingHandCursor
+                                                    : Qt.ArrowCursor
                                                 onClicked: {
                                                     if (lockSurface.mediaPlayer) lockSurface.mediaPlayer.togglePlaying();
                                                 }
@@ -1428,6 +1440,10 @@ WlSessionLock {
 
                                             MouseArea {
                                                 anchors.fill: parent
+                                                enabled: lockSurface.mediaPlayer !== null
+                                                cursorShape: lockSurface.mediaPlayer !== null
+                                                    ? Qt.PointingHandCursor
+                                                    : Qt.ArrowCursor
                                                 onClicked: {
                                                     if (lockSurface.mediaPlayer) lockSurface.mediaPlayer.next();
                                                 }
@@ -1549,7 +1565,7 @@ WlSessionLock {
 
                                 Text {
                                     anchors.centerIn: parent
-                                    visible: LockService.avatarPath === ""
+                                    visible: avatarImage.status !== Image.Ready
                                     text: "󰀄"
                                     color: Theme.subtext
                                     font.family: Theme.fontFamily

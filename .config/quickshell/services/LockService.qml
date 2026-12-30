@@ -95,6 +95,7 @@ QtObject {
         statusMessage = '';
         failureCount = 0;
         resetTimer.stop();
+        resetTimer.interval = 4000;
     }
 
     function submit() {
@@ -178,15 +179,19 @@ QtObject {
                 root.statusMessage = 'Authentication failed';
                 root.failureCount += 1;
                 root.authFailed();
+                root.resetTimer.interval = 4000;
                 root.resetTimer.restart();
             } else if (result === PamResult.MaxTries) {
                 root.errorState = 'maxTries';
                 if (!root.statusMessage) root.statusMessage = 'Too many attempts';
                 root.authFailed();
+                root.resetTimer.interval = 10000;
+                root.resetTimer.restart();
             } else if (result === PamResult.Error) {
                 root.errorState = 'error';
                 if (!root.statusMessage) root.statusMessage = 'Authentication error';
                 root.authFailed();
+                root.resetTimer.interval = 4000;
                 root.resetTimer.restart();
             }
         }
