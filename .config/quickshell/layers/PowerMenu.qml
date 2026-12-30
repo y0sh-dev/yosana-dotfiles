@@ -51,7 +51,7 @@ PanelWindow {
             icon: "",
             color: Theme.fgSoft,
             desc: "Your screen will lock. Background sessions stay active. Press L or Enter to confirm.",
-            cmd: ["hyprlock"]
+            cmd: ["quickshell", "ipc", "call", "lock", "lock"]
         },
         {
             id: "logout",
