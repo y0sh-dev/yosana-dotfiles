@@ -295,6 +295,7 @@ WlSessionLock {
         Item {
             id: surfaceRoot
             anchors.fill: parent
+            property real backdropBlurLevel: 1.0
 
             // ── Full-screen blurred backdrop (primary and secondary) ────────
             Rectangle {
@@ -309,7 +310,7 @@ WlSessionLock {
                 layer.effect: MultiEffect {
                     id: backdropBlur
                     blurEnabled: true
-                    blur: 1.0
+                    blur: surfaceRoot.backdropBlurLevel
                     blurMax: 64
                     autoPaddingEnabled: false
                 }
@@ -1859,8 +1860,8 @@ WlSessionLock {
                 id: backdropArriveAnim
 
                 NumberAnimation {
-                    target: backdropBlur
-                    property: "blur"
+                    target: surfaceRoot
+                    property: "backdropBlurLevel"
                     from: 0.0
                     to: 1.0
                     duration: 420
@@ -1915,8 +1916,8 @@ WlSessionLock {
                 id: unlockAnim
 
                 NumberAnimation {
-                    target: backdropBlur
-                    property: "blur"
+                    target: surfaceRoot
+                    property: "backdropBlurLevel"
                     from: 1.0
                     to: 0.0
                     duration: 240
