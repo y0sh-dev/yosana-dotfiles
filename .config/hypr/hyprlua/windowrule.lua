@@ -410,10 +410,3 @@ hl.layer_rule({
     no_anim = true,
 })
 
--- 8. lock-curtain (Disable compositor layer animation for lockscreen curtain)
-hl.layer_rule({
-    name    = "lock-curtain-no-anim",
-    match   = { namespace = "^lock-curtain$" },
-    no_anim = true,
-})
-
