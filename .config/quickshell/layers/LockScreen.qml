@@ -165,7 +165,7 @@ WlSessionLock {
             return String(p).indexOf("file://") === 0 ? String(p) : "file://" + p;
         }
 
-        color: Theme.panelBg
+        color: "transparent"
 
         Item {
             id: surfaceRoot
@@ -186,8 +186,6 @@ WlSessionLock {
             }
 
             // Full-screen blurred backdrop (primary and secondary)
-            Rectangle { anchors.fill: parent; color: Theme.panelBg }
-
             Item {
                 id: backdropLayer
                 anchors.fill: parent
