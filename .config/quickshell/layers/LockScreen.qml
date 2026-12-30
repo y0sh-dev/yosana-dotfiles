@@ -60,7 +60,7 @@ WlSessionLock {
     }
 
     property var unlockTimer: Timer {
-        interval: 280
+        interval: 320
         repeat: false
         onTriggered: {
             sessionLock.unlockingAnim = false;
@@ -409,6 +409,7 @@ WlSessionLock {
                 target: sessionLock
                 function onLockedChanged() {
                     if (sessionLock.locked) {
+                        surfaceRoot.opacity = 1.0;
                         backdropArriveAnim.restart();
                         if (lockSurface.isPrimary) {
                             keyCapture.forceActiveFocus();
@@ -420,29 +421,33 @@ WlSessionLock {
 
             ParallelAnimation {
                 id: backdropArriveAnim
-                NumberAnimation { target: surfaceRoot; property: "backdropBlurLevel"; from: 0.0; to: 1.0; duration: 420; easing.type: Easing.OutCubic }
-                NumberAnimation { target: backdropScrim; property: "opacity"; from: 0.0; to: 1.0; duration: 380; easing.type: Easing.OutCubic }
+                NumberAnimation { target: surfaceRoot; property: "backdropBlurLevel"; from: 0.0; to: 1.0; duration: 680; easing.type: Easing.InOutCubic }
+                NumberAnimation { target: backdropScrim; property: "opacity"; from: 0.0; to: 1.0; duration: 600; easing.type: Easing.InOutCubic }
             }
 
-            ParallelAnimation {
+            SequentialAnimation {
                 id: panelArriveAnim
-                NumberAnimation { target: panelRoot; property: "opacity"; from: 0; to: 1; duration: 160; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.panelFadeInCurve }
-                NumberAnimation { target: panelLift; property: "y"; from: Math.round(28 * lockSurface.s); to: 0; duration: Theme.panelArriveDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.panelArriveCurve }
-                NumberAnimation { target: panelRoot; property: "scale"; from: 0.96; to: 1.0; duration: Theme.panelArriveDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.panelArriveCurve }
+                PauseAnimation { duration: 70 }
+                ParallelAnimation {
+                    NumberAnimation { target: panelRoot; property: "opacity"; from: 0.0; to: 1.0; duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.30, 0.04, 0.22, 1.0, 1.0, 1.0] }
+                    NumberAnimation { target: panelLift; property: "y"; from: Math.round(24 * lockSurface.s); to: 0; duration: 740; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.14, 0.72, 0.24, 1.0, 1.0, 1.0] }
+                    NumberAnimation { target: panelRoot; property: "scale"; from: 0.96; to: 1.0; duration: 740; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.14, 0.72, 0.24, 1.0, 1.0, 1.0] }
+                }
             }
 
             ParallelAnimation {
                 id: unlockAnim
-                NumberAnimation { target: surfaceRoot; property: "backdropBlurLevel"; from: 1.0; to: 0.0; duration: 240; easing.type: Easing.InQuad }
-                NumberAnimation { target: backdropScrim; property: "opacity"; from: 1.0; to: 0.0; duration: 240; easing.type: Easing.InQuad }
-                NumberAnimation { target: surfaceRoot; property: "opacity"; from: 1.0; to: 0.0; duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.panelFadeOutCurve }
-                NumberAnimation { target: panelRoot; property: "scale"; from: 1.0; to: 0.97; duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.panelFadeOutCurve }
-                NumberAnimation { target: panelLift; property: "y"; from: 0; to: Math.round(16 * lockSurface.s); duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.panelFadeOutCurve }
+                NumberAnimation { target: surfaceRoot; property: "backdropBlurLevel"; to: 0.0; duration: 320; easing.type: Easing.InCubic }
+                NumberAnimation { target: backdropScrim; property: "opacity"; to: 0.0; duration: 320; easing.type: Easing.InCubic }
+                NumberAnimation { target: surfaceRoot; property: "opacity"; to: 0.0; duration: 320; easing.type: Easing.InCubic }
+                NumberAnimation { target: panelRoot; property: "scale"; to: 0.97; duration: 320; easing.type: Easing.InCubic }
+                NumberAnimation { target: panelLift; property: "y"; to: Math.round(16 * lockSurface.s); duration: 320; easing.type: Easing.InCubic }
             }
         }
 
         onIsPrimaryChanged: {
-            if (isPrimary && sessionLock.locked) {
+            if (isPrimary && sessionLock.locked && !sessionLock.unlockingAnim) {
+                surfaceRoot.opacity = 1.0;
                 keyCapture.forceActiveFocus();
                 panelArriveAnim.restart();
             }
@@ -450,6 +455,7 @@ WlSessionLock {
 
         Component.onCompleted: {
             if (sessionLock.locked) {
+                surfaceRoot.opacity = 1.0;
                 backdropArriveAnim.restart();
                 if (isPrimary) {
                     keyCapture.forceActiveFocus();
