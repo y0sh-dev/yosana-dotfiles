@@ -236,7 +236,7 @@ WlSessionLock {
         readonly property real avatarSize: Math.round(116 * s)
         readonly property real avatarRadius: Math.round(22 * s)
         readonly property real avatarGlyphPx: Math.round(48 * s)
-        readonly property real plateWidth: Math.round(380 * s)
+        readonly property real plateWidth: Math.round(440 * s)
         readonly property real plateHeight: Math.round(60 * s)
         readonly property real plateRadius: plateHeight / 2
         readonly property real errorSlotHeight: Math.max(24, Math.round(24 * s))
@@ -309,7 +309,7 @@ WlSessionLock {
                 layer.effect: MultiEffect {
                     id: backdropBlur
                     blurEnabled: true
-                    blur: 0.0
+                    blur: 1.0
                     blurMax: 64
                     autoPaddingEnabled: false
                 }
@@ -523,64 +523,40 @@ WlSessionLock {
                                     }
                                 }
 
-                                Column {
+                                Rectangle {
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
-                                    spacing: Math.round(3 * lockSurface.s)
-
-                                    Rectangle {
-                                        width: weatherCityRow.implicitWidth + Math.round(20 * lockSurface.s)
-                                        height: Math.max(22, Math.round(28 * lockSurface.s))
-                                        radius: height / 2
-                                        color: Theme.cardInset
-
-                                        Row {
-                                            id: weatherCityRow
-                                            anchors.centerIn: parent
-                                            spacing: Math.round(5 * lockSurface.s)
-
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: "󰍎"
-                                                color: Theme.accent
-                                                font.family: Theme.fontFamily
-                                                font.pixelSize: lockSurface.weatherCityPx
-                                            }
-
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: WeatherService.currentRomaji
-                                                color: Theme.fgSoft
-                                                font.family: Theme.fontFamily
-                                                font.pixelSize: lockSurface.weatherCityPx
-                                                font.weight: Font.Bold
-                                            }
-                                        }
-                                    }
+                                    width: weatherCityRow.implicitWidth + Math.round(20 * lockSurface.s)
+                                    height: Math.max(22, Math.round(28 * lockSurface.s))
+                                    radius: height / 2
+                                    color: Theme.cardInset
 
                                     Row {
-                                        spacing: Math.round(8 * lockSurface.s)
+                                        id: weatherCityRow
+                                        anchors.centerIn: parent
+                                        spacing: Math.round(5 * lockSurface.s)
 
                                         Text {
-                                            text: "↑ " + WeatherService.maxTemp
-                                            color: Theme.fgSoft
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: "󰍎"
+                                            color: Theme.accent
                                             font.family: Theme.fontFamily
-                                            font.pixelSize: lockSurface.weatherMaxMinPx
-                                            font.weight: Font.Bold
+                                            font.pixelSize: lockSurface.weatherCityPx
                                         }
 
                                         Text {
-                                            text: "↓ " + WeatherService.minTemp
-                                            color: Theme.subtextDim
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: WeatherService.currentRomaji
+                                            color: Theme.fgSoft
                                             font.family: Theme.fontFamily
-                                            font.pixelSize: lockSurface.weatherMaxMinPx
+                                            font.pixelSize: lockSurface.weatherCityPx
                                             font.weight: Font.Bold
                                         }
                                     }
                                 }
                             }
 
-                            // Hero: large icon + hero temp + condition
+                            // Hero: icon + condition left, temp + max/min right
                             Item {
                                 id: weatherHero
                                 anchors.top: weatherHeader.bottom
@@ -589,41 +565,82 @@ WlSessionLock {
                                 anchors.right: parent.right
                                 anchors.leftMargin: lockSurface.cardPad
                                 anchors.rightMargin: lockSurface.cardPad + lockSurface.row1Inset
-                                height: Math.round(88 * lockSurface.s)
+                                height: Math.round(96 * lockSurface.s)
 
-                                Text {
-                                    id: weatherHeroIcon
+                                Row {
+                                    id: weatherHeroLeft
                                     anchors.left: parent.left
+                                    anchors.right: weatherHeroRight.left
+                                    anchors.rightMargin: lockSurface.gapSM
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: WeatherService.icon
-                                    color: Theme.accent
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: lockSurface.weatherIconPx
+                                    spacing: lockSurface.gapSM
+
+                                    Text {
+                                        id: weatherHeroIcon
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: WeatherService.icon
+                                        color: Theme.accent
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: lockSurface.weatherIconPx
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: Math.max(0, weatherHeroLeft.width - weatherHeroIcon.implicitWidth
+                                            - weatherHeroLeft.spacing)
+                                        elide: Text.ElideRight
+                                        text: WeatherService.desc
+                                        color: Theme.fgSoft
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: lockSurface.weatherDescPx
+                                        font.weight: Font.Bold
+                                    }
                                 }
 
-                                Text {
-                                    id: weatherHeroTemp
-                                    anchors.left: weatherHeroIcon.right
-                                    anchors.leftMargin: lockSurface.gapSM
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: WeatherService.temp
-                                    color: Theme.fgSoft
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: lockSurface.heroTempPx
-                                    font.weight: Font.Bold
-                                }
-
-                                Text {
-                                    anchors.left: weatherHeroTemp.right
-                                    anchors.leftMargin: lockSurface.gapMD
+                                Column {
+                                    id: weatherHeroRight
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
-                                    elide: Text.ElideRight
-                                    text: WeatherService.desc
-                                    color: Theme.fgSoft
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: lockSurface.weatherDescPx
-                                    font.weight: Font.Bold
+                                    spacing: Math.round(2 * lockSurface.s)
+                                    width: Math.max(weatherHeroTemp.implicitWidth, weatherMaxMinRow.implicitWidth)
+
+                                    Text {
+                                        id: weatherHeroTemp
+                                        width: parent.width
+                                        horizontalAlignment: Text.AlignRight
+                                        text: WeatherService.temp
+                                        color: Theme.fgSoft
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: lockSurface.heroTempPx
+                                        font.weight: Font.Bold
+                                    }
+
+                                    Item {
+                                        width: parent.width
+                                        height: weatherMaxMinRow.implicitHeight
+
+                                        Row {
+                                            id: weatherMaxMinRow
+                                            anchors.right: parent.right
+                                            spacing: Math.round(8 * lockSurface.s)
+
+                                            Text {
+                                                text: "↑ " + WeatherService.maxTemp
+                                                color: Theme.fgSoft
+                                                font.family: Theme.fontFamily
+                                                font.pixelSize: lockSurface.weatherMaxMinPx
+                                                font.weight: Font.Bold
+                                            }
+
+                                            Text {
+                                                text: "↓ " + WeatherService.minTemp
+                                                color: Theme.subtextDim
+                                                font.family: Theme.fontFamily
+                                                font.pixelSize: lockSurface.weatherMaxMinPx
+                                                font.weight: Font.Bold
+                                            }
+                                        }
+                                    }
                                 }
                             }
 
@@ -1057,39 +1074,99 @@ WlSessionLock {
                             }
 
                             Item {
-                                id: notifHero
+                                id: notifBody
                                 anchors.top: notifHeader.bottom
                                 anchors.topMargin: lockSurface.gapMD
+                                anchors.bottom: notifFooter.top
+                                anchors.bottomMargin: lockSurface.gapSM
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.leftMargin: lockSurface.cardPad
                                 anchors.rightMargin: lockSurface.cardPad + lockSurface.row2Inset
-                                height: notifCountText.implicitHeight
 
-                                Text {
-                                    id: notifCountText
+                                Item {
+                                    id: notifHero
                                     anchors.left: parent.left
-                                    anchors.top: parent.top
-                                    text: NotificationService.unreadCount
-                                    color: Theme.fgSoft
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: lockSurface.notifCountPx
-                                    font.weight: Font.Bold
-                                    font.features: ({ "tnum": 1 })
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: notifCountText.implicitWidth + lockSurface.gapSM
+                                        + notifUnitText.implicitWidth
+                                    height: notifCountText.implicitHeight
+
+                                    Text {
+                                        id: notifCountText
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        text: NotificationService.unreadCount
+                                        color: Theme.fgSoft
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: lockSurface.notifCountPx
+                                        font.weight: Font.Bold
+                                        font.features: ({ "tnum": 1 })
+                                    }
+
+                                    Text {
+                                        id: notifUnitText
+                                        anchors.left: notifCountText.right
+                                        anchors.leftMargin: lockSurface.gapSM
+                                        anchors.baseline: notifCountText.baseline
+                                        text: "unread"
+                                        color: Theme.subtextDim
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: lockSurface.notifUnitPx
+                                    }
                                 }
 
-                                Text {
-                                    anchors.left: notifCountText.right
-                                    anchors.leftMargin: lockSurface.gapSM
-                                    anchors.baseline: notifCountText.baseline
-                                    text: "unread"
-                                    color: Theme.subtextDim
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: lockSurface.notifUnitPx
+                                Column {
+                                    id: notifPills
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: Math.round(6 * lockSurface.s)
+
+                                    Rectangle {
+                                        anchors.right: parent.right
+                                        width: notifTotalText.implicitWidth + Math.round(20 * lockSurface.s)
+                                        height: Math.max(24, Math.round(28 * lockSurface.s))
+                                        radius: Math.round(10 * lockSurface.s)
+                                        color: Theme.cardInset
+
+                                        Text {
+                                            id: notifTotalText
+                                            anchors.centerIn: parent
+                                            text: "󰆉  " + (NotificationService.history
+                                                ? NotificationService.history.length : 0) + " total"
+                                            color: Theme.fgSoft
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: lockSurface.notifFooterPx
+                                            font.weight: Font.Bold
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        anchors.right: parent.right
+                                        width: notifModeText.implicitWidth + Math.round(20 * lockSurface.s)
+                                        height: Math.max(24, Math.round(28 * lockSurface.s))
+                                        radius: Math.round(10 * lockSurface.s)
+                                        color: Theme.cardInset
+
+                                        Text {
+                                            id: notifModeText
+                                            anchors.centerIn: parent
+                                            text: NotificationService.isDnd
+                                                ? "󰂛  Muted (DND)"
+                                                : "󰂚  Alerts On"
+                                            color: NotificationService.isDnd
+                                                ? Theme.accent
+                                                : Theme.fgSoft
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: lockSurface.notifFooterPx
+                                            font.weight: Font.Bold
+                                        }
+                                    }
                                 }
                             }
 
                             Text {
+                                id: notifFooter
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
@@ -1364,12 +1441,12 @@ WlSessionLock {
                             x: lockSurface.rightCoreX
                             width: lockSurface.rightCoreW
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: lockSurface.gapLG
+                            spacing: Math.round(14 * lockSurface.s)
 
                             // Date label + two-tone Hero Clock
                             Column {
                                 width: parent.width
-                                spacing: Math.round(6 * lockSurface.s)
+                                spacing: Math.round(4 * lockSurface.s)
 
                                 Text {
                                     width: parent.width
@@ -1423,15 +1500,20 @@ WlSessionLock {
                                 }
                             }
 
-                            // Avatar plate
-                            Rectangle {
-                                id: avatarBox
-                                x: Math.round((authColumn.width - width) / 2)
-                                width: lockSurface.avatarSize
-                                height: lockSurface.avatarSize
-                                radius: lockSurface.avatarRadius
-                                color: Theme.cardBg
-                                clip: true
+                            // Avatar plate (extra bottom pad opens breathing room above password)
+                            Item {
+                                width: parent.width
+                                height: avatarBox.height + Math.round(16 * lockSurface.s)
+
+                                Rectangle {
+                                    id: avatarBox
+                                    x: Math.round((authColumn.width - width) / 2)
+                                    y: 0
+                                    width: lockSurface.avatarSize
+                                    height: lockSurface.avatarSize
+                                    radius: lockSurface.avatarRadius
+                                    color: Theme.cardBg
+                                    clip: true
 
                                 Image {
                                     id: avatarImage
@@ -1440,9 +1522,12 @@ WlSessionLock {
                                     visible: LockService.avatarPath !== ""
                                     source: LockService.avatarPath !== "" ? "file://" + LockService.avatarPath : ""
                                     fillMode: Image.PreserveAspectCrop
+                                    smooth: true
+                                    mipmap: true
                                     asynchronous: true
                                     cache: true
                                     layer.enabled: visible
+                                    layer.smooth: true
                                     layer.effect: MultiEffect {
                                         maskEnabled: true
                                         maskSource: avatarImageMask
@@ -1486,6 +1571,7 @@ WlSessionLock {
                                     border.width: 1
                                     border.color: Qt.rgba(1, 1, 1, 0.06)
                                     z: 3
+                                }
                                 }
                             }
 
@@ -1542,10 +1628,10 @@ WlSessionLock {
 
                                     Item {
                                         id: plateField
-                                        anchors.left: lockLeadingIcon.right
-                                        anchors.right: submitButton.left
-                                        anchors.leftMargin: Math.round(10 * lockSurface.s)
-                                        anchors.rightMargin: Math.round(8 * lockSurface.s)
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.leftMargin: Math.round(62 * lockSurface.s)
+                                        anchors.rightMargin: Math.round(62 * lockSurface.s)
                                         anchors.verticalCenter: parent.verticalCenter
                                         height: parent.height
                                         clip: true
@@ -1553,6 +1639,7 @@ WlSessionLock {
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             width: parent.width
+                                            horizontalAlignment: Text.AlignHCenter
                                             elide: Text.ElideRight
                                             visible: LockService.authenticating
                                                 || LockService.errorState === "maxTries"
@@ -1568,6 +1655,7 @@ WlSessionLock {
                                         }
 
                                         Row {
+                                            anchors.horizontalCenter: parent.horizontalCenter
                                             anchors.verticalCenter: parent.verticalCenter
                                             visible: LockService.buffer.length > 0
                                                 && !LockService.authenticating
@@ -1751,6 +1839,7 @@ WlSessionLock {
                 function onUnlockingAnimChanged() {
                     if (sessionLock.unlockingAnim) {
                         panelArriveAnim.stop();
+                        backdropArriveAnim.stop();
                         unlockAnim.restart();
                     }
                 }
@@ -1760,18 +1849,21 @@ WlSessionLock {
                 target: sessionLock
 
                 function onLockedChanged() {
-                    if (sessionLock.locked && lockSurface.isPrimary) {
-                        keyCapture.forceActiveFocus();
-                        panelArriveAnim.restart();
+                    if (sessionLock.locked) {
+                        backdropArriveAnim.restart();
+                        if (lockSurface.isPrimary) {
+                            keyCapture.forceActiveFocus();
+                            panelArriveAnim.restart();
+                        }
                     }
                 }
             }
 
             ParallelAnimation {
-                id: panelArriveAnim
+                id: backdropArriveAnim
 
                 NumberAnimation {
-                    target: backdropLayer.layer.effect
+                    target: backdropBlur
                     property: "blur"
                     from: 0.0
                     to: 1.0
@@ -1787,6 +1879,10 @@ WlSessionLock {
                     duration: 380
                     easing.type: Easing.OutCubic
                 }
+            }
+
+            ParallelAnimation {
+                id: panelArriveAnim
 
                 NumberAnimation {
                     target: panelRoot
@@ -1823,7 +1919,7 @@ WlSessionLock {
                 id: unlockAnim
 
                 NumberAnimation {
-                    target: backdropLayer.layer.effect
+                    target: backdropBlur
                     property: "blur"
                     from: 1.0
                     to: 0.0
@@ -1891,9 +1987,12 @@ WlSessionLock {
         }
 
         Component.onCompleted: {
-            if (isPrimary && sessionLock.locked) {
-                keyCapture.forceActiveFocus();
-                panelArriveAnim.restart();
+            if (sessionLock.locked) {
+                backdropArriveAnim.restart();
+                if (isPrimary) {
+                    keyCapture.forceActiveFocus();
+                    panelArriveAnim.restart();
+                }
             }
         }
     }
