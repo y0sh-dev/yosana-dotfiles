@@ -209,11 +209,12 @@ QtObject {
     }
 
     property var avatarProc: Process {
-        command: ["sh", "-c", "[ -f \"/home/yukkkk1/.face\" ] && printf \"%s\" \"/home/yukkkk1/.face\" || ([ -f \"/home/yukkkk1/.face.icon\" ] && printf \"%s\" \"/home/yukkkk1/.face.icon\")"]
+        command: ["sh", "-c", "[ -f \"$HOME/Pictures/icons/qml_lock_a.jpg\" ] && printf \"%s\" \"$HOME/Pictures/icons/qml_lock_a.jpg\" || ([ -f \"$HOME/.face\" ] && printf \"%s\" \"$HOME/.face\" || ([ -f \"$HOME/.face.icon\" ] && printf \"%s\" \"$HOME/.face.icon\"))"]
         stdout: StdioCollector {
+            id: avatarCollector
             waitForEnd: true
             onStreamFinished: {
-                var p = (data || '').toString().trim();
+                var p = (avatarCollector.text || avatarCollector.data || '').toString().trim();
                 if (p.length > 0) root.avatarPath = p;
             }
         }
