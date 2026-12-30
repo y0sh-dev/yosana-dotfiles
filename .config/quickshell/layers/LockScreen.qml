@@ -585,7 +585,8 @@ WlSessionLock {
                                     }
 
                                     Text {
-                                        anchors.verticalCenter: parent.verticalCenter
+                                        anchors.bottom: weatherHeroIcon.bottom
+                                        anchors.bottomMargin: Math.round(10 * lockSurface.s)
                                         width: Math.max(0, weatherHeroLeft.width - weatherHeroIcon.implicitWidth
                                             - weatherHeroLeft.spacing)
                                         elide: Text.ElideRight
@@ -597,17 +598,15 @@ WlSessionLock {
                                     }
                                 }
 
-                                Column {
+                                Row {
                                     id: weatherHeroRight
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
-                                    spacing: Math.round(2 * lockSurface.s)
-                                    width: Math.max(weatherHeroTemp.implicitWidth, weatherMaxMinRow.implicitWidth)
+                                    spacing: Math.round(8 * lockSurface.s)
 
                                     Text {
                                         id: weatherHeroTemp
-                                        width: parent.width
-                                        horizontalAlignment: Text.AlignRight
+                                        anchors.bottom: weatherHeroRight.bottom
                                         text: WeatherService.temp
                                         color: Theme.fgSoft
                                         font.family: Theme.fontFamily
@@ -615,30 +614,27 @@ WlSessionLock {
                                         font.weight: Font.Bold
                                     }
 
-                                    Item {
-                                        width: parent.width
-                                        height: weatherMaxMinRow.implicitHeight
+                                    Column {
+                                        id: weatherMaxMinCol
+                                        anchors.bottom: weatherHeroRight.bottom
+                                        spacing: Math.round(4 * lockSurface.s)
 
-                                        Row {
-                                            id: weatherMaxMinRow
-                                            anchors.right: parent.right
-                                            spacing: Math.round(8 * lockSurface.s)
+                                        Text {
+                                            anchors.right: weatherMaxMinCol.right
+                                            text: "↑ " + WeatherService.maxTemp
+                                            color: Theme.fgSoft
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: lockSurface.weatherMaxMinPx
+                                            font.weight: Font.Bold
+                                        }
 
-                                            Text {
-                                                text: "↑ " + WeatherService.maxTemp
-                                                color: Theme.fgSoft
-                                                font.family: Theme.fontFamily
-                                                font.pixelSize: lockSurface.weatherMaxMinPx
-                                                font.weight: Font.Bold
-                                            }
-
-                                            Text {
-                                                text: "↓ " + WeatherService.minTemp
-                                                color: Theme.subtextDim
-                                                font.family: Theme.fontFamily
-                                                font.pixelSize: lockSurface.weatherMaxMinPx
-                                                font.weight: Font.Bold
-                                            }
+                                        Text {
+                                            anchors.right: weatherMaxMinCol.right
+                                            text: "↓ " + WeatherService.minTemp
+                                            color: Theme.subtextDim
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: lockSurface.weatherMaxMinPx
+                                            font.weight: Font.Bold
                                         }
                                     }
                                 }

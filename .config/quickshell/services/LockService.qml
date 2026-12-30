@@ -209,7 +209,7 @@ QtObject {
     }
 
     property var avatarProc: Process {
-        command: ["sh", "-c", "[ -f \"$HOME/Pictures/icons/qml_lock_a.jpg\" ] && printf \"%s\" \"$HOME/Pictures/icons/qml_lock_a.jpg\" || ([ -f \"$HOME/.face\" ] && printf \"%s\" \"$HOME/.face\" || ([ -f \"$HOME/.face.icon\" ] && printf \"%s\" \"$HOME/.face.icon\"))"]
+        command: ["sh", "-c", "[ -f \"$HOME/Pictures/icons/qml_lock_b.jpg\" ] && printf \"%s\" \"$HOME/Pictures/icons/qml_lock_b.jpg\" || ([ -f \"$HOME/.face\" ] && printf \"%s\" \"$HOME/.face\" || ([ -f \"$HOME/.face.icon\" ] && printf \"%s\" \"$HOME/.face.icon\"))"]
         stdout: StdioCollector {
             id: avatarCollector
             waitForEnd: true
