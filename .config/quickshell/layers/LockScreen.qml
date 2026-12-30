@@ -419,10 +419,10 @@ WlSessionLock {
                             }
 
                             Item {
-                                x: -panelRoot.x
-                                y: -panelRoot.y
-                                width: lockSurface.width
-                                height: lockSurface.height
+                                x: lockSurface.bottomSplitX
+                                y: 0
+                                width: Math.max(0, lockSurface.panelW - lockSurface.bottomSplitX)
+                                height: lockSurface.panelH
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
                                     blurEnabled: true
