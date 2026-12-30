@@ -60,7 +60,7 @@ WlSessionLock {
     }
 
     property var unlockTimer: Timer {
-        interval: 320
+        interval: 490
         repeat: false
         onTriggered: {
             sessionLock.unlockingAnim = false;
@@ -446,11 +446,11 @@ WlSessionLock {
 
             ParallelAnimation {
                 id: unlockAnim
-                NumberAnimation { target: surfaceRoot; property: "backdropBlurLevel"; to: 0.0; duration: 320; easing.type: Easing.InCubic }
-                NumberAnimation { target: backdropScrim; property: "opacity"; to: 0.0; duration: 320; easing.type: Easing.InCubic }
-                NumberAnimation { target: surfaceRoot; property: "opacity"; to: 0.0; duration: 320; easing.type: Easing.InCubic }
-                NumberAnimation { target: panelRoot; property: "scale"; to: 0.97; duration: 320; easing.type: Easing.InCubic }
-                NumberAnimation { target: panelLift; property: "y"; to: Math.round(16 * lockSurface.s); duration: 320; easing.type: Easing.InCubic }
+                NumberAnimation { target: surfaceRoot; property: "backdropBlurLevel"; to: 0.0; duration: 460; easing.type: Easing.OutCubic }
+                NumberAnimation { target: backdropScrim; property: "opacity"; to: 0.0; duration: 440; easing.type: Easing.OutCubic }
+                NumberAnimation { target: surfaceRoot; property: "opacity"; to: 0.0; duration: 440; easing.type: Easing.OutCubic }
+                NumberAnimation { target: panelRoot; property: "scale"; to: 0.97; duration: 420; easing.type: Easing.OutCubic }
+                NumberAnimation { target: panelLift; property: "y"; to: Math.round(18 * lockSurface.s); duration: 420; easing.type: Easing.OutCubic }
             }
         }
 
