@@ -187,7 +187,7 @@ WlSessionLock {
 
         readonly property real weatherIconPx: Math.round(80 * s)
         readonly property real heroTempPx: Math.round(74 * s)
-        readonly property real weatherDescPx: Math.round(22 * s)
+        readonly property real weatherDescPx: Math.round(28 * s)
         readonly property real weatherStatsPx: Math.max(12, Math.round(16 * s))
         readonly property real weatherMaxMinPx: Math.max(12, Math.round(15 * s))
         readonly property real weatherMetricPx: Math.max(12, Math.round(14 * s))
