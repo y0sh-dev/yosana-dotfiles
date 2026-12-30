@@ -587,7 +587,7 @@ WlSessionLock {
 
                                     Text {
                                         anchors.bottom: weatherHeroIcon.bottom
-                                        anchors.bottomMargin: Math.round(10 * lockSurface.s)
+                                        anchors.bottomMargin: Math.round(18 * lockSurface.s)
                                         width: Math.max(0, weatherHeroLeft.width - weatherHeroIcon.implicitWidth
                                             - weatherHeroLeft.spacing)
                                         elide: Text.ElideRight
@@ -603,11 +603,11 @@ WlSessionLock {
                                     id: weatherHeroRight
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
-                                    spacing: Math.round(8 * lockSurface.s)
+                                    spacing: Math.round(16 * lockSurface.s)
 
                                     Text {
                                         id: weatherHeroTemp
-                                        anchors.bottom: weatherHeroRight.bottom
+                                        anchors.verticalCenter: parent.verticalCenter
                                         text: WeatherService.temp
                                         color: Theme.fgSoft
                                         font.family: Theme.fontFamily
@@ -615,13 +615,17 @@ WlSessionLock {
                                         font.weight: Font.Bold
                                     }
 
-                                    Column {
-                                        id: weatherMaxMinCol
-                                        anchors.bottom: weatherHeroRight.bottom
-                                        spacing: Math.round(4 * lockSurface.s)
+                                    Item {
+                                        id: weatherMaxMinBox
+                                        width: Math.max(maxText.implicitWidth, minText.implicitWidth)
+                                        height: Math.round(56 * lockSurface.s)
+                                        anchors.bottom: weatherHeroTemp.bottom
+                                        anchors.bottomMargin: Math.round(18 * lockSurface.s)
 
                                         Text {
-                                            anchors.right: weatherMaxMinCol.right
+                                            id: maxText
+                                            anchors.top: parent.top
+                                            anchors.right: parent.right
                                             text: "↑ " + WeatherService.maxTemp
                                             color: Theme.fgSoft
                                             font.family: Theme.fontFamily
@@ -630,7 +634,9 @@ WlSessionLock {
                                         }
 
                                         Text {
-                                            anchors.right: weatherMaxMinCol.right
+                                            id: minText
+                                            anchors.bottom: parent.bottom
+                                            anchors.right: parent.right
                                             text: "↓ " + WeatherService.minTemp
                                             color: Theme.subtextDim
                                             font.family: Theme.fontFamily
