@@ -18,19 +18,8 @@ QtObject {
     property string statusMessage: ''
     property int failureCount: 0
     property string wallpaperPath: ''
-    property bool isLiveWallpaper: false
-    property bool curtainVisible: false
     property var outputWallpapers: ({})
     property string avatarPath: ''
-    property var savedWorkspaces: ({})
-    property string savedFocusedMonitor: ''
-    property bool hidingForLock: false
-    property bool _lockPending: false
-    property bool _hopStarted: false
-    property bool _savedParsed: false
-    property bool _probeApplied: false
-    property string _animDisableCmd: "hyprctl eval 'hl.animation({ leaf = \"workspaces\", enabled = false }); hl.animation({ leaf = \"workspacesIn\", enabled = false }); hl.animation({ leaf = \"workspacesOut\", enabled = false })'"
-    property string _animRestoreCmd: "hyprctl eval 'hl.animation({ leaf = \"workspaces\", enabled = true, speed = 4.4, bezier = \"railSlide\", style = \"slide\" }); hl.animation({ leaf = \"workspacesIn\", enabled = true, speed = 4.4, bezier = \"trainArrive\", style = \"slidefade 10%\" }); hl.animation({ leaf = \"workspacesOut\", enabled = true, speed = 3.2, bezier = \"trainDepart\", style = \"slidefade 10%\" })'"
 
     signal lockRequested()
     signal unlockRequested()
@@ -46,194 +35,43 @@ QtObject {
         if (p.length > 0) wallpaperPath = p;
     }
 
-    function _shellQuote(value) {
-        return "'" + String(value).replace(/'/g, "'\\''") + "'";
-    }
-
-    function _workspaceArg(value) {
-        var v = String(value);
-        if (/^-?[0-9]+$/.test(v)) return v;
-        if (v.indexOf('name:') === 0 || v.indexOf('special:') === 0) return v;
-        return 'name:' + v;
-    }
-
-    function _luaString(value) {
-        return JSON.stringify(String(value));
-    }
-
-    function _luaWorkspaceExpr(value) {
-        var v = String(value);
-        if (/^-?[0-9]+$/.test(v)) return v;
-        if (v.indexOf('name:') === 0 || v.indexOf('special:') === 0) return _luaString(v);
-        return _luaString('name:' + v);
-    }
-
-    function _applyMonitorJson(raw) {
-        if (_savedParsed) return;
-        _savedParsed = true;
-        var list = null;
-        try {
-            list = JSON.parse((raw || '').toString());
-        } catch (e) {
-            list = null;
-        }
-        if (!Array.isArray(list)) return;
-        var saved = {};
-        var focused = '';
-        for (var i = 0; i < list.length; i++) {
-            var item = list[i];
-            if (!item || !item.name) continue;
-            var ws = item.activeWorkspace || {};
-            var wsName = (ws.name !== undefined && ws.name !== null) ? String(ws.name) : '';
-            var value = wsName.length > 0
-                ? wsName
-                : (ws.id !== undefined && ws.id !== null ? String(ws.id) : '');
-            if (value.indexOf('lock-bg-') === 0) continue;
-            if (value.length === 0) continue;
-            saved[String(item.name)] = value;
-            if (item.focused) focused = String(item.name);
-        }
-        savedWorkspaces = saved;
-        savedFocusedMonitor = focused;
-    }
-
-    function _startHop() {
-        if (_hopStarted || !_lockPending) return;
-        _hopStarted = true;
-        console.debug('LockService: hopping monitors', JSON.stringify(savedWorkspaces));
-        var names = Object.keys(savedWorkspaces || {});
-        if (names.length === 0) {
-            _scheduleLock();
-            return;
-        }
-        var parts = [];
-        for (var i = 0; i < names.length; i++) {
-            var name = String(names[i]);
-            var mon = 'hl.dsp.focus({ monitor = ' + _luaString(name) + ' })';
-            var ws = 'hl.dsp.focus({ workspace = ' + _luaString('name:lock-bg-' + name) + ' })';
-            parts.push('hyprctl dispatch ' + _shellQuote(mon)
-                + ' && hyprctl dispatch ' + _shellQuote(ws));
-        }
-        if (hopProc.running) hopProc.running = false;
-        var script = "trap " + _shellQuote(_animRestoreCmd + " >/dev/null 2>&1 || true") + " EXIT; "
-            + _animDisableCmd + " >/dev/null 2>&1 || true; "
-            + parts.join('; ')
-            + "; sleep 0.03";
-        hopProc.command = ['sh', '-c', script];
-        hopProc.running = true;
-    }
-
-    function _scheduleLock() {
-        if (!_lockPending) return;
-        lockDelayTimer.restart();
-    }
-
     function _applyWallpaperProbe(raw) {
-        if (_probeApplied) return;
-        _probeApplied = true;
-
         var parsed = null;
         try {
             parsed = JSON.parse((raw || '').toString());
         } catch (e) {
             parsed = null;
         }
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
 
         var map = {};
-        var list = [];
-        var outputs = parsed && Array.isArray(parsed.outputs) ? parsed.outputs : [];
-        for (var i = 0; i < outputs.length; i++) {
-            var item = outputs[i];
-            if (!item || !item.name) continue;
-            var name = String(item.name);
-            var path = (item.path !== undefined && item.path !== null) ? String(item.path) : '';
-            var type = (item.type !== undefined && item.type !== null && String(item.type).length > 0)
-                ? String(item.type)
-                : 'static';
-            map[name] = { path: path, type: type };
-            list.push({ name: name, path: path, type: type });
+        var names = Object.keys(parsed);
+        for (var i = 0; i < names.length; i++) {
+            var name = String(names[i]);
+            var path = parsed[names[i]];
+            if (name.length === 0 || path === undefined || path === null) continue;
+            var p = String(path);
+            if (p.length > 0) map[name] = p;
         }
+        if (names.length === 0 && Object.keys(map).length === 0) return;
+
         outputWallpapers = map;
 
-        var live = false;
-        for (var j = 0; j < list.length; j++) {
-            if (list[j].type && list[j].type !== 'static') {
-                live = true;
-                break;
-            }
+        var primary = map['DP-1'];
+        if (!primary) {
+            var order = Object.keys(map);
+            if (order.length > 0) primary = map[order[0]];
         }
-        isLiveWallpaper = live;
-
-        var primary = null;
-        for (var k = 0; k < list.length; k++) {
-            if (list[k].name === 'DP-1') {
-                primary = list[k];
-                break;
-            }
-        }
-        if (!primary && list.length > 0) primary = list[0];
-        if (primary && primary.path.length > 0) wallpaperPath = primary.path;
-
-        console.debug('LockService: probe', isLiveWallpaper ? 'live' : 'static', wallpaperPath);
-
-        if (!_lockPending) return;
-        if (!isLiveWallpaper) {
-            _lockPending = false;
-            hidingForLock = true;
-            locked = true;
-            lockRequested();
-        } else {
-            curtainVisible = true;
-            curtainTimer.restart();
-        }
-    }
-
-    function restoreWorkspaces() {
-        console.debug('LockService: restoring monitors', JSON.stringify(savedWorkspaces));
-        var names = Object.keys(savedWorkspaces || {});
-        if (names.length > 0) {
-            var parts = [];
-            for (var i = 0; i < names.length; i++) {
-                var name = String(names[i]);
-                var mon = 'hl.dsp.focus({ monitor = ' + _luaString(name) + ' })';
-                var ws = 'hl.dsp.focus({ workspace = ' + _luaWorkspaceExpr(savedWorkspaces[name]) + ' })';
-                parts.push('hyprctl dispatch ' + _shellQuote(mon)
-                    + ' && hyprctl dispatch ' + _shellQuote(ws));
-            }
-            if (savedFocusedMonitor.length > 0) {
-                var refocus = 'hl.dsp.focus({ monitor = ' + _luaString(savedFocusedMonitor) + ' })';
-                parts.push('hyprctl dispatch ' + _shellQuote(refocus));
-            }
-            var script = "trap " + _shellQuote(_animRestoreCmd + " >/dev/null 2>&1 || true") + " EXIT; "
-                + _animDisableCmd + " >/dev/null 2>&1 || true; "
-                + parts.join('; ')
-                + "; sleep 0.02";
-            restoreWsProc.command = ['sh', '-c', script];
-            restoreWsProc.running = true;
-        }
-        savedWorkspaces = ({});
-        savedFocusedMonitor = '';
+        if (primary && String(primary).length > 0) wallpaperPath = String(primary);
     }
 
     function finishUnlock() {
         locked = false;
         unlocking = false;
-        hidingForLock = false;
-        curtainVisible = false;
-        _lockPending = false;
-        curtainTimer.stop();
-        lockDelayTimer.stop();
-        if (Object.keys(savedWorkspaces || {}).length > 0) restoreWorkspaces();
     }
 
     function requestLock() {
-        if (locked || _lockPending) return;
-        _lockPending = true;
-        _hopStarted = false;
-        _savedParsed = false;
-        _probeApplied = false;
-        hidingForLock = true;
-        curtainVisible = false;
+        if (locked) return;
         buffer = '';
         errorState = '';
         statusMessage = '';
@@ -241,13 +79,10 @@ QtObject {
         unlocking = false;
         resetTimer.stop();
         refreshWallpaper();
-        savedWorkspaces = ({});
-        savedFocusedMonitor = '';
-        curtainTimer.stop();
-        lockDelayTimer.stop();
-        if (saveWsProc.running) saveWsProc.running = false;
         if (wallpaperProbeProc.running) wallpaperProbeProc.running = false;
         wallpaperProbeProc.running = true;
+        locked = true;
+        lockRequested();
     }
 
     function requestUnlock() {
@@ -308,14 +143,6 @@ QtObject {
         } else {
             if (passwd.active) passwd.abort();
             resetState();
-            curtainVisible = false;
-            hidingForLock = false;
-            _lockPending = false;
-            curtainTimer.stop();
-            lockDelayTimer.stop();
-            if (Object.keys(savedWorkspaces || {}).length > 0) {
-                restoreWorkspaces();
-            }
         }
     }
 
@@ -393,7 +220,7 @@ QtObject {
     }
 
     property var wallpaperProbeProc: Process {
-        command: ["skwd-helm", "current", "--json"]
+        command: ["sh", "-c", "skwd-helm current --json | python3 -c 'import json,os,sys\nd=json.load(sys.stdin)\nout={}\nfor o in d.get(\"outputs\",[]):\n n=o.get(\"name\") or \"\"\n if not n: continue\n t=o.get(\"type\") or \"static\"\n p=o.get(\"path\") or \"\"\n wid=o.get(\"we_id\")\n r=\"\"\n if t==\"static\" and p and os.path.exists(os.path.expanduser(p)):\n  r=os.path.expanduser(p)\n elif t==\"we\" and wid:\n  base=os.path.expanduser(\"~/.local/share/Steam/steamapps/workshop/content/431960/\"+str(wid))\n  for ext in (\"jpg\",\"jpeg\",\"png\",\"webp\"):\n   c=base+\"/preview.\"+ext\n   if os.path.exists(c):\n    r=c\n    break\n elif p and os.path.exists(os.path.expanduser(p)):\n  r=os.path.expanduser(p)\n if r: out[n]=r\nprint(json.dumps(out))'"]
         stdout: StdioCollector {
             id: wallpaperProbeCollector
             waitForEnd: true
@@ -401,63 +228,6 @@ QtObject {
                 root._applyWallpaperProbe((wallpaperProbeCollector.text || wallpaperProbeCollector.data || '').toString());
             }
         }
-        onExited: function(exitCode, exitStatus) {
-            if (!root._probeApplied) {
-                root._applyWallpaperProbe((wallpaperProbeCollector.text || wallpaperProbeCollector.data || '').toString());
-            }
-        }
-    }
-
-    property var curtainTimer: Timer {
-        interval: 60
-        repeat: false
-        onTriggered: {
-            if (!root._lockPending) return;
-            if (root.saveWsProc.running) root.saveWsProc.running = false;
-            root.saveWsProc.running = true;
-        }
-    }
-
-    property var saveWsProc: Process {
-        command: ["hyprctl", "-j", "monitors"]
-        stdout: StdioCollector {
-            id: saveWsCollector
-            waitForEnd: true
-            onStreamFinished: {
-                root._applyMonitorJson((saveWsCollector.text || saveWsCollector.data || "").toString());
-                root._startHop();
-            }
-        }
-        onExited: function(exitCode, exitStatus) {
-            if (!root._hopStarted) {
-                root._applyMonitorJson((saveWsCollector.text || saveWsCollector.data || "").toString());
-                root._startHop();
-            }
-        }
-    }
-
-    property var hopProc: Process {
-        command: ["sh", "-c", "true"]
-        onExited: function(exitCode, exitStatus) {
-            if (exitCode !== 0) console.debug('LockService: hop exited', exitCode);
-            root._scheduleLock();
-        }
-    }
-
-    property var lockDelayTimer: Timer {
-        interval: 32
-        repeat: false
-        onTriggered: {
-            if (!root._lockPending) return;
-            root._lockPending = false;
-            root.curtainVisible = false;
-            root.locked = true;
-            root.lockRequested();
-        }
-    }
-
-    property var restoreWsProc: Process {
-        command: ["sh", "-c", "true"]
     }
 
     property var lockedCheckProc: Process {
@@ -474,6 +244,7 @@ QtObject {
     Component.onCompleted: {
         refreshWallpaper();
         avatarProc.running = true;
+        wallpaperProbeProc.running = true;
         lockedCheckProc.running = true;
     }
 }

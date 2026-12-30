@@ -17,29 +17,6 @@ WlSessionLock {
 
     locked: LockService.locked
 
-    property var lockCurtain: Variants {
-        model: Quickshell.screens
-        delegate: PanelWindow {
-            required property var modelData
-            screen: modelData
-            visible: LockService.curtainVisible && !LockService.locked
-
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "lock-curtain"
-            WlrLayershell.exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-
-            color: Theme.panelBg
-        }
-    }
-
     property var screencopyPreload: Loader {
         asynchronous: true
         active: true
@@ -305,10 +282,9 @@ WlSessionLock {
         readonly property string xrayWallpaperSource: {
             var map = LockService.outputWallpapers || {};
             var name = screen && screen.name ? String(screen.name) : "";
-            var entry = name.length > 0 ? map[name] : null;
-            var p = entry && entry.path ? String(entry.path) : LockService.wallpaperPath;
+            var p = (name.length > 0 && map[name]) ? map[name] : LockService.wallpaperPath;
             if (!p) return "";
-            return p.indexOf("file://") === 0 ? p : "file://" + p;
+            return String(p).indexOf("file://") === 0 ? String(p) : "file://" + p;
         }
 
         color: Theme.panelBg
@@ -457,17 +433,10 @@ WlSessionLock {
 
                                 Image {
                                     anchors.fill: parent
-                                    visible: !LockService.isLiveWallpaper
-                                    source: LockService.isLiveWallpaper ? "" : lockSurface.xrayWallpaperSource
+                                    source: lockSurface.xrayWallpaperSource
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
                                     cache: true
-                                }
-
-                                ScreencopyView {
-                                    anchors.fill: parent
-                                    visible: LockService.isLiveWallpaper
-                                    captureSource: LockService.isLiveWallpaper ? lockSurface.screen : null
                                 }
                             }
 

@@ -62,7 +62,6 @@ ShellRoot {
 
     TopBar { 
         screen: root.primaryScreen
-        visible: !LockService.hidingForLock
         focusedWs: hyprlandLogic.focusedWs
         displayedWs: hyprlandLogic.displayedWs
         occupiedWs: hyprlandLogic.occupiedWs
