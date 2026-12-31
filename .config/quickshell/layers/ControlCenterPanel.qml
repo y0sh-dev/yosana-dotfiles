@@ -510,6 +510,7 @@ PanelWindow {
             border.width: 0
 
             RowLayout {
+                id: tabsRow
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
                 height: controlRoot.tabHeight
@@ -552,13 +553,14 @@ PanelWindow {
 
                         Rectangle {
                             visible: tabBlock.active
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: Math.round(Theme.spaceXS * Theme.uiScale)
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: Math.round(22 * Theme.uiScale)
-                            height: Math.max(2, Math.round(2 * Theme.uiScale))
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: tabBlock.radius
+                            anchors.rightMargin: tabBlock.radius
+                            height: 1
                             radius: 0
-                            color: Theme.accent
+                            color: Theme.cardHighlightTop
                             border.width: 0
                         }
 
@@ -574,6 +576,34 @@ PanelWindow {
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            // Sliding orthogonal underline tracking the active tab block
+            Rectangle {
+                id: tabIndicator
+                readonly property int activeIndex: {
+                    const tabs = ["MAIN", "CAPTURE", "LOOK", "TOOLS", "AI"];
+                    const idx = tabs.indexOf(controlRoot.activeTab);
+                    return idx < 0 ? 0 : idx;
+                }
+                width: Math.round(22 * Theme.uiScale)
+                height: Math.max(2, Math.round(2 * Theme.uiScale))
+                radius: 0
+                color: Theme.accent
+                border.width: 0
+                x: tabsRow.x
+                    + tabIndicator.activeIndex * (controlRoot.tabBlockWidth + controlRoot.tabGap)
+                    + Math.round((controlRoot.tabBlockWidth - tabIndicator.width) / 2)
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                Behavior on x {
+                    NumberAnimation {
+                        duration: 200
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.railSlideCurve
                     }
                 }
             }
@@ -747,6 +777,19 @@ PanelWindow {
                         editRowHeight: controlRoot.editRowHeight
                     }
                 }
+            }
+
+            // Top 1px reflected highlight (inset by radius so corners stay clean)
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: mainContainer.radius
+                anchors.rightMargin: mainContainer.radius
+                height: 1
+                radius: 0
+                color: Theme.cardHighlightTop
+                border.width: 0
             }
         }
     }
