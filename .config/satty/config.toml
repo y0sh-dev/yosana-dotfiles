@@ -1,5 +1,6 @@
 [general]
 early-exit = true
 
-copy-command = "y4p store image/png"
+# Disabled: satty's GTK clipboard copy is already captured by the y4p daemon as a smaller sRGB/cICP PNG; keeping copy-command duplicates it as a larger orNT PNG.
+# copy-command = "y4p store image/png"
 output-filename = "~/Pictures/screenshots/screenshot-%Y%m%d%H%M%S.png"
