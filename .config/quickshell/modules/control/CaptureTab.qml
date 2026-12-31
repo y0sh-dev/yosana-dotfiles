@@ -213,6 +213,18 @@ Item {
                         }
                     }
 
+                    Text {
+                        visible: ControlCenterService.shotMode === "window"
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.leftMargin: Math.round(Theme.spaceSM * captureTabRoot.unit)
+                        text: "WIN"
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: captureTabRoot.captionPx
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                    }
+
                     Rectangle {
                         id: shotWindowButton
                         visible: ControlCenterService.shotMode === "window"
@@ -231,24 +243,6 @@ Item {
                             anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
                             anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
                             spacing: Math.round(Theme.spaceXS * Theme.uiScale)
-
-                            Text {
-                                Layout.alignment: Qt.AlignVCenter
-                                text: "󰖯"
-                                color: Theme.subtextDim
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.max(12, Math.round(14 * Theme.uiScale))
-                            }
-
-                            Text {
-                                Layout.alignment: Qt.AlignVCenter
-                                text: "WIN"
-                                color: Theme.subtextDim
-                                font.family: Theme.fontFamily
-                                font.pixelSize: captureTabRoot.captionPx
-                                font.weight: Font.DemiBold
-                                font.letterSpacing: 0.8
-                            }
 
                             Text {
                                 Layout.fillWidth: true
