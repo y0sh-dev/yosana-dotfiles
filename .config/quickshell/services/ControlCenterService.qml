@@ -53,6 +53,8 @@ QtObject {
     property string shotMode: "region"
     property int shotDelay: 0
     property string shotOutput: "edit"
+    property string shotWindowAddress: ""
+    property var shotWindows: []
 
     // Capture studio states (C2-4 Record)
     property string recordMode: "region"
@@ -350,7 +352,7 @@ QtObject {
     function runScreenshot() {
         const script = [
             "sleep 0.25",
-            "mode=\"$1\"; delay=\"$2\"; output=\"$3\"",
+            "mode=\"$1\"; delay=\"$2\"; output=\"$3\"; win_addr=\"$4\"",
             "mkdir -p \"$HOME/Pictures/Screenshots\" || exit 1",
             "geo=\"\"",
             "case \"$mode\" in",
@@ -360,8 +362,13 @@ QtObject {
             "    [ -z \"$geo\" ] && exit 0",
             "    ;;",
             "  window)",
-            "    geo=$(hyprctl activewindow -j 2>/dev/null | jq -r 'select(.at != null and .size != null) | \"\\(.at[0]),\\(.at[1]) \\(.size[0])x\\(.size[1])\"' 2>/dev/null) || exit 0",
-            "    [ -z \"$geo\" ] || [ \"$geo\" = \"null\" ] && exit 0",
+            "    if [ -n \"$win_addr\" ]; then",
+            "      geo=$(hyprctl clients -j 2>/dev/null | jq -r --arg addr \"$win_addr\" '.[] | select(.address == $addr) | select(.at != null and .size != null) | \"\\(.at[0]),\\(.at[1]) \\(.size[0])x\\(.size[1])\"' 2>/dev/null | head -n1) || exit 0",
+            "    fi",
+            "    if [ -z \"$geo\" ] || [ \"$geo\" = \"null\" ]; then",
+            "      geo=$(hyprctl activewindow -j 2>/dev/null | jq -r 'select(.at != null and .size != null) | \"\\(.at[0]),\\(.at[1]) \\(.size[0])x\\(.size[1])\"' 2>/dev/null) || exit 0",
+            "      [ -z \"$geo\" ] || [ \"$geo\" = \"null\" ] && exit 0",
+            "    fi",
             "    ;;",
             "esac",
             "if [ \"$delay\" -gt 0 ] 2>/dev/null; then sleep \"$delay\"; fi",
@@ -384,7 +391,58 @@ QtObject {
             "esac"
         ].join("\n");
         closeRequested();
-        Quickshell.execDetached(["sh", "-c", script, "_", shotMode, String(shotDelay), shotOutput]);
+        const winAddr = /^0x[0-9a-fA-F]+$/.test(shotWindowAddress) ? shotWindowAddress : "";
+        Quickshell.execDetached(["sh", "-c", script, "_", shotMode, String(shotDelay), shotOutput, winAddr]);
+    }
+
+    function refreshShotWindows() {
+        if (!windowListProc.running) windowListProc.running = true;
+    }
+
+    function setShotWindowAddress(address) {
+        shotWindowAddress = (address && /^0x[0-9a-fA-F]+$/.test(address)) ? address : "";
+    }
+
+    property var windowListProc: Process {
+        command: ["hyprctl", "clients", "-j"]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                var list = [];
+                try {
+                    const parsed = JSON.parse((data || "").toString());
+                    if (Array.isArray(parsed)) {
+                        list = parsed.filter(function(c) {
+                            return c && c.mapped === true && c.hidden !== true
+                                && Array.isArray(c.at) && Array.isArray(c.size)
+                                && c.size[0] > 0 && c.size[1] > 0;
+                        }).sort(function(a, b) {
+                            var fa = (typeof a.focusHistoryID === "number") ? a.focusHistoryID : 9999;
+                            var fb = (typeof b.focusHistoryID === "number") ? b.focusHistoryID : 9999;
+                            return fa - fb;
+                        }).map(function(c) {
+                            var cls = c.class || "";
+                            var title = c.title || "";
+                            return {
+                                address: c.address || "",
+                                appClass: cls,
+                                title: title,
+                                workspace: (c.workspace && c.workspace.name) ? c.workspace.name : "",
+                                label: (cls ? cls + " — " : "") + (title || cls || "Window")
+                            };
+                        });
+                    }
+                } catch (e) {
+                    list = [];
+                }
+                ctrl.shotWindows = list;
+                if (ctrl.shotWindowAddress !== "" && !list.some(function(w) {
+                    return w.address === ctrl.shotWindowAddress;
+                })) {
+                    ctrl.shotWindowAddress = "";
+                }
+            }
+        }
     }
 
     function startRecording() {
