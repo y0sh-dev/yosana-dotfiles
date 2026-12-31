@@ -18,11 +18,13 @@ Item {
         : Math.round(Theme.spaceXL * Theme.uiScale)
     readonly property int pad: Math.round(18 * Theme.uiScale)
     readonly property real unit: Theme.uiScale
-    readonly property int controlHeight: Math.round((Theme.space2XL + Theme.spaceXS) * Theme.uiScale)
+    readonly property int controlHeight: Math.round(30 * Theme.uiScale)
     readonly property int segmentPad: Math.round(Theme.spaceXS * 0.75 * Theme.uiScale)
     readonly property int segmentRadius: Math.max(0, Math.round(Theme.radiusSmall * Theme.uiScale))
-    readonly property int headerHeight: Math.round(Theme.space2XL * Theme.uiScale)
-    readonly property int captionSize: Math.round(Theme.fontCaption * Theme.uiScale)
+    readonly property int headerHeight: Math.round(26 * Theme.uiScale)
+    readonly property int captionPx: Math.max(12, Math.round((Theme.fontCaption + 1) * Theme.uiScale))
+    readonly property int bodyPx: Math.max(12, Math.round((Theme.fontBody + 1) * Theme.uiScale))
+    readonly property int subtitlePx: Math.max(12, Math.round((Theme.fontSubtitle + 1) * Theme.uiScale))
 
     readonly property var nightOptions: [
         { value: 0, label: "󰃟 Off" },
@@ -147,9 +149,9 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: "󰃟"
-                        color: Theme.subtextDim
+                        color: Theme.accent
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                        font.pixelSize: lookTabRoot.subtitlePx
                     }
 
                     Text {
@@ -158,7 +160,7 @@ Item {
                         text: "DISPLAY"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: lookTabRoot.captionSize
+                        font.pixelSize: lookTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                     }
@@ -169,7 +171,7 @@ Item {
                     text: "NIGHT LIGHT"
                     color: Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: lookTabRoot.captionSize
+                    font.pixelSize: lookTabRoot.captionPx
                     font.weight: Font.DemiBold
                     font.letterSpacing: 0.8
                 }
@@ -211,7 +213,7 @@ Item {
                                     text: nightSeg.modelData.label
                                     color: nightSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: lookTabRoot.captionSize
+                                    font.pixelSize: lookTabRoot.captionPx
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -240,17 +242,26 @@ Item {
                         text: "BRIGHTNESS"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: lookTabRoot.captionSize
+                        font.pixelSize: lookTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.8
                     }
 
                     Text {
                         Layout.alignment: Qt.AlignVCenter
-                        text: lookTabRoot.previewGamma + "% · " + (ControlCenterService.hasBacklight ? "Backlight" : "Gamma")
+                        text: ControlCenterService.hasBacklight ? "Backlight" : "Gamma"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: lookTabRoot.captionSize
+                        font.pixelSize: lookTabRoot.captionPx
+                        font.weight: Font.DemiBold
+                    }
+
+                    Text {
+                        Layout.alignment: Qt.AlignVCenter
+                        text: lookTabRoot.previewGamma + "%"
+                        color: Theme.fgSoft
+                        font.family: Theme.fontFamily
+                        font.pixelSize: lookTabRoot.subtitlePx
                         font.weight: Font.DemiBold
                     }
                 }
@@ -273,7 +284,7 @@ Item {
                             text: "󰍷"
                             color: Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: lookTabRoot.captionSize
+                            font.pixelSize: lookTabRoot.captionPx
                         }
 
                         MouseArea {
@@ -350,6 +361,15 @@ Item {
                                 }
                             }
                             onReleased: lookTabRoot.flushBrightness()
+                            onWheel: (wheel) => {
+                                if (wheel.angleDelta.y > 0) {
+                                    lookTabRoot.stepBrightness(5);
+                                    wheel.accepted = true;
+                                } else if (wheel.angleDelta.y < 0) {
+                                    lookTabRoot.stepBrightness(-5);
+                                    wheel.accepted = true;
+                                }
+                            }
                         }
                     }
 
@@ -366,7 +386,7 @@ Item {
                             text: "󰍸"
                             color: Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: lookTabRoot.captionSize
+                            font.pixelSize: lookTabRoot.captionPx
                         }
 
                         MouseArea {
@@ -409,9 +429,9 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: "󰖯"
-                        color: Theme.subtextDim
+                        color: Theme.accent
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                        font.pixelSize: lookTabRoot.subtitlePx
                     }
 
                     Text {
@@ -420,7 +440,7 @@ Item {
                         text: "COMPOSITOR"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: lookTabRoot.captionSize
+                        font.pixelSize: lookTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                     }
@@ -431,7 +451,7 @@ Item {
                     text: "PRESET"
                     color: Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: lookTabRoot.captionSize
+                    font.pixelSize: lookTabRoot.captionPx
                     font.weight: Font.DemiBold
                     font.letterSpacing: 0.8
                 }
@@ -473,7 +493,7 @@ Item {
                                     text: compSeg.modelData.label
                                     color: compSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: lookTabRoot.captionSize
+                                    font.pixelSize: lookTabRoot.captionPx
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -495,15 +515,14 @@ Item {
                     text: "DECORATION"
                     color: Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: lookTabRoot.captionSize
+                    font.pixelSize: lookTabRoot.captionPx
                     font.weight: Font.DemiBold
                     font.letterSpacing: 0.8
                 }
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.minimumHeight: lookTabRoot.controlHeight
+                    Layout.preferredHeight: Math.round(84 * Theme.uiScale)
                     spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
 
                     Repeater {
@@ -528,6 +547,21 @@ Item {
                             Behavior on color { ColorAnimation { duration: 120 } }
                             Behavior on scale { NumberAnimation { duration: 80 } }
 
+                            // Orthogonal active rail
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                anchors.topMargin: toggleTile.radius
+                                anchors.bottomMargin: toggleTile.radius
+                                width: Math.max(2, Math.round(3 * Theme.uiScale))
+                                radius: 0
+                                color: Theme.fgSoft
+                                border.width: 0
+                                opacity: toggleTile.on ? 1.0 : 0.0
+                                Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                            }
+
                             Text {
                                 anchors.centerIn: parent
                                 width: Math.min(implicitWidth, parent.width - Math.round(Theme.spaceSM * Theme.uiScale))
@@ -535,7 +569,7 @@ Item {
                                 text: toggleTile.modelData.label
                                 color: toggleTile.on ? Theme.fgSoft : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: lookTabRoot.captionSize
+                                font.pixelSize: lookTabRoot.captionPx
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
@@ -550,6 +584,8 @@ Item {
                         }
                     }
                 }
+
+                Item { Layout.fillHeight: true }
             }
         }
 
@@ -581,9 +617,9 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: "󰓅"
-                        color: Theme.subtextDim
+                        color: Theme.accent
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                        font.pixelSize: lookTabRoot.subtitlePx
                     }
 
                     Text {
@@ -592,7 +628,7 @@ Item {
                         text: "POWER PROFILE"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: lookTabRoot.captionSize
+                        font.pixelSize: lookTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                     }
@@ -603,14 +639,14 @@ Item {
                         text: ControlCenterService.powerBackend === "ppd" ? "PPD" : "cpupower"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: lookTabRoot.captionSize
+                        font.pixelSize: lookTabRoot.captionPx
                     }
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: lookTabRoot.controlHeight
-                    opacity: ControlCenterService.powerProfileAvailable ? 1 : 0.45
+                    opacity: ControlCenterService.powerProfileAvailable ? 1 : 0.6
                     radius: Math.round(Theme.radiusPill * Theme.uiScale)
                     color: Theme.cardInset
                     border.width: 0
@@ -635,7 +671,6 @@ Item {
                                 Layout.fillHeight: true
                                 Layout.minimumWidth: 0
                                 radius: lookTabRoot.segmentRadius
-                                opacity: powerSeg.selected ? 1 : (powerSeg.canSwitch ? 1 : 0.55)
                                 color: powerSeg.selected
                                     ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, powerMouse.containsMouse ? 0.30 : 0.22)
                                     : (powerMouse.containsMouse && powerSeg.canSwitch
@@ -652,7 +687,7 @@ Item {
                                     text: powerSeg.modelData.label
                                     color: powerSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: lookTabRoot.captionSize
+                                    font.pixelSize: lookTabRoot.captionPx
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -674,9 +709,9 @@ Item {
                     Layout.fillWidth: true
                     visible: ControlCenterService.powerBackend === "cpupower" && !ControlCenterService.powerProfileCanSwitch
                     text: "Read-only: allow sudoers NOPASSWD for cpupower to switch"
-                    color: Theme.subtextDim
+                    color: Theme.warning
                     font.family: Theme.fontFamily
-                    font.pixelSize: lookTabRoot.captionSize
+                    font.pixelSize: lookTabRoot.captionPx
                     elide: Text.ElideRight
                 }
 
@@ -684,9 +719,9 @@ Item {
                     Layout.fillWidth: true
                     visible: !ControlCenterService.powerProfileAvailable
                     text: "󰅹 power-profiles-daemon unavailable"
-                    color: Theme.subtextDim
+                    color: Theme.warning
                     font.family: Theme.fontFamily
-                    font.pixelSize: lookTabRoot.captionSize
+                    font.pixelSize: lookTabRoot.captionPx
                     elide: Text.ElideRight
                 }
 
@@ -722,9 +757,9 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: "󰸉"
-                        color: Theme.subtextDim
+                        color: Theme.accent
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                        font.pixelSize: lookTabRoot.subtitlePx
                     }
 
                     Text {
@@ -733,7 +768,7 @@ Item {
                         text: "ATMOSPHERE"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: lookTabRoot.captionSize
+                        font.pixelSize: lookTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                     }
@@ -744,15 +779,14 @@ Item {
                     text: "MODE MACROS"
                     color: Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: lookTabRoot.captionSize
+                    font.pixelSize: lookTabRoot.captionPx
                     font.weight: Font.DemiBold
                     font.letterSpacing: 0.8
                 }
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.minimumHeight: Math.round(Theme.space3XL * 2.4 * Theme.uiScale)
+                    Layout.preferredHeight: Math.round(92 * Theme.uiScale)
                     spacing: Math.round(Theme.spaceSM * lookTabRoot.unit)
 
                     Repeater {
@@ -777,6 +811,21 @@ Item {
                             Behavior on color { ColorAnimation { duration: 120 } }
                             Behavior on scale { NumberAnimation { duration: 80 } }
 
+                            // Orthogonal active rail
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                anchors.topMargin: macroButton.radius
+                                anchors.bottomMargin: macroButton.radius
+                                width: Math.max(2, Math.round(3 * Theme.uiScale))
+                                radius: 0
+                                color: Theme.fgSoft
+                                border.width: 0
+                                opacity: macroButton.selected ? 1.0 : 0.0
+                                Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                            }
+
                             ColumnLayout {
                                 anchors.fill: parent
                                 anchors.margins: Math.round(Theme.spaceXS * Theme.uiScale)
@@ -787,7 +836,7 @@ Item {
                                     text: macroButton.modelData.icon
                                     color: macroButton.selected ? Theme.accent : Theme.subtextDim
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                                    font.pixelSize: lookTabRoot.subtitlePx
                                 }
 
                                 Text {
@@ -797,7 +846,7 @@ Item {
                                     text: macroButton.modelData.label
                                     color: Theme.fgSoft
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: lookTabRoot.captionSize
+                                    font.pixelSize: lookTabRoot.captionPx
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -809,7 +858,7 @@ Item {
                                     text: macroButton.modelData.subtitle
                                     color: Theme.subtextDim
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: lookTabRoot.captionSize
+                                    font.pixelSize: lookTabRoot.captionPx
                                     elide: Text.ElideRight
                                 }
                             }
@@ -829,7 +878,7 @@ Item {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.round(Theme.space3XL * Theme.uiScale)
+                    Layout.preferredHeight: Math.round(34 * Theme.uiScale)
                     radius: lookTabRoot.segmentRadius
                     color: wallpaperMouse.pressed
                         ? Theme.cardBgPressed
@@ -845,7 +894,7 @@ Item {
                         text: "󰸉 Change Wallpaper"
                         color: wallpaperMouse.containsMouse ? Theme.accent : Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: lookTabRoot.captionSize
+                        font.pixelSize: lookTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
