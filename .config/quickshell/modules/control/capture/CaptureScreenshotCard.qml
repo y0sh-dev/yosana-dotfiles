@@ -8,8 +8,10 @@ Rectangle {
     id: root
 
     property alias shotModeButton: shotModeButton
+    property alias shotMonitorButton: shotMonitorBtn
     property alias shotWindowButton: shotWindowButton
     property bool shotModeMenuOpen: false
+    property bool shotMonitorMenuOpen: false
     property bool shotWindowMenuOpen: false
 
     property int pad: 0
@@ -37,6 +39,17 @@ Rectangle {
                 return root.shotModeOptions[i].label;
         }
         return ControlCenterService.shotMode;
+    }
+
+    function currentShotMonitorLabel() {
+        if (ControlCenterService.shotMonitor === "")
+            return "Default";
+        var list = ControlCenterService.recordMonitors || [];
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i] && list[i].name === ControlCenterService.shotMonitor)
+                return list[i].label || list[i].name;
+        }
+        return ControlCenterService.shotMonitor;
     }
 
     function currentShotWindowLabel() {
@@ -112,6 +125,32 @@ Rectangle {
                 onClicked: {
                     const next = !root.shotModeMenuOpen;
                     root.menuRequested("shotMode", shotModeButton, next);
+                }
+            }
+
+            Text {
+                visible: ControlCenterService.shotMode === "monitor"
+                Layout.alignment: Qt.AlignVCenter
+                Layout.leftMargin: Math.round(Theme.spaceSM * root.unit)
+                text: "MON"
+                color: Theme.subtextDim
+                font.family: Theme.fontFamily
+                font.pixelSize: root.captionPx
+                font.weight: Font.DemiBold
+                font.letterSpacing: 0.8
+            }
+
+            CaptureDropdownButton {
+                id: shotMonitorBtn
+                visible: ControlCenterService.shotMode === "monitor"
+                labelText: root.currentShotMonitorLabel()
+                menuOpen: root.shotMonitorMenuOpen
+                captionPx: root.captionPx
+                buttonHeight: root.controlHeight
+                Layout.fillWidth: true
+                onClicked: {
+                    const next = !root.shotMonitorMenuOpen;
+                    root.menuRequested("shotMonitor", shotMonitorBtn, next);
                 }
             }
 

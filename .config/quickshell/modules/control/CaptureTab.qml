@@ -16,6 +16,7 @@ Item {
         recordCard.formatMenuOpen = false;
         recordCard.recDelayMenuOpen = false;
         shotCard.shotModeMenuOpen = false;
+        shotCard.shotMonitorMenuOpen = false;
         shotCard.shotWindowMenuOpen = false;
     }
 
@@ -39,6 +40,12 @@ Item {
         if (key === "shotMode") {
             shotCard.shotModeMenuOpen = wanted;
             if (wanted) positionMenu(shotModeMenu, button);
+        } else if (key === "shotMonitor") {
+            shotCard.shotMonitorMenuOpen = wanted;
+            if (wanted) {
+                positionMenu(shotMonitorMenu, button);
+                ControlCenterService.refreshShotWindows();
+            }
         } else if (key === "shotWindow") {
             shotCard.shotWindowMenuOpen = wanted;
             if (wanted) {
@@ -78,6 +85,7 @@ Item {
     }
 
     property bool active: false
+    onActiveChanged: if (!active) closeDropdownMenus();
     property var captureItems: []
     property int cardGap: 0
 
@@ -98,7 +106,7 @@ Item {
     readonly property var shotModeOptions: [
         { value: "region", label: "󰩭 Region" },
         { value: "window", label: "󰖯 Window" },
-        { value: "full", label: "󰍹 Full" }
+        { value: "monitor", label: "󰍹 Monitor" }
     ]
     readonly property var shotDelayOptions: [
         { value: 0, label: "󱎫 0s" },
@@ -147,7 +155,7 @@ Item {
         // ── Top-Left: C1 Screenshot ──
         CaptureScreenshotCard {
             id: shotCard
-            z: shotCard.shotModeMenuOpen || shotCard.shotWindowMenuOpen ? 5 : 0
+            z: shotCard.shotModeMenuOpen || shotCard.shotMonitorMenuOpen || shotCard.shotWindowMenuOpen ? 5 : 0
             Layout.fillWidth: true
             Layout.fillHeight: true
             pad: captureTabRoot.pad
@@ -221,7 +229,7 @@ Item {
         visible: recordCard.recModeMenuOpen || recordCard.recMonitorMenuOpen
             || recordCard.recWindowMenuOpen || recordCard.fpsMenuOpen
             || recordCard.formatMenuOpen || recordCard.recDelayMenuOpen
-            || shotCard.shotModeMenuOpen || shotCard.shotWindowMenuOpen
+            || shotCard.shotModeMenuOpen || shotCard.shotMonitorMenuOpen || shotCard.shotWindowMenuOpen
         z: 10
         onClicked: captureTabRoot.closeDropdownMenus()
     }
@@ -238,8 +246,82 @@ Item {
         segmentRadius: captureTabRoot.segmentRadius
         onOptionSelected: function(value) {
             ControlCenterService.shotMode = value;
-            if (value === "window") ControlCenterService.refreshShotWindows();
+            if (value === "monitor" || value === "window")
+                ControlCenterService.refreshShotWindows();
             shotCard.shotModeMenuOpen = false;
+        }
+    }
+
+    // Floating borderless Screenshot monitor dropdown menu.
+    Rectangle {
+        id: shotMonitorMenu
+
+        readonly property int maxListHeight: Math.round(168 * Theme.uiScale)
+        readonly property int monitorCount: {
+            const list = ControlCenterService.recordMonitors;
+            return list ? list.length : 0;
+        }
+        readonly property int listHeight: Math.min(maxListHeight,
+            (monitorCount + 1) * captureTabRoot.controlHeight)
+
+        visible: shotCard.shotMonitorMenuOpen && ControlCenterService.shotMode === "monitor"
+        z: 20
+        x: 0
+        y: 0
+        onHeightChanged: if (visible) captureTabRoot.positionMenu(shotMonitorMenu, shotCard.shotMonitorButton)
+        onVisibleChanged: if (visible) captureTabRoot.positionMenu(shotMonitorMenu, shotCard.shotMonitorButton)
+        width: shotCard.shotMonitorButton.width
+        height: shotMonitorMenu.listHeight + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
+        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+        color: Theme.panelBg
+        border.width: 0
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Math.round(Theme.spaceXS * Theme.uiScale)
+            spacing: 0
+
+            CaptureMenuOption {
+                id: shotMonitorDefaultOption
+                selected: ControlCenterService.shotMonitor === ""
+                leftAligned: true
+                labelText: "Default"
+                captionPx: captureTabRoot.captionPx
+                segmentRadius: captureTabRoot.segmentRadius
+                Layout.fillWidth: true
+                Layout.preferredHeight: captureTabRoot.controlHeight
+                onClicked: {
+                    ControlCenterService.setShotMonitor("");
+                    shotCard.shotMonitorMenuOpen = false;
+                }
+            }
+
+            ListView {
+                id: shotMonitorList
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.max(0, shotMonitorMenu.listHeight - captureTabRoot.controlHeight)
+                visible: shotMonitorMenu.listHeight > captureTabRoot.controlHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                spacing: 0
+                model: ControlCenterService.recordMonitors
+
+                delegate: CaptureMenuOption {
+                    required property var modelData
+                    readonly property bool selectedItem: ControlCenterService.shotMonitor === modelData.name
+                    width: ListView.view ? ListView.view.width : 0
+                    height: captureTabRoot.controlHeight
+                    leftAligned: true
+                    labelText: modelData.label || modelData.name
+                    selected: selectedItem
+                    captionPx: captureTabRoot.captionPx
+                    segmentRadius: captureTabRoot.segmentRadius
+                    onClicked: {
+                        ControlCenterService.setShotMonitor(modelData.name);
+                        shotCard.shotMonitorMenuOpen = false;
+                    }
+                }
+            }
         }
     }
 
