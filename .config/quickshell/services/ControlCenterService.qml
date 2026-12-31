@@ -68,6 +68,7 @@ QtObject {
     property string scanMode: "qr"
     property string ocrLang: "jpn+eng"
     property string lastScanText: ""
+    property string lastScanFullText: ""
     readonly property string lastScanFile: "/tmp/qs-capture/last_scan.txt"
     readonly property string lastColorFile: "/tmp/qs-capture/last_color.txt"
 
@@ -489,9 +490,14 @@ QtObject {
 
     function applyScanText(raw) {
         const text = (raw || "").toString().trim();
-        if (!text) return;
+        if (!text || text === "Nothing recognized") {
+            lastScanText = "";
+            lastScanFullText = "";
+            return;
+        }
+        lastScanFullText = text;
         let preview = text.replace(/\s+/g, " ").trim();
-        if (preview.length > 80) preview = preview.slice(0, 79) + "…";
+        if (preview.length > 240) preview = preview.slice(0, 239) + "…";
         lastScanText = preview;
     }
 
@@ -521,8 +527,9 @@ QtObject {
     }
 
     function copyScanText() {
-        if (!lastScanText) return;
-        Quickshell.execDetached(["wl-copy", lastScanText]);
+        const text = lastScanFullText || lastScanText;
+        if (!text) return;
+        Quickshell.execDetached(["wl-copy", text]);
         Quickshell.execDetached(["notify-send", "-t", "1500", "QR Scan", "Copied to clipboard"]);
     }
 
