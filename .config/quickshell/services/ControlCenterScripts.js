@@ -687,9 +687,9 @@ function toggleEnabledId(ids, id) {
 function delayedCommand(id) {
     switch (id) {
     case "screenshot_region":
-        return ["zsh", "-c", "GSK_RENDERER=nglimages grim -g \"$(slurp)\" - | satty --filename -"];
+        return ["zsh", "-c", "GSK_RENDERER=ngl grim -g \"$(slurp)\" - | satty --filename -"];
     case "screenshot_full":
-        return ["zsh", "-c", "GSK_RENDERER=nglimages grim - | satty --filename -"];
+        return ["zsh", "-c", "GSK_RENDERER=ngl grim - | satty --filename -"];
     case "color_picker":
         return ["hyprpicker", "-a"];
     case "wallpaper":
