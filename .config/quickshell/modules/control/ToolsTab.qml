@@ -15,6 +15,9 @@ Item {
 
     property bool active: false
     property int cardGap: 0
+    readonly property int captionPx: Math.max(12, Math.round((Theme.fontCaption + 1) * Theme.uiScale))
+    readonly property int bodyPx: Math.max(12, Math.round((Theme.fontBody + 1) * Theme.uiScale))
+    readonly property int subtitlePx: Math.max(12, Math.round((Theme.fontSubtitle + 1) * Theme.uiScale))
     property var timerPresets: []
     property int timerPresetMinutes: 25
     property bool timerRunning: false
@@ -106,16 +109,6 @@ Item {
     readonly property int activeMenuWidth: activeMenuButton
         ? Math.max(Math.round(88 * Theme.uiScale), Math.round(activeMenuButton.width))
         : Math.round(88 * Theme.uiScale)
-    readonly property point activeMenuAnchor: {
-        if (!activeMenuButton) return Qt.point(0, 0);
-        var gap = Math.round(Theme.spaceXS * Theme.uiScale);
-        var below = activeMenuButton.mapToItem(toolsTabRoot, 0, activeMenuButton.height + gap);
-        if (below.y + activeMenuHeight <= toolsTabRoot.height) {
-            return Qt.point(below.x, below.y);
-        }
-        var above = activeMenuButton.mapToItem(toolsTabRoot, 0, -activeMenuHeight - gap);
-        return Qt.point(below.x, Math.max(0, above.y));
-    }
 
     readonly property bool timeActiveRunning: timeMode === "timer"
         ? timerRunning
@@ -156,9 +149,33 @@ Item {
         return (n < 10 ? "0" : "") + n;
     }
 
-    function toggleDropdown(name) {
-        toolsTabRoot.openDropdown = toolsTabRoot.openDropdown === name ? "" : name;
+    function positionMenu(menu, button) {
+        if (!menu || !button) return;
+        const gap = Math.round(Theme.spaceXS * Theme.uiScale);
+        const pt = button.mapToItem(toolsTabRoot, 0, button.height + gap);
+        const maxX = Math.max(0, toolsTabRoot.width - menu.width);
+        let posX = Math.max(0, Math.min(pt.x, maxX));
+        let posY = pt.y;
+        if (posY + menu.height > toolsTabRoot.height) {
+            const above = pt.y - button.height - gap * 2 - menu.height;
+            posY = above >= 0 ? above : Math.max(0, toolsTabRoot.height - menu.height);
+        }
+        menu.x = Math.round(posX);
+        menu.y = Math.round(posY);
     }
+
+    function toggleDropdown(name) {
+        const next = toolsTabRoot.openDropdown !== name;
+        toolsTabRoot.openDropdown = next ? name : "";
+        if (!next) return;
+        if (name === "timerMin") toolsTabRoot.positionMenu(dropdownMenu, timerMinButton);
+        else if (name === "timerSec") toolsTabRoot.positionMenu(dropdownMenu, timerSecButton);
+        else if (name === "pomoFocus") toolsTabRoot.positionMenu(dropdownMenu, pomoFocusButton);
+        else if (name === "pomoBreak") toolsTabRoot.positionMenu(dropdownMenu, pomoBreakButton);
+    }
+
+    onTimeModeChanged: openDropdown = ""
+    onVisibleChanged: if (!visible) openDropdown = ""
 
     function applyTimerDuration(minutes, seconds) {
         var mins = Math.max(0, Math.min(90, Math.round(Number(minutes) || 0)));
@@ -244,13 +261,22 @@ Item {
                 spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
                 Text {
-                    Layout.fillWidth: true
-                    text: "󱎫 Time"
-                    color: Theme.fgSoft
+                    Layout.alignment: Qt.AlignVCenter
+                    text: "󱎫"
+                    color: Theme.accent
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                    font.pixelSize: toolsTabRoot.subtitlePx
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    text: "TIME"
+                    color: Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: toolsTabRoot.captionPx
                     font.weight: Font.DemiBold
-                    font.letterSpacing: 0.8
+                    font.letterSpacing: 1.2
                 }
 
                 Rectangle {
@@ -271,7 +297,7 @@ Item {
                             ? Theme.accent
                             : Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: toolsTabRoot.captionPx
                         font.weight: Font.Bold
                     }
 
@@ -319,14 +345,14 @@ Item {
                                     : "transparent")
                             border.width: 0
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: timeModePill.modelData.label
                                 color: timeModePill.selected ? Theme.fgSoft : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: toolsTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -399,7 +425,7 @@ Item {
                                         : "transparent")
                                 border.width: 0
 
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                                 Text {
                                     id: toolsPresetLabel
@@ -407,7 +433,7 @@ Item {
                                     text: toolsPresetPill.modelData + "m"
                                     color: toolsPresetPill.selected ? Theme.fgSoft : Theme.subtextDim
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    font.pixelSize: toolsTabRoot.captionPx
                                     font.weight: Font.DemiBold
                                 }
 
@@ -438,7 +464,7 @@ Item {
                             text: "Custom"
                             color: Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: toolsTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
 
@@ -456,7 +482,7 @@ Item {
                                 : Theme.cardInset
                             border.width: 0
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                             Text {
                                 id: timerMinButtonLabel
@@ -466,7 +492,7 @@ Item {
                                 text: toolsTabRoot.customMinutes + " min ▾"
                                 color: Theme.fgSoft
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: toolsTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -491,7 +517,7 @@ Item {
                                 : Theme.cardInset
                             border.width: 0
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                             Text {
                                 id: timerSecButtonLabel
@@ -501,7 +527,7 @@ Item {
                                 text: toolsTabRoot.pad2(toolsTabRoot.customSeconds) + " sec ▾"
                                 color: Theme.fgSoft
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: toolsTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -534,7 +560,7 @@ Item {
                             text: toolsTabRoot.pomodoroPhase === "focus" ? "FOCUS" : "BREAK"
                             color: toolsTabRoot.pomodoroPhase === "focus" ? Theme.accent : Theme.warning
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: toolsTabRoot.captionPx
                             font.weight: Font.Bold
                             font.letterSpacing: 1.1
                         }
@@ -543,7 +569,7 @@ Item {
                             text: "Round #" + toolsTabRoot.pomodoroRound
                             color: Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: toolsTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
                     }
@@ -559,7 +585,7 @@ Item {
                             text: "Focus"
                             color: Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: toolsTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
 
@@ -575,7 +601,7 @@ Item {
                                 : Theme.cardInset
                             border.width: 0
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                             Text {
                                 id: pomoFocusButtonLabel
@@ -585,7 +611,7 @@ Item {
                                 text: toolsTabRoot.pomodoroFocusMinutes + "m ▾"
                                 color: Theme.fgSoft
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: toolsTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -604,7 +630,7 @@ Item {
                             text: "Break"
                             color: Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: toolsTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
 
@@ -620,7 +646,7 @@ Item {
                                 : Theme.cardInset
                             border.width: 0
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                             Text {
                                 id: pomoBreakButtonLabel
@@ -630,7 +656,7 @@ Item {
                                 text: toolsTabRoot.pomodoroBreakMinutes + "m ▾"
                                 color: Theme.fgSoft
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: toolsTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -656,7 +682,7 @@ Item {
                         text: "LAPS"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: toolsTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.1
                     }
@@ -665,7 +691,7 @@ Item {
                         text: toolsTabRoot.pad2(toolsTabRoot.stopwatchLaps.length)
                         color: Theme.fgSoft
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: toolsTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
@@ -676,7 +702,7 @@ Item {
                             : ""
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: toolsTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
                 }
@@ -703,8 +729,8 @@ Item {
                     border.width: 0
                     scale: toolsStartMouse.pressed ? 0.985 : 1.0
 
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on scale { NumberAnimation { duration: 80 } }
+                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
+                    Behavior on scale { NumberAnimation { duration: Theme.pressDuration } }
 
                     Text {
                         id: toolsStartLabel
@@ -714,7 +740,7 @@ Item {
                             ? Theme.accent
                             : toolsTabRoot.ctaInk(Theme.accent)
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: toolsTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
@@ -748,7 +774,7 @@ Item {
                     Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
                     scale: toolsSkipMouse.pressed ? 0.985 : 1.0
 
-                    Behavior on scale { NumberAnimation { duration: 80 } }
+                    Behavior on scale { NumberAnimation { duration: Theme.pressDuration } }
 
                     Text {
                         id: toolsSkipLabel
@@ -756,7 +782,7 @@ Item {
                         text: "Skip"
                         color: toolsSkipMouse.containsMouse ? Theme.accent : Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: toolsTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
@@ -783,7 +809,7 @@ Item {
                     Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
                     scale: toolsLapMouse.pressed ? 0.985 : 1.0
 
-                    Behavior on scale { NumberAnimation { duration: 80 } }
+                    Behavior on scale { NumberAnimation { duration: Theme.pressDuration } }
 
                     Text {
                         id: toolsLapLabel
@@ -793,7 +819,7 @@ Item {
                             ? Theme.accent
                             : Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: toolsTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
@@ -819,7 +845,7 @@ Item {
                     Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
                     scale: toolsResetMouse.pressed ? 0.985 : 1.0
 
-                    Behavior on scale { NumberAnimation { duration: 80 } }
+                    Behavior on scale { NumberAnimation { duration: Theme.pressDuration } }
 
                     Text {
                         id: toolsResetLabel
@@ -827,7 +853,7 @@ Item {
                         text: "Reset"
                         color: toolsResetMouse.containsMouse ? Theme.accent : Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: toolsTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
@@ -877,7 +903,7 @@ Item {
                             text: "LAP " + modelData
                             color: Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: toolsTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
                     }
@@ -905,7 +931,7 @@ Item {
                                 text: "Sound"
                                 color: Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: toolsTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -921,14 +947,14 @@ Item {
                                         : (soundToggleMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset))
                                 border.width: 0
 
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: ControlCenterService.timeNotifySound ? "ON" : "OFF"
                                     color: ControlCenterService.timeNotifySound ? Theme.accent : Theme.subtextDim
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    font.pixelSize: toolsTabRoot.captionPx
                                     font.weight: Font.DemiBold
                                 }
 
@@ -957,8 +983,8 @@ Item {
                                 border.width: 0
                                 scale: toolsTestMouse.pressed ? 0.985 : 1.0
 
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                                Behavior on scale { NumberAnimation { duration: 80 } }
+                                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
+                                Behavior on scale { NumberAnimation { duration: Theme.pressDuration } }
 
                                 Text {
                                     id: toolsTestLabel
@@ -966,7 +992,7 @@ Item {
                                     text: "󰕾 Test"
                                     color: toolsTestMouse.containsMouse ? Theme.accent : Theme.fgSoft
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    font.pixelSize: toolsTabRoot.captionPx
                                     font.weight: Font.DemiBold
                                 }
 
@@ -989,7 +1015,7 @@ Item {
                                 text: "Preset"
                                 color: Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: toolsTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -1016,7 +1042,7 @@ Item {
                                             : "transparent")
                                     border.width: 0
 
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                                     Text {
                                         id: soundPresetLabel
@@ -1024,7 +1050,7 @@ Item {
                                         text: soundPresetPill.modelData.label
                                         color: soundPresetPill.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                        font.pixelSize: toolsTabRoot.captionPx
                                         font.weight: Font.DemiBold
                                     }
 
@@ -1050,7 +1076,7 @@ Item {
                                 text: "Style"
                                 color: Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: toolsTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -1079,7 +1105,7 @@ Item {
                                                 : "transparent")
                                         border.width: 0
 
-                                        Behavior on color { ColorAnimation { duration: 120 } }
+                                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                                         Text {
                                             id: styleLabel
@@ -1087,7 +1113,7 @@ Item {
                                             text: stylePill.modelData.label
                                             color: stylePill.selected ? Theme.fgSoft : Theme.subtextDim
                                             font.family: Theme.fontFamily
-                                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                            font.pixelSize: toolsTabRoot.captionPx
                                             font.weight: Font.DemiBold
                                         }
 
@@ -1117,7 +1143,7 @@ Item {
                                 text: "Path"
                                 color: Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: toolsTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -1140,7 +1166,7 @@ Item {
                                     selectionColor: Theme.accent
                                     selectedTextColor: Theme.fgSoft
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    font.pixelSize: toolsTabRoot.captionPx
                                     clip: true
                                     selectByMouse: true
 
@@ -1171,7 +1197,7 @@ Item {
         Rectangle {
             id: toolsUpdatesCard
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.round(156 * Theme.uiScale)
+            Layout.preferredHeight: Math.round(176 * Theme.uiScale)
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
             color: Theme.cardBg
             border.width: 0
@@ -1186,13 +1212,22 @@ Item {
                     spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
                     Text {
-                        Layout.fillWidth: true
-                        text: "󰚰 Updates"
-                        color: Theme.fgSoft
+                        Layout.alignment: Qt.AlignVCenter
+                        text: "󰚰"
+                        color: Theme.accent
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                        font.pixelSize: toolsTabRoot.subtitlePx
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        text: "UPDATES"
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: toolsTabRoot.captionPx
                         font.weight: Font.DemiBold
-                        font.letterSpacing: 0.8
+                        font.letterSpacing: 1.2
                     }
 
                     Rectangle {
@@ -1217,7 +1252,7 @@ Item {
                                 : Theme.subtextDim
                             opacity: ControlCenterService.checkingUpdates ? 0.5 : 1
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: toolsTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
 
@@ -1251,7 +1286,7 @@ Item {
                             text: "󰏖 pacman"
                             color: Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: toolsTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
 
@@ -1264,7 +1299,7 @@ Item {
                                 ? Theme.accent
                                 : Theme.fgSoft
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                            font.pixelSize: toolsTabRoot.bodyPx
                             font.weight: Font.Bold
                         }
 
@@ -1272,29 +1307,35 @@ Item {
                             Layout.preferredWidth: pacUpdateLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
                             Layout.preferredHeight: Math.round(26 * Theme.uiScale)
                             Layout.alignment: Qt.AlignVCenter
+                            opacity: ControlCenterService.pacmanUpdateCount > 0 ? 1 : 0.4
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                            color: pacUpdateMouse.pressed
+                            color: pacUpdateMouse.pressed && ControlCenterService.pacmanUpdateCount > 0
                                 ? Theme.cardBgPressed
-                                : (pacUpdateMouse.containsMouse ? Theme.cardBgHover : Theme.cardBg)
+                                : (pacUpdateMouse.containsMouse && ControlCenterService.pacmanUpdateCount > 0
+                                    ? Theme.cardBgHover
+                                    : Theme.cardBg)
                             border.width: 0
-                            scale: pacUpdateMouse.pressed ? 0.985 : 1.0
+                            scale: pacUpdateMouse.pressed && ControlCenterService.pacmanUpdateCount > 0 ? 0.985 : 1.0
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                            Behavior on scale { NumberAnimation { duration: 80 } }
+                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
+                            Behavior on scale { NumberAnimation { duration: Theme.pressDuration } }
 
                             Text {
                                 id: pacUpdateLabel
                                 anchors.centerIn: parent
                                 text: "Update"
-                                color: pacUpdateMouse.containsMouse ? Theme.accent : Theme.fgSoft
+                                color: pacUpdateMouse.containsMouse && ControlCenterService.pacmanUpdateCount > 0
+                                    ? Theme.accent
+                                    : Theme.fgSoft
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: toolsTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
                             MouseArea {
                                 id: pacUpdateMouse
                                 anchors.fill: parent
+                                enabled: ControlCenterService.pacmanUpdateCount > 0
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: ControlCenterService.runPacmanUpdate()
@@ -1322,7 +1363,7 @@ Item {
                             text: "󰣇 AUR"
                             color: Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: toolsTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
 
@@ -1342,9 +1383,9 @@ Item {
                                     : "missing"
                                 color: ControlCenterService.aurHelper !== ""
                                     ? Theme.subtextDim
-                                    : Theme.urgent
+                                    : Theme.tempHot
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: toolsTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
                         }
@@ -1358,7 +1399,7 @@ Item {
                                 ? Theme.accent
                                 : Theme.fgSoft
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                            font.pixelSize: toolsTabRoot.bodyPx
                             font.weight: Font.Bold
                         }
 
@@ -1366,33 +1407,35 @@ Item {
                             Layout.preferredWidth: aurUpdateLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
                             Layout.preferredHeight: Math.round(26 * Theme.uiScale)
                             Layout.alignment: Qt.AlignVCenter
-                            opacity: ControlCenterService.aurHelper !== "" ? 1 : 0.4
+                            opacity: ControlCenterService.aurHelper !== "" && ControlCenterService.aurUpdateCount > 0 ? 1 : 0.4
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                            color: aurUpdateMouse.containsMouse && ControlCenterService.aurHelper !== ""
+                            color: aurUpdateMouse.containsMouse
+                                && ControlCenterService.aurHelper !== "" && ControlCenterService.aurUpdateCount > 0
                                 ? (aurUpdateMouse.pressed ? Theme.cardBgPressed : Theme.cardBgHover)
                                 : Theme.cardBg
                             border.width: 0
-                            scale: aurUpdateMouse.pressed ? 0.985 : 1.0
+                            scale: aurUpdateMouse.pressed && ControlCenterService.aurUpdateCount > 0 ? 0.985 : 1.0
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                            Behavior on scale { NumberAnimation { duration: 80 } }
+                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
+                            Behavior on scale { NumberAnimation { duration: Theme.pressDuration } }
 
                             Text {
                                 id: aurUpdateLabel
                                 anchors.centerIn: parent
                                 text: "Update"
-                                color: aurUpdateMouse.containsMouse && ControlCenterService.aurHelper !== ""
+                                color: aurUpdateMouse.containsMouse
+                                    && ControlCenterService.aurHelper !== "" && ControlCenterService.aurUpdateCount > 0
                                     ? Theme.accent
                                     : Theme.fgSoft
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: toolsTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
                             MouseArea {
                                 id: aurUpdateMouse
                                 anchors.fill: parent
-                                enabled: ControlCenterService.aurHelper !== ""
+                                enabled: ControlCenterService.aurHelper !== "" && ControlCenterService.aurUpdateCount > 0
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: ControlCenterService.runAurUpdate()
@@ -1422,13 +1465,22 @@ Item {
                     spacing: Math.round(Theme.spaceSM * Theme.uiScale)
 
                     Text {
-                        Layout.fillWidth: true
-                        text: "󰠮 Memo"
-                        color: Theme.fgSoft
+                        Layout.alignment: Qt.AlignVCenter
+                        text: "󰠮"
+                        color: Theme.accent
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                        font.pixelSize: toolsTabRoot.subtitlePx
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        text: "MEMO"
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: toolsTabRoot.captionPx
                         font.weight: Font.DemiBold
-                        font.letterSpacing: 0.8
+                        font.letterSpacing: 1.2
                     }
 
                     Rectangle {
@@ -1448,7 +1500,7 @@ Item {
                             text: "󰆏 Copy"
                             color: copyMemoMouse.containsMouse ? Theme.accent : Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: toolsTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
 
@@ -1476,9 +1528,9 @@ Item {
                             id: clearMemoLabel
                             anchors.centerIn: parent
                             text: "󰃢 Clear"
-                            color: clearMemoMouse.containsMouse ? Theme.urgent : Theme.subtextDim
+                            color: clearMemoMouse.containsMouse ? Theme.tempHot : Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: toolsTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
 
@@ -1492,42 +1544,53 @@ Item {
                     }
                 }
 
-                TextArea {
-                    id: memoArea
-                    property bool syncing: false
+                Flickable {
+                    id: memoFlick
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    text: ControlCenterService.memoText
-                    placeholderText: "Write a quick note..."
-                    placeholderTextColor: Theme.subtextDim
-                    color: Theme.fgSoft
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
-                    wrapMode: TextEdit.Wrap
-                    selectByMouse: true
                     clip: true
-                    padding: Math.round(Theme.spaceMD * Theme.uiScale)
-                    background: Rectangle {
-                        color: Theme.cardInset
-                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                        border.width: 0
-                    }
+                    boundsBehavior: Flickable.StopAtBounds
+                    contentWidth: width
+                    contentHeight: Math.max(height, memoArea.implicitHeight)
 
-                    onTextChanged: {
-                        if (memoArea.syncing) return;
-                        if (text !== ControlCenterService.memoText) {
-                            ControlCenterService.saveMemo(text);
+                    TextArea {
+                        id: memoArea
+                        property bool syncing: false
+
+                        width: memoFlick.width
+                        height: Math.max(memoFlick.height, implicitHeight)
+                        text: ControlCenterService.memoText
+                        placeholderText: "Write a quick note..."
+                        placeholderTextColor: Theme.subtextDim
+                        color: Theme.fgSoft
+                        font.family: Theme.fontFamily
+                        font.pixelSize: toolsTabRoot.bodyPx
+                        wrapMode: TextEdit.Wrap
+                        selectByMouse: true
+                        clip: true
+                        padding: Math.round(Theme.spaceMD * Theme.uiScale)
+                        background: Rectangle {
+                            color: Theme.cardInset
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            border.width: 0
                         }
-                    }
 
-                    Connections {
-                        target: ControlCenterService
-                        function onMemoTextChanged() {
-                            if (memoArea.text === ControlCenterService.memoText) return;
-                            memoArea.syncing = true;
-                            memoArea.text = ControlCenterService.memoText;
-                            memoArea.syncing = false;
+                        onTextChanged: {
+                            if (memoArea.syncing) return;
+                            if (text !== ControlCenterService.memoText) {
+                                ControlCenterService.saveMemo(text);
+                            }
+                        }
+
+                        Connections {
+                            target: ControlCenterService
+                            function onMemoTextChanged() {
+                                if (memoArea.text === ControlCenterService.memoText) return;
+                                memoArea.syncing = true;
+                                memoArea.text = ControlCenterService.memoText;
+                                memoArea.syncing = false;
+                            }
                         }
                     }
                 }
@@ -1550,8 +1613,8 @@ Item {
 
         visible: toolsTabRoot.openDropdown !== ""
         z: 20
-        x: toolsTabRoot.activeMenuAnchor.x
-        y: toolsTabRoot.activeMenuAnchor.y
+        x: 0
+        y: 0
         width: toolsTabRoot.activeMenuWidth
         height: toolsTabRoot.activeMenuHeight
         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
@@ -1582,14 +1645,14 @@ Item {
                     : (dropdownOptionMouse.containsMouse ? Theme.cardBgHover : "transparent")
                 border.width: 0
 
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                 Text {
                     anchors.centerIn: parent
                     text: dropdownOption.modelData.label
                     color: dropdownOption.selected ? Theme.fgSoft : Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                    font.pixelSize: toolsTabRoot.captionPx
                     font.weight: Font.DemiBold
                 }
 
