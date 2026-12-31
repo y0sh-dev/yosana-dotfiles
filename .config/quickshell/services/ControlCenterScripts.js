@@ -96,10 +96,10 @@ function pickRecordDirScript() {
 
 function recordStartScript() {
     return [
-        ": > \"$12\"",
+        ": > \"${12}\"",
         "sleep 0.5",
         "mode=\"$1\"; monitor=\"$2\"; win_addr=\"$3\"; delay=\"$4\"; audio=\"$5\"; fps=\"$6\"; fmt=\"$7\"",
-        "out_dir=\"$8\"; final_out=\"$9\"; temp_mp4=\"${10}\"; pid_file=\"${11}\"; status_file=\"$12\"",
+        "out_dir=\"$8\"; final_out=\"$9\"; temp_mp4=\"${10}\"; pid_file=\"${11}\"; status_file=\"${12}\"",
         "mkdir -p /tmp/qs-record || exit 1",
         "mkdir -p \"$out_dir\" || { printf 'ERROR:Cannot create output folder\\n' > \"$status_file\"; notify-send -t 2000 \"Recording\" \"Cannot create output folder\"; exit 1; }",
         "geo=\"\"; mon=\"\"",

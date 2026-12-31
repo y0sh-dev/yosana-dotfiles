@@ -388,6 +388,7 @@ QtObject {
         const fmt = activeRecordFormat || recordFormat;
         const out = activeRecordOutput;
         const tmp = activeRecordTempMp4;
+        recordStarting = false;
         isRecording = false;
         recordElapsedSeconds = 0;
         recordStopProc.command = ["sh", "-c", Scripts.recordStopScript(), "_", recordPidFile, fmt, out, tmp, lastRecordFile];
@@ -579,6 +580,7 @@ QtObject {
                 const st = Scripts.parseState((data || "").toString());
                 if (st) {
                     ctrl.isRecording = st.isRecording;
+                    if (st.isRecording) ctrl.recordStarting = false;
                     if (st.nightLightOff) {
                         ctrl.isNightLight = false;
                         ctrl.nightTemp = 0;
