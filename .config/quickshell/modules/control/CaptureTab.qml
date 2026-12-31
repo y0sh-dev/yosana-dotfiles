@@ -11,6 +11,32 @@ Item {
         return Theme.relativeLuminance(bg) > 0.35 ? "#0b0e14" : "#f0f4f8";
     }
 
+    function currentShotModeLabel() {
+        for (let i = 0; i < captureTabRoot.shotModeOptions.length; ++i) {
+            if (captureTabRoot.shotModeOptions[i].value === ControlCenterService.shotMode)
+                return captureTabRoot.shotModeOptions[i].label;
+        }
+        return ControlCenterService.shotMode;
+    }
+
+    function currentShotWindowLabel() {
+        if (ControlCenterService.shotWindowAddress === "")
+            return "Active window";
+        var list = ControlCenterService.shotWindows || [];
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i] && list[i].address === ControlCenterService.shotWindowAddress)
+                return list[i].label || "Window";
+        }
+        return "Active window";
+    }
+
+    function closeDropdownMenus() {
+        recordCard.formatMenuOpen = false;
+        recordCard.fpsMenuOpen = false;
+        shotCard.shotModeMenuOpen = false;
+        shotCard.shotWindowMenuOpen = false;
+    }
+
     property bool active: false
     property var captureItems: []
     property int cardGap: 0
@@ -75,7 +101,10 @@ Item {
         // ── Top-Left: C1 Screenshot ──
         Rectangle {
             id: shotCard
+            property bool shotModeMenuOpen: false
+            property bool shotWindowMenuOpen: false
 
+            z: shotCard.shotModeMenuOpen || shotCard.shotWindowMenuOpen ? 5 : 0
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
@@ -131,53 +160,79 @@ Item {
                     }
 
                     Rectangle {
-                        Layout.fillWidth: true
+                        id: shotModeButton
+                        Layout.preferredWidth: Math.round(148 * Theme.uiScale)
                         Layout.preferredHeight: captureTabRoot.controlHeight
-                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Theme.cardInset
+                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                        color: shotModeButtonMouse.containsMouse || shotCard.shotModeMenuOpen
+                            ? Theme.cardBgHover
+                            : Theme.cardInset
                         border.width: 0
 
-                        RowLayout {
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Text {
                             anchors.fill: parent
-                            anchors.margins: captureTabRoot.segmentPad
-                            spacing: 0
+                            anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                            anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                            verticalAlignment: Text.AlignVCenter
+                            text: captureTabRoot.currentShotModeLabel() + " ▾"
+                            color: Theme.fgSoft
+                            font.family: Theme.fontFamily
+                            font.pixelSize: captureTabRoot.captionPx
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
 
-                            Repeater {
-                                model: captureTabRoot.shotModeOptions
-                                delegate: Rectangle {
-                                    id: shotModeSeg
-                                    required property var modelData
-                                    readonly property bool selected: ControlCenterService.shotMode === shotModeSeg.modelData.value
+                        MouseArea {
+                            id: shotModeButtonMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                const next = !shotCard.shotModeMenuOpen;
+                                captureTabRoot.closeDropdownMenus();
+                                shotCard.shotModeMenuOpen = next;
+                            }
+                        }
+                    }
 
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    Layout.minimumWidth: 0
-                                    radius: captureTabRoot.segmentRadius
-                                    color: shotModeSeg.selected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, shotModeMouse.containsMouse ? 0.30 : 0.22)
-                                        : (shotModeMouse.containsMouse ? Theme.cardBgHover : "transparent")
-                                    border.width: 0
+                    Rectangle {
+                        id: shotWindowButton
+                        visible: ControlCenterService.shotMode === "window"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: captureTabRoot.controlHeight
+                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                        color: shotWindowButtonMouse.containsMouse || shotCard.shotWindowMenuOpen
+                            ? Theme.cardBgHover
+                            : Theme.cardInset
+                        border.width: 0
 
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: 120 } }
 
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: shotModeSeg.modelData.label
-                                        color: shotModeSeg.selected ? Theme.fgSoft : Theme.subtextDim
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: captureTabRoot.captionPx
-                                        font.weight: Font.DemiBold
-                                        elide: Text.ElideRight
-                                    }
+                        Text {
+                            anchors.fill: parent
+                            anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                            anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                            verticalAlignment: Text.AlignVCenter
+                            text: captureTabRoot.currentShotWindowLabel() + " ▾"
+                            color: Theme.fgSoft
+                            font.family: Theme.fontFamily
+                            font.pixelSize: captureTabRoot.captionPx
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
 
-                                    MouseArea {
-                                        id: shotModeMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: ControlCenterService.shotMode = shotModeSeg.modelData.value
-                                    }
-                                }
+                        MouseArea {
+                            id: shotWindowButtonMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                const next = !shotCard.shotWindowMenuOpen;
+                                captureTabRoot.closeDropdownMenus();
+                                shotCard.shotWindowMenuOpen = next;
+                                if (next) ControlCenterService.refreshShotWindows();
                             }
                         }
                     }
@@ -592,8 +647,8 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 const next = !recordCard.fpsMenuOpen;
+                                captureTabRoot.closeDropdownMenus();
                                 recordCard.fpsMenuOpen = next;
-                                if (next) recordCard.formatMenuOpen = false;
                             }
                         }
                     }
@@ -630,8 +685,8 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 const next = !recordCard.formatMenuOpen;
+                                captureTabRoot.closeDropdownMenus();
                                 recordCard.formatMenuOpen = next;
-                                if (next) recordCard.fpsMenuOpen = false;
                             }
                         }
                     }
@@ -1015,14 +1070,202 @@ Item {
         }
     }
 
-    // Outside-click catcher for the Record format/FPS dropdowns.
+    // Outside-click catcher for all Capture dropdowns.
     MouseArea {
         anchors.fill: parent
         visible: recordCard.formatMenuOpen || recordCard.fpsMenuOpen
+            || shotCard.shotModeMenuOpen || shotCard.shotWindowMenuOpen
         z: 10
-        onClicked: {
-            recordCard.formatMenuOpen = false;
-            recordCard.fpsMenuOpen = false;
+        onClicked: captureTabRoot.closeDropdownMenus()
+    }
+
+    // Floating borderless Screenshot mode dropdown menu.
+    Rectangle {
+        id: shotModeMenu
+
+        readonly property point anchorPoint: {
+            const buttonH = shotModeButton.height;
+            return shotModeButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
+        }
+
+        visible: shotCard.shotModeMenuOpen
+        z: 20
+        x: shotModeMenu.anchorPoint.x
+        y: shotModeMenu.anchorPoint.y
+        width: shotModeButton.width
+        height: captureTabRoot.shotModeOptions.length * captureTabRoot.controlHeight
+            + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
+        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+        color: Theme.panelBg
+        border.width: 0
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Math.round(Theme.spaceXS * Theme.uiScale)
+            spacing: 0
+
+            Repeater {
+                model: captureTabRoot.shotModeOptions
+                delegate: Rectangle {
+                    id: shotModeOption
+                    required property var modelData
+                    readonly property bool selected: ControlCenterService.shotMode === shotModeOption.modelData.value
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: captureTabRoot.controlHeight
+                    radius: captureTabRoot.segmentRadius
+                    color: shotModeOption.selected
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, shotModeOptionMouse.containsMouse ? 0.30 : 0.22)
+                        : (shotModeOptionMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                    border.width: 0
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: shotModeOption.modelData.label
+                        color: shotModeOption.selected ? Theme.fgSoft : Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: captureTabRoot.captionPx
+                        font.weight: Font.DemiBold
+                    }
+
+                    MouseArea {
+                        id: shotModeOptionMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            ControlCenterService.shotMode = shotModeOption.modelData.value;
+                            if (shotModeOption.modelData.value === "window")
+                                ControlCenterService.refreshShotWindows();
+                            shotCard.shotModeMenuOpen = false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Floating borderless Screenshot window target dropdown menu.
+    Rectangle {
+        id: shotWindowMenu
+
+        readonly property int maxListHeight: Math.round(196 * Theme.uiScale)
+        readonly property int windowCount: {
+            const list = ControlCenterService.shotWindows;
+            return list ? list.length : 0;
+        }
+        readonly property int listHeight: Math.min(maxListHeight, windowCount * captureTabRoot.controlHeight)
+        readonly property point anchorPoint: {
+            const buttonH = shotWindowButton.height;
+            return shotWindowButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
+        }
+
+        visible: shotCard.shotWindowMenuOpen && ControlCenterService.shotMode === "window"
+        z: 20
+        x: shotWindowMenu.anchorPoint.x
+        y: shotWindowMenu.anchorPoint.y
+        width: shotWindowButton.width
+        height: captureTabRoot.controlHeight + listHeight
+            + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
+        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+        color: Theme.panelBg
+        border.width: 0
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Math.round(Theme.spaceXS * Theme.uiScale)
+            spacing: 0
+
+            Rectangle {
+                id: shotWindowActiveOption
+                readonly property bool selected: ControlCenterService.shotWindowAddress === ""
+                Layout.fillWidth: true
+                Layout.preferredHeight: captureTabRoot.controlHeight
+                radius: captureTabRoot.segmentRadius
+                color: shotWindowActiveOption.selected
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, shotWindowActiveMouse.containsMouse ? 0.30 : 0.22)
+                    : (shotWindowActiveMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                border.width: 0
+
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                Text {
+                    anchors.fill: parent
+                    anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                    anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                    verticalAlignment: Text.AlignVCenter
+                    text: "Active window"
+                    color: shotWindowActiveOption.selected ? Theme.fgSoft : Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: captureTabRoot.captionPx
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+
+                MouseArea {
+                    id: shotWindowActiveMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        ControlCenterService.shotWindowAddress = "";
+                        shotCard.shotWindowMenuOpen = false;
+                    }
+                }
+            }
+
+            ListView {
+                id: shotWindowList
+                Layout.fillWidth: true
+                Layout.preferredHeight: shotWindowMenu.listHeight
+                visible: shotWindowMenu.listHeight > 0
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                spacing: 0
+                model: ControlCenterService.shotWindows
+
+                delegate: Rectangle {
+                    id: shotWindowOption
+                    required property var modelData
+                    readonly property bool selected: ControlCenterService.shotWindowAddress === shotWindowOption.modelData.address
+
+                    width: ListView.view ? ListView.view.width : 0
+                    height: captureTabRoot.controlHeight
+                    radius: captureTabRoot.segmentRadius
+                    color: shotWindowOption.selected
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, shotWindowOptionMouse.containsMouse ? 0.30 : 0.22)
+                        : (shotWindowOptionMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                    border.width: 0
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Text {
+                        anchors.fill: parent
+                        anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                        anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                        verticalAlignment: Text.AlignVCenter
+                        text: shotWindowOption.modelData.label
+                        color: shotWindowOption.selected ? Theme.fgSoft : Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: captureTabRoot.captionPx
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+
+                    MouseArea {
+                        id: shotWindowOptionMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            ControlCenterService.shotWindowAddress = shotWindowOption.modelData.address;
+                            shotCard.shotWindowMenuOpen = false;
+                        }
+                    }
+                }
+            }
         }
     }
 
