@@ -21,6 +21,13 @@ Item {
     readonly property int captionPx: Math.max(12, Math.round((Theme.fontCaption + 1) * Theme.uiScale))
     readonly property int bodyPx: Math.max(12, Math.round((Theme.fontBody + 1) * Theme.uiScale))
     readonly property int subtitlePx: Math.max(12, Math.round((Theme.fontSubtitle + 1) * Theme.uiScale))
+    readonly property int focusIconPx: Math.max(12, Math.round(20 * Theme.uiScale))
+    readonly property int focusTitlePx: Math.max(12, Math.round(16 * Theme.uiScale))
+    readonly property int focusStatusPx: Math.max(12, Math.round(14 * Theme.uiScale))
+    readonly property int jumpIconPx: Math.max(12, Math.round(20 * Theme.uiScale))
+    readonly property int jumpTitlePx: Math.max(12, Math.round(19 * Theme.uiScale))
+    readonly property int jumpSummaryPx: Math.max(12, Math.round(14 * Theme.uiScale))
+    readonly property int jumpArrowPx: Math.max(12, Math.round(16 * Theme.uiScale))
 
     readonly property string captureSummary: {
         if (ControlCenterService.isRecording) {
@@ -48,6 +55,26 @@ Item {
                 + " · AUR " + ControlCenterService.aurUpdateCount;
         }
         return summary;
+    }
+
+    readonly property string aiSummary: {
+        if (AiLensService.busy || AiLensService.capturing) {
+            const mode = String(AiLensService.mode || "");
+            return mode.length > 0 ? "Running · " + mode : "Running…";
+        }
+        if (AiLensService.errorText !== "") return "Error";
+        switch (AiLensService.serverStatusText) {
+        case "ONLINE":
+            if (AiLensService.turnCount > 0) {
+                return "Online · " + AiLensService.mode + " · " + AiLensService.turnCount + " turns";
+            }
+            return "Online · " + AiLensService.mode;
+        case "OFFLINE": return "Offline";
+        case "STARTING": return "Starting…";
+        case "STOPPING": return "Stopping…";
+        case "CHECKING": return "Checking…";
+        default: return "Standby · " + AiLensService.mode;
+        }
     }
 
     function titleCase(value) {
@@ -148,8 +175,8 @@ Item {
                         border.width: 0
                         scale: focusMouse.pressed ? 0.985 : 1.0
 
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on scale { NumberAnimation { duration: 80 } }
+                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
 
                         // Orthogonal active rail
                         Rectangle {
@@ -163,7 +190,7 @@ Item {
                             color: Theme.fgSoft
                             border.width: 0
                             opacity: focusTile.active ? 1.0 : 0.0
-                            Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
                         }
 
                         ColumnLayout {
@@ -180,7 +207,7 @@ Item {
                                     text: focusTile.modelData.icon
                                     color: focusTile.active ? Theme.accent : (focusMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim)
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: mainTabRoot.subtitlePx
+                                    font.pixelSize: mainTabRoot.focusIconPx
                                 }
 
                                 Text {
@@ -189,7 +216,7 @@ Item {
                                     text: focusTile.modelData.title
                                     color: Theme.fgSoft
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: mainTabRoot.bodyPx
+                                    font.pixelSize: mainTabRoot.focusTitlePx
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -202,7 +229,7 @@ Item {
                                 text: focusTile.status
                                 color: focusTile.active ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: mainTabRoot.captionPx
+                                font.pixelSize: mainTabRoot.focusStatusPx
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
@@ -237,15 +264,23 @@ Item {
                     model: [
                         { tabId: "CAPTURE", icon: "󰄀", title: "Capture" },
                         { tabId: "LOOK", icon: "󰃟", title: "Look" },
-                        { tabId: "TOOLS", icon: "󰒓", title: "Tools" }
+                        { tabId: "TOOLS", icon: "󰒓", title: "Tools" },
+                        { tabId: "AI", icon: "󰚩", title: "AI" }
                     ]
                     delegate: Rectangle {
                         id: jumpCard
                         required property var modelData
-                        readonly property bool alert: jumpCard.modelData.tabId === "CAPTURE" && ControlCenterService.isRecording
-                        readonly property string summary: jumpCard.modelData.tabId === "CAPTURE"
-                            ? mainTabRoot.captureSummary
-                            : (jumpCard.modelData.tabId === "LOOK" ? mainTabRoot.lookSummary : mainTabRoot.toolsSummary)
+                        readonly property bool alert: (jumpCard.modelData.tabId === "CAPTURE" && ControlCenterService.isRecording)
+                            || (jumpCard.modelData.tabId === "AI" && AiLensService.errorText !== "")
+                        readonly property string summary: {
+                            switch (jumpCard.modelData.tabId) {
+                            case "CAPTURE": return mainTabRoot.captureSummary;
+                            case "LOOK": return mainTabRoot.lookSummary;
+                            case "TOOLS": return mainTabRoot.toolsSummary;
+                            case "AI": return mainTabRoot.aiSummary;
+                            }
+                            return "";
+                        }
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -257,8 +292,8 @@ Item {
                         border.width: 0
                         scale: jumpMouse.pressed ? 0.985 : 1.0
 
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on scale { NumberAnimation { duration: 80 } }
+                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
 
                         // Orthogonal alert rail
                         Rectangle {
@@ -272,7 +307,7 @@ Item {
                             color: Theme.tempHot
                             border.width: 0
                             opacity: jumpCard.alert ? 1.0 : 0.0
-                            Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
                         }
 
                         RowLayout {
@@ -285,7 +320,7 @@ Item {
                                 text: jumpCard.modelData.icon
                                 color: jumpCard.alert ? Theme.tempHot : (jumpMouse.containsMouse ? Theme.accent : Theme.subtextDim)
                                 font.family: Theme.fontFamily
-                                font.pixelSize: mainTabRoot.subtitlePx
+                                font.pixelSize: mainTabRoot.jumpIconPx
                             }
 
                             ColumnLayout {
@@ -298,7 +333,7 @@ Item {
                                     text: jumpCard.modelData.title
                                     color: Theme.fgSoft
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: mainTabRoot.subtitlePx
+                                    font.pixelSize: mainTabRoot.jumpTitlePx
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -308,7 +343,7 @@ Item {
                                     text: jumpCard.summary
                                     color: jumpCard.alert ? Theme.tempHot : Theme.subtextDim
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: mainTabRoot.captionPx
+                                    font.pixelSize: mainTabRoot.jumpSummaryPx
                                     font.weight: jumpCard.alert ? Font.DemiBold : Font.Normal
                                     elide: Text.ElideRight
                                 }
@@ -319,7 +354,7 @@ Item {
                                 text: "↗"
                                 color: jumpMouse.containsMouse ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: mainTabRoot.bodyPx
+                                font.pixelSize: mainTabRoot.jumpArrowPx
                             }
                         }
 
@@ -366,8 +401,8 @@ Item {
 
                         Rectangle {
                             visible: ControlCenterService.memoText.length > 0
-                            Layout.preferredWidth: copyMemoLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
-                            Layout.preferredHeight: Math.round(26 * Theme.uiScale)
+                            Layout.preferredWidth: copyMemoLabel.implicitWidth + Math.round(12 * Theme.uiScale) * 2
+                            Layout.preferredHeight: Math.round(32 * Theme.uiScale)
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: copyMemoMouse.pressed ? Theme.cardBgPressed : (copyMemoMouse.containsMouse ? Theme.cardBgHover : "transparent")
@@ -394,8 +429,8 @@ Item {
                         }
 
                         Rectangle {
-                            Layout.preferredWidth: editMemoLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
-                            Layout.preferredHeight: Math.round(26 * Theme.uiScale)
+                            Layout.preferredWidth: editMemoLabel.implicitWidth + Math.round(12 * Theme.uiScale) * 2
+                            Layout.preferredHeight: Math.round(32 * Theme.uiScale)
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: editMemoMouse.pressed ? Theme.cardBgPressed : (editMemoMouse.containsMouse ? Theme.cardBgHover : "transparent")
