@@ -28,6 +28,7 @@ Item {
     property int pomodoroBreakMinutes: 5
     property int pomodoroRemaining: 25 * 60
     property bool pomodoroRunning: false
+    property int stopwatchElapsedMs: 0
     property int stopwatchSeconds: 0
     property bool stopwatchRunning: false
     property var stopwatchLaps: []
@@ -133,15 +134,22 @@ Item {
         return (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
     }
 
-    function formatStopwatch(seconds) {
-        var s = Math.max(0, Math.round(seconds));
+    function formatStopwatchMs(ms) {
+        var total = Math.max(0, Math.round(Number(ms) || 0));
+        var centis = Math.floor(total / 10) % 100;
+        var s = Math.floor(total / 1000);
         var h = Math.floor(s / 3600);
         var m = Math.floor((s % 3600) / 60);
         var sec = s % 60;
         var mm = (m < 10 ? "0" : "") + m;
         var ss = (sec < 10 ? "0" : "") + sec;
-        if (h > 0) return (h < 10 ? "0" : "") + h + ":" + mm + ":" + ss;
-        return mm + ":" + ss;
+        var cc = (centis < 10 ? "0" : "") + centis;
+        if (h > 0) return (h < 10 ? "0" : "") + h + ":" + mm + ":" + ss + "." + cc;
+        return mm + ":" + ss + "." + cc;
+    }
+
+    function formatStopwatch(seconds) {
+        return formatStopwatchMs(Number(seconds) * 1000);
     }
 
     function pad2(value) {
@@ -375,14 +383,21 @@ Item {
 
                 Text {
                     anchors.centerIn: parent
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
                     text: toolsTabRoot.timeMode === "timer"
                         ? toolsTabRoot.timerText
                         : (toolsTabRoot.timeMode === "pomodoro"
                             ? toolsTabRoot.formatTimerSeconds(toolsTabRoot.pomodoroRemaining)
-                            : toolsTabRoot.formatStopwatch(toolsTabRoot.stopwatchSeconds))
+                            : toolsTabRoot.formatStopwatchMs(toolsTabRoot.stopwatchElapsedMs))
                     color: toolsTabRoot.timeActiveRunning ? Theme.accent : Theme.fgSoft
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(76 * Theme.uiScale)
+                    font.pixelSize: toolsTabRoot.timeMode === "stopwatch"
+                        ? Math.round(62 * Theme.uiScale)
+                        : Math.round(76 * Theme.uiScale)
+                    minimumPixelSize: Math.round(36 * Theme.uiScale)
+                    fontSizeMode: Text.HorizontalFit
                     font.weight: Font.Bold
                     font.letterSpacing: Math.round(2 * Theme.uiScale)
                 }
@@ -797,12 +812,12 @@ Item {
 
                 Rectangle {
                     visible: toolsTabRoot.timeMode === "stopwatch"
-                    opacity: toolsTabRoot.stopwatchSeconds > 0 ? 1 : 0.4
+                    opacity: toolsTabRoot.stopwatchElapsedMs > 0 ? 1 : 0.4
                     Layout.preferredWidth: toolsLapLabel.implicitWidth + Math.round(Theme.space2XL * Theme.uiScale)
                     Layout.preferredHeight: Math.round(36 * Theme.uiScale)
                     Layout.alignment: Qt.AlignVCenter
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                    color: toolsLapMouse.containsMouse && toolsTabRoot.stopwatchSeconds > 0
+                    color: toolsLapMouse.containsMouse && toolsTabRoot.stopwatchElapsedMs > 0
                         ? (toolsLapMouse.pressed ? Theme.cardBgPressed : Theme.cardBgHover)
                         : "transparent"
                     border.width: 0
@@ -815,7 +830,7 @@ Item {
                         id: toolsLapLabel
                         anchors.centerIn: parent
                         text: "Lap"
-                        color: toolsLapMouse.containsMouse && toolsTabRoot.stopwatchSeconds > 0
+                        color: toolsLapMouse.containsMouse && toolsTabRoot.stopwatchElapsedMs > 0
                             ? Theme.accent
                             : Theme.subtextDim
                         font.family: Theme.fontFamily
@@ -826,7 +841,7 @@ Item {
                     MouseArea {
                         id: toolsLapMouse
                         anchors.fill: parent
-                        enabled: toolsTabRoot.stopwatchSeconds > 0
+                        enabled: toolsTabRoot.stopwatchElapsedMs > 0
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: toolsTabRoot.stopwatchLapRequested()
@@ -880,18 +895,21 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
-                // Stopwatch lap list (latest 6, capped/scrollable)
+                // Stopwatch lap list (latest 25, capped/scrollable)
                 ListView {
+                    id: toolsLapList
                     anchors.fill: parent
+                    anchors.rightMargin: Math.round(6 * Theme.uiScale)
                     visible: toolsTabRoot.timeMode === "stopwatch" && !toolsTabRoot.notifyDrawerOpen
                     clip: true
+                    boundsBehavior: Flickable.StopAtBounds
                     spacing: Math.round(Theme.spaceXS * Theme.uiScale)
                     model: toolsTabRoot.stopwatchLaps
 
                     delegate: Rectangle {
                         required property var modelData
                         width: ListView.view.width
-                        height: Math.round(22 * Theme.uiScale)
+                        height: Math.round(24 * Theme.uiScale)
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                         color: Theme.cardInset
                         border.width: 0
@@ -906,6 +924,32 @@ Item {
                             font.pixelSize: toolsTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
+                    }
+                }
+
+                // Slim scrollbar indicator for the lap history
+                Item {
+                    visible: toolsTabRoot.timeMode === "stopwatch" && !toolsTabRoot.notifyDrawerOpen
+                        && toolsLapList.contentHeight > toolsLapList.height
+                    anchors.right: parent.right
+                    anchors.rightMargin: Math.round(1 * Theme.uiScale)
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: Math.round(3 * Theme.uiScale)
+
+                    Rectangle {
+                        width: parent.width
+                        radius: width / 2
+                        color: Theme.subtextDim
+                        opacity: 0.55
+                        height: toolsLapList.contentHeight > toolsLapList.height
+                            ? Math.max(Math.round(12 * Theme.uiScale),
+                                toolsLapList.height * (toolsLapList.height / toolsLapList.contentHeight))
+                            : 0
+                        y: toolsLapList.contentHeight > toolsLapList.height
+                            ? (toolsLapList.height - height) * Math.max(0, Math.min(1,
+                                toolsLapList.contentY / (toolsLapList.contentHeight - toolsLapList.height)))
+                            : 0
                     }
                 }
 

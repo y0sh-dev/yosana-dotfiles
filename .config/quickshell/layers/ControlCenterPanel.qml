@@ -41,11 +41,14 @@ PanelWindow {
         || pomodoroRound > 1
 
     // Shared Stopwatch state
-    property int stopwatchSeconds: 0
+    property int stopwatchElapsedMs: 0
+    property int stopwatchBaseMs: 0
+    property double stopwatchStartedAt: 0
+    readonly property int stopwatchSeconds: Math.floor(stopwatchElapsedMs / 1000)
     property bool stopwatchRunning: false
     property var stopwatchLaps: []
     property int stopwatchLapCounter: 0
-    readonly property bool stopwatchVisible: stopwatchRunning || stopwatchSeconds > 0
+    readonly property bool stopwatchVisible: stopwatchRunning || stopwatchElapsedMs > 0
 
     function formatTimer(seconds) {
         var s = Math.max(0, Math.round(seconds));
@@ -54,15 +57,22 @@ PanelWindow {
         return (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
     }
 
-    function formatStopwatch(seconds) {
-        var s = Math.max(0, Math.round(seconds));
+    function formatStopwatchMs(ms) {
+        var total = Math.max(0, Math.round(Number(ms) || 0));
+        var centis = Math.floor(total / 10) % 100;
+        var s = Math.floor(total / 1000);
         var h = Math.floor(s / 3600);
         var m = Math.floor((s % 3600) / 60);
         var sec = s % 60;
         var mm = (m < 10 ? "0" : "") + m;
         var ss = (sec < 10 ? "0" : "") + sec;
-        if (h > 0) return (h < 10 ? "0" : "") + h + ":" + mm + ":" + ss;
-        return mm + ":" + ss;
+        var cc = (centis < 10 ? "0" : "") + centis;
+        if (h > 0) return (h < 10 ? "0" : "") + h + ":" + mm + ":" + ss + "." + cc;
+        return mm + ":" + ss + "." + cc;
+    }
+
+    function formatStopwatch(seconds) {
+        return formatStopwatchMs(Number(seconds) * 1000);
     }
 
     readonly property bool timerVisible: (timerRunning || timerStarted) && timerRemaining > 0
@@ -71,7 +81,7 @@ PanelWindow {
         var parts = [];
         if (timerVisible) parts.push("Timer " + formatTimer(timerRemaining));
         if (pomodoroVisible) parts.push("Pomo " + pomodoroPhase.toUpperCase() + " " + formatTimer(pomodoroRemaining));
-        if (stopwatchVisible) parts.push("SW " + formatStopwatch(stopwatchSeconds));
+        if (stopwatchVisible) parts.push("SW " + formatStopwatchMs(stopwatchElapsedMs));
         return parts.length > 0 ? parts.join(" · ") : "Timer " + formatTimer(timerRemaining);
     }
 
@@ -177,21 +187,35 @@ PanelWindow {
     }
 
     function toggleStopwatch() {
-        controlRoot.stopwatchRunning = !controlRoot.stopwatchRunning;
+        if (controlRoot.stopwatchRunning) {
+            controlRoot.stopwatchElapsedMs = controlRoot.stopwatchBaseMs
+                + Math.max(0, Date.now() - controlRoot.stopwatchStartedAt);
+            controlRoot.stopwatchBaseMs = controlRoot.stopwatchElapsedMs;
+            controlRoot.stopwatchRunning = false;
+            return;
+        }
+        controlRoot.stopwatchStartedAt = Date.now();
+        controlRoot.stopwatchRunning = true;
     }
 
     function lapStopwatch() {
-        if (controlRoot.stopwatchSeconds <= 0) return;
+        if (controlRoot.stopwatchElapsedMs <= 0) return;
+        if (controlRoot.stopwatchRunning) {
+            controlRoot.stopwatchElapsedMs = controlRoot.stopwatchBaseMs
+                + Math.max(0, Date.now() - controlRoot.stopwatchStartedAt);
+        }
         controlRoot.stopwatchLapCounter += 1;
         var next = controlRoot.stopwatchLaps.slice();
-        next.unshift(controlRoot.stopwatchLapCounter + "   " + controlRoot.formatStopwatch(controlRoot.stopwatchSeconds));
-        if (next.length > 6) next.pop();
+        next.unshift(controlRoot.stopwatchLapCounter + "   " + controlRoot.formatStopwatchMs(controlRoot.stopwatchElapsedMs));
+        if (next.length > 25) next.pop();
         controlRoot.stopwatchLaps = next;
     }
 
     function resetStopwatch() {
         controlRoot.stopwatchRunning = false;
-        controlRoot.stopwatchSeconds = 0;
+        controlRoot.stopwatchElapsedMs = 0;
+        controlRoot.stopwatchBaseMs = 0;
+        controlRoot.stopwatchStartedAt = 0;
         controlRoot.stopwatchLaps = [];
         controlRoot.stopwatchLapCounter = 0;
     }
@@ -231,11 +255,12 @@ PanelWindow {
 
     Timer {
         id: stopwatchTimer
-        interval: 1000
+        interval: 33
         repeat: true
         running: controlRoot.stopwatchRunning
         onTriggered: {
-            controlRoot.stopwatchSeconds += 1;
+            controlRoot.stopwatchElapsedMs = controlRoot.stopwatchBaseMs
+                + Math.max(0, Date.now() - controlRoot.stopwatchStartedAt);
         }
     }
 
@@ -727,6 +752,7 @@ PanelWindow {
                         pomodoroBreakMinutes: controlRoot.pomodoroBreakMinutes
                         pomodoroRemaining: controlRoot.pomodoroRemaining
                         pomodoroRunning: controlRoot.pomodoroRunning
+                        stopwatchElapsedMs: controlRoot.stopwatchElapsedMs
                         stopwatchSeconds: controlRoot.stopwatchSeconds
                         stopwatchRunning: controlRoot.stopwatchRunning
                         stopwatchLaps: controlRoot.stopwatchLaps
