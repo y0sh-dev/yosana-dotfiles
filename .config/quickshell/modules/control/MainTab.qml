@@ -148,6 +148,35 @@ Item {
                         Behavior on color { ColorAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 80 } }
 
+                        // Top 1px reflected highlight
+                        Rectangle {
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: focusTile.radius
+                            anchors.rightMargin: focusTile.radius
+                            height: 1
+                            radius: 0
+                            color: Theme.cardHighlightTop
+                            opacity: 1.0
+                            border.width: 0
+                        }
+
+                        // Orthogonal active rail
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            anchors.topMargin: focusTile.radius
+                            anchors.bottomMargin: focusTile.radius
+                            width: Math.max(2, Math.round(3 * Theme.uiScale))
+                            radius: 0
+                            color: Theme.fgSoft
+                            border.width: 0
+                            opacity: focusTile.active ? 1.0 : 0.0
+                            Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        }
+
                         ColumnLayout {
                             anchors.fill: parent
                             anchors.margins: mainTabRoot.pad
@@ -242,6 +271,35 @@ Item {
                         Behavior on color { ColorAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 80 } }
 
+                        // Top 1px reflected highlight
+                        Rectangle {
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: jumpCard.radius
+                            anchors.rightMargin: jumpCard.radius
+                            height: 1
+                            radius: 0
+                            color: Theme.cardHighlightTop
+                            opacity: 1.0
+                            border.width: 0
+                        }
+
+                        // Orthogonal alert rail
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            anchors.topMargin: jumpCard.radius
+                            anchors.bottomMargin: jumpCard.radius
+                            width: Math.max(2, Math.round(3 * Theme.uiScale))
+                            radius: 0
+                            color: Theme.tempHot
+                            border.width: 0
+                            opacity: jumpCard.alert ? 1.0 : 0.0
+                            Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        }
+
                         RowLayout {
                             anchors.fill: parent
                             anchors.margins: mainTabRoot.pad
@@ -310,6 +368,20 @@ Item {
                 radius: Math.round(Theme.radiusWindow * Theme.uiScale)
                 color: Theme.cardBg
                 border.width: 0
+
+                // Top 1px reflected highlight
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: memoCard.radius
+                    anchors.rightMargin: memoCard.radius
+                    height: 1
+                    radius: 0
+                    color: Theme.cardHighlightTop
+                    opacity: 1.0
+                    border.width: 0
+                }
 
                 ColumnLayout {
                     anchors.fill: parent
