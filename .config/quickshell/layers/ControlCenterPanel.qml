@@ -551,19 +551,6 @@ PanelWindow {
                             font.letterSpacing: 1.1
                         }
 
-                        Rectangle {
-                            visible: tabBlock.active
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: tabBlock.radius
-                            anchors.rightMargin: tabBlock.radius
-                            height: 1
-                            radius: 0
-                            color: Theme.cardHighlightTop
-                            border.width: 0
-                        }
-
                         MouseArea {
                             id: tabMouse
                             anchors.fill: parent
@@ -779,18 +766,6 @@ PanelWindow {
                 }
             }
 
-            // Top 1px reflected highlight (inset by radius so corners stay clean)
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: mainContainer.radius
-                anchors.rightMargin: mainContainer.radius
-                height: 1
-                radius: 0
-                color: Theme.cardHighlightTop
-                border.width: 0
-            }
         }
     }
 }

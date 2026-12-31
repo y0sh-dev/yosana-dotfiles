@@ -148,20 +148,6 @@ Item {
                         Behavior on color { ColorAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 80 } }
 
-                        // Top 1px reflected highlight
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: focusTile.radius
-                            anchors.rightMargin: focusTile.radius
-                            height: 1
-                            radius: 0
-                            color: Theme.cardHighlightTop
-                            opacity: 1.0
-                            border.width: 0
-                        }
-
                         // Orthogonal active rail
                         Rectangle {
                             anchors.left: parent.left
@@ -271,20 +257,6 @@ Item {
                         Behavior on color { ColorAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 80 } }
 
-                        // Top 1px reflected highlight
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: jumpCard.radius
-                            anchors.rightMargin: jumpCard.radius
-                            height: 1
-                            radius: 0
-                            color: Theme.cardHighlightTop
-                            opacity: 1.0
-                            border.width: 0
-                        }
-
                         // Orthogonal alert rail
                         Rectangle {
                             anchors.left: parent.left
@@ -368,20 +340,6 @@ Item {
                 radius: Math.round(Theme.radiusWindow * Theme.uiScale)
                 color: Theme.cardBg
                 border.width: 0
-
-                // Top 1px reflected highlight
-                Rectangle {
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.leftMargin: memoCard.radius
-                    anchors.rightMargin: memoCard.radius
-                    height: 1
-                    radius: 0
-                    color: Theme.cardHighlightTop
-                    opacity: 1.0
-                    border.width: 0
-                }
 
                 ColumnLayout {
                     anchors.fill: parent
