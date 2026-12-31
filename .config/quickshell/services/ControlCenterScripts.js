@@ -34,7 +34,7 @@ function screenshotScript() {
         "    notify-send -t 1500 \"Screenshot\" \"Copied to clipboard\"",
         "    ;;",
         "  edit)",
-        "    capture | GSK_RENDERER=nglimages satty --filename -",
+        "    capture | GSK_RENDERER=ngl satty --filename -",
         "    ;;",
         "  *)",
         "    out=\"$HOME/Pictures/Screenshots/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png\"",
