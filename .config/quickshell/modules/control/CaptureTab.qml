@@ -30,9 +30,57 @@ Item {
         return "Active window";
     }
 
+    function currentRecordModeLabel() {
+        for (let i = 0; i < captureTabRoot.recordModeOptions.length; ++i) {
+            if (captureTabRoot.recordModeOptions[i].value === ControlCenterService.recordMode)
+                return captureTabRoot.recordModeOptions[i].label;
+        }
+        return ControlCenterService.recordMode;
+    }
+
+    function currentRecordMonitorLabel() {
+        if (ControlCenterService.recordMonitor === "")
+            return "Default";
+        var list = ControlCenterService.recordMonitors || [];
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i] && list[i].name === ControlCenterService.recordMonitor)
+                return list[i].label || list[i].name;
+        }
+        return ControlCenterService.recordMonitor;
+    }
+
+    function currentRecordWindowLabel() {
+        if (ControlCenterService.recordWindowAddress === "")
+            return "Active window";
+        var list = ControlCenterService.shotWindows || [];
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i] && list[i].address === ControlCenterService.recordWindowAddress)
+                return list[i].label || "Window";
+        }
+        return "Active window";
+    }
+
+    function recordDirLabel() {
+        const dir = ControlCenterService.recordOutputDir || "";
+        const home = ControlCenterService.homeDir || "";
+        if (home !== "" && (dir === home || dir.indexOf(home + "/") === 0))
+            return "~" + dir.slice(home.length);
+        return dir;
+    }
+
+    function recordBasename(path) {
+        const s = "" + (path || "");
+        const idx = s.lastIndexOf("/");
+        return idx >= 0 && idx < s.length - 1 ? s.slice(idx + 1) : s;
+    }
+
     function closeDropdownMenus() {
-        recordCard.formatMenuOpen = false;
+        recordCard.recModeMenuOpen = false;
+        recordCard.recMonitorMenuOpen = false;
+        recordCard.recWindowMenuOpen = false;
         recordCard.fpsMenuOpen = false;
+        recordCard.formatMenuOpen = false;
+        recordCard.recDelayMenuOpen = false;
         shotCard.shotModeMenuOpen = false;
         shotCard.shotWindowMenuOpen = false;
     }
@@ -72,8 +120,9 @@ Item {
         { value: "save", label: "󰆓 Save" }
     ]
     readonly property var recordModeOptions: [
-        { value: "region", label: "󰩭 Region" },
-        { value: "full", label: "󰍹 Full" }
+        { value: "region", label: "Region" },
+        { value: "monitor", label: "Monitor" },
+        { value: "window", label: "Window" }
     ]
     readonly property var recordAudioOptions: [
         { value: "off", label: "󰖁 Off" },
@@ -89,6 +138,11 @@ Item {
         { value: "mp4", label: "MP4" },
         { value: "webm", label: "WEBM" },
         { value: "gif", label: "GIF" }
+    ]
+    readonly property var recordDelayOptions: [
+        { value: 0, label: "0s" },
+        { value: 3, label: "3s" },
+        { value: 5, label: "5s" }
     ]
     visible: active
 
@@ -456,15 +510,29 @@ Item {
         // ── Top-Right: C2-4 Record ──
         Rectangle {
             id: recordCard
-            property bool formatMenuOpen: false
+            property bool recModeMenuOpen: false
+            property bool recMonitorMenuOpen: false
+            property bool recWindowMenuOpen: false
             property bool fpsMenuOpen: false
+            property bool formatMenuOpen: false
+            property bool recDelayMenuOpen: false
+            property bool lastCopied: false
+            readonly property int rowHeight: Math.round(28 * Theme.uiScale)
+            readonly property bool anyMenuOpen: recModeMenuOpen || recMonitorMenuOpen
+                || recWindowMenuOpen || fpsMenuOpen || formatMenuOpen || recDelayMenuOpen
 
-            z: recordCard.formatMenuOpen || recordCard.fpsMenuOpen ? 5 : 0
+            z: recordCard.anyMenuOpen ? 5 : 0
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Math.round(Theme.radiusWindow * Theme.uiScale)
             color: Theme.cardBg
             border.width: 0
+
+            Timer {
+                id: recCopiedTimer
+                interval: 1200
+                onTriggered: recordCard.lastCopied = false
+            }
 
             ColumnLayout {
                 anchors.fill: parent
@@ -472,7 +540,7 @@ Item {
                 anchors.rightMargin: captureTabRoot.pad
                 anchors.topMargin: Math.max(0, captureTabRoot.pad - Math.round(5 * Theme.uiScale))
                 anchors.bottomMargin: captureTabRoot.pad
-                spacing: Math.round(Theme.spaceSM * captureTabRoot.unit)
+                spacing: Math.round(6 * captureTabRoot.unit)
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -519,9 +587,12 @@ Item {
                     }
                 }
 
+                // MODE row
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Math.round(Theme.spaceSM * captureTabRoot.unit)
+                    enabled: !ControlCenterService.isRecording
+                    opacity: enabled ? 1.0 : 0.45
 
                     Text {
                         Layout.preferredWidth: captureTabRoot.labelWidth
@@ -535,61 +606,205 @@ Item {
                     }
 
                     Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: captureTabRoot.controlHeight
-                        radius: Math.round(Theme.radiusPill * Theme.uiScale)
-                        color: Theme.cardInset
+                        id: recModeButton
+                        Layout.preferredWidth: Math.round(148 * Theme.uiScale)
+                        Layout.preferredHeight: recordCard.rowHeight
+                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                        color: recModeButtonMouse.containsMouse || recordCard.recModeMenuOpen
+                            ? Theme.cardBgHover
+                            : Theme.cardInset
                         border.width: 0
+
+                        Behavior on color { ColorAnimation { duration: 120 } }
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.margins: captureTabRoot.segmentPad
-                            spacing: 0
+                            anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                            anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
 
-                            Repeater {
-                                model: captureTabRoot.recordModeOptions
-                                delegate: Rectangle {
-                                    id: recModeSeg
-                                    required property var modelData
-                                    readonly property bool selected: ControlCenterService.recordMode === recModeSeg.modelData.value
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: captureTabRoot.currentRecordModeLabel()
+                                color: Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: captureTabRoot.captionPx
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
 
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    Layout.minimumWidth: 0
-                                    radius: captureTabRoot.segmentRadius
-                                    color: recModeSeg.selected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, recModeMouse.containsMouse ? 0.30 : 0.22)
-                                        : (recModeMouse.containsMouse ? Theme.cardBgHover : "transparent")
-                                    border.width: 0
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "󰅀"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.max(14, Math.round(16 * Theme.uiScale))
+                                color: (recModeButtonMouse.containsMouse || recordCard.recModeMenuOpen) ? Theme.fgSoft : Theme.subtextDim
+                                rotation: recordCard.recModeMenuOpen ? 180 : 0
+                                Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                            }
+                        }
 
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                        MouseArea {
+                            id: recModeButtonMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                const next = !recordCard.recModeMenuOpen;
+                                captureTabRoot.closeDropdownMenus();
+                                recordCard.recModeMenuOpen = next;
+                                if (next && (ControlCenterService.recordMode === "monitor"
+                                             || ControlCenterService.recordMode === "window"))
+                                    ControlCenterService.refreshShotWindows();
+                            }
+                        }
+                    }
 
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: recModeSeg.modelData.label
-                                        color: recModeSeg.selected ? Theme.fgSoft : Theme.subtextDim
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: captureTabRoot.captionPx
-                                        font.weight: Font.DemiBold
-                                        elide: Text.ElideRight
-                                    }
+                    Text {
+                        visible: ControlCenterService.recordMode === "monitor"
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.leftMargin: Math.round(Theme.spaceSM * captureTabRoot.unit)
+                        text: "MON"
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: captureTabRoot.captionPx
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                    }
 
-                                    MouseArea {
-                                        id: recModeMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: ControlCenterService.recordMode = recModeSeg.modelData.value
-                                    }
-                                }
+                    Rectangle {
+                        id: recMonitorButton
+                        visible: ControlCenterService.recordMode === "monitor"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: recordCard.rowHeight
+                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                        color: recMonitorButtonMouse.containsMouse || recordCard.recMonitorMenuOpen
+                            ? Theme.cardBgHover
+                            : Theme.cardInset
+                        border.width: 0
+
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                            anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: captureTabRoot.currentRecordMonitorLabel()
+                                color: Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: captureTabRoot.captionPx
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "󰅀"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.max(14, Math.round(16 * Theme.uiScale))
+                                color: (recMonitorButtonMouse.containsMouse || recordCard.recMonitorMenuOpen) ? Theme.fgSoft : Theme.subtextDim
+                                rotation: recordCard.recMonitorMenuOpen ? 180 : 0
+                                Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                            }
+                        }
+
+                        MouseArea {
+                            id: recMonitorButtonMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                const next = !recordCard.recMonitorMenuOpen;
+                                captureTabRoot.closeDropdownMenus();
+                                recordCard.recMonitorMenuOpen = next;
+                                if (next) ControlCenterService.refreshShotWindows();
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: ControlCenterService.recordMode === "window"
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.leftMargin: Math.round(Theme.spaceSM * captureTabRoot.unit)
+                        text: "WIN"
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: captureTabRoot.captionPx
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                    }
+
+                    Rectangle {
+                        id: recWindowButton
+                        visible: ControlCenterService.recordMode === "window"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: recordCard.rowHeight
+                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                        color: recWindowButtonMouse.containsMouse || recordCard.recWindowMenuOpen
+                            ? Theme.cardBgHover
+                            : Theme.cardInset
+                        border.width: 0
+
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                            anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: captureTabRoot.currentRecordWindowLabel()
+                                color: Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: captureTabRoot.captionPx
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "󰅀"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.max(14, Math.round(16 * Theme.uiScale))
+                                color: (recWindowButtonMouse.containsMouse || recordCard.recWindowMenuOpen) ? Theme.fgSoft : Theme.subtextDim
+                                rotation: recordCard.recWindowMenuOpen ? 180 : 0
+                                Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                            }
+                        }
+
+                        MouseArea {
+                            id: recWindowButtonMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                const next = !recordCard.recWindowMenuOpen;
+                                captureTabRoot.closeDropdownMenus();
+                                recordCard.recWindowMenuOpen = next;
+                                if (next) ControlCenterService.refreshShotWindows();
                             }
                         }
                     }
                 }
 
+                // AUDIO row
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Math.round(Theme.spaceSM * captureTabRoot.unit)
+                    enabled: !ControlCenterService.isRecording
+                    opacity: enabled ? 1.0 : 0.45
 
                     Text {
                         Layout.preferredWidth: captureTabRoot.labelWidth
@@ -604,7 +819,7 @@ Item {
 
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: captureTabRoot.controlHeight
+                        Layout.preferredHeight: recordCard.rowHeight
                         radius: Math.round(Theme.radiusPill * Theme.uiScale)
                         color: Theme.cardInset
                         border.width: 0
@@ -655,114 +870,419 @@ Item {
                     }
                 }
 
+                // OPT row: FPS / FMT / DLY
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Math.round(Theme.spaceSM * captureTabRoot.unit)
+                    enabled: !ControlCenterService.isRecording
+                    opacity: enabled ? 1.0 : 0.45
 
-                    Rectangle {
-                        id: fpsButton
+                    RowLayout {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: captureTabRoot.controlHeight
-                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                        color: fpsButtonMouse.containsMouse || recordCard.fpsMenuOpen
-                            ? Theme.cardBgHover
-                            : Theme.cardInset
-                        border.width: 0
+                        spacing: Math.round(Theme.spaceXS * captureTabRoot.unit)
 
-                        Behavior on color { ColorAnimation { duration: 120 } }
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                            anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
-                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
-
-                            Text {
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                text: Number(ControlCenterService.recordFps) + " fps"
-                                color: Theme.fgSoft
-                                font.family: Theme.fontFamily
-                                font.pixelSize: captureTabRoot.captionPx
-                                font.weight: Font.DemiBold
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                Layout.alignment: Qt.AlignVCenter
-                                text: "󰅀"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.max(14, Math.round(16 * Theme.uiScale))
-                                color: (fpsButtonMouse.containsMouse || recordCard.fpsMenuOpen) ? Theme.fgSoft : Theme.subtextDim
-                                rotation: recordCard.fpsMenuOpen ? 180 : 0
-                                Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                            }
+                        Text {
+                            Layout.alignment: Qt.AlignVCenter
+                            text: "FPS"
+                            color: Theme.subtextDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: captureTabRoot.captionPx
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 0.8
                         }
 
-                        MouseArea {
-                            id: fpsButtonMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                const next = !recordCard.fpsMenuOpen;
-                                captureTabRoot.closeDropdownMenus();
-                                recordCard.fpsMenuOpen = next;
+                        Rectangle {
+                            id: fpsButton
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: recordCard.rowHeight
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: fpsButtonMouse.containsMouse || recordCard.fpsMenuOpen
+                                ? Theme.cardBgHover
+                                : Theme.cardInset
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                                anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                                spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: Number(ControlCenterService.recordFps) + " fps"
+                                    color: Theme.fgSoft
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: captureTabRoot.captionPx
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: "󰅀"
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.max(14, Math.round(16 * Theme.uiScale))
+                                    color: (fpsButtonMouse.containsMouse || recordCard.fpsMenuOpen) ? Theme.fgSoft : Theme.subtextDim
+                                    rotation: recordCard.fpsMenuOpen ? 180 : 0
+                                    Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                }
+                            }
+
+                            MouseArea {
+                                id: fpsButtonMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    const next = !recordCard.fpsMenuOpen;
+                                    captureTabRoot.closeDropdownMenus();
+                                    recordCard.fpsMenuOpen = next;
+                                }
                             }
                         }
                     }
 
-                    Rectangle {
-                        id: formatButton
+                    RowLayout {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: captureTabRoot.controlHeight
+                        spacing: Math.round(Theme.spaceXS * captureTabRoot.unit)
+
+                        Text {
+                            Layout.alignment: Qt.AlignVCenter
+                            text: "FMT"
+                            color: Theme.subtextDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: captureTabRoot.captionPx
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 0.8
+                        }
+
+                        Rectangle {
+                            id: formatButton
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: recordCard.rowHeight
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: formatButtonMouse.containsMouse || recordCard.formatMenuOpen
+                                ? Theme.cardBgHover
+                                : Theme.cardInset
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                                anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                                spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: ControlCenterService.recordFormat.toUpperCase()
+                                    color: Theme.fgSoft
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: captureTabRoot.captionPx
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: "󰅀"
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.max(14, Math.round(16 * Theme.uiScale))
+                                    color: (formatButtonMouse.containsMouse || recordCard.formatMenuOpen) ? Theme.fgSoft : Theme.subtextDim
+                                    rotation: recordCard.formatMenuOpen ? 180 : 0
+                                    Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                }
+                            }
+
+                            MouseArea {
+                                id: formatButtonMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    const next = !recordCard.formatMenuOpen;
+                                    captureTabRoot.closeDropdownMenus();
+                                    recordCard.formatMenuOpen = next;
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Math.round(Theme.spaceXS * captureTabRoot.unit)
+
+                        Text {
+                            Layout.alignment: Qt.AlignVCenter
+                            text: "DLY"
+                            color: Theme.subtextDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: captureTabRoot.captionPx
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 0.8
+                        }
+
+                        Rectangle {
+                            id: delayButton
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: recordCard.rowHeight
+                            radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                            color: delayButtonMouse.containsMouse || recordCard.recDelayMenuOpen
+                                ? Theme.cardBgHover
+                                : Theme.cardInset
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                                anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                                spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: Number(ControlCenterService.recordDelay) + "s"
+                                    color: Theme.fgSoft
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: captureTabRoot.captionPx
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: "󰅀"
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.max(14, Math.round(16 * Theme.uiScale))
+                                    color: (delayButtonMouse.containsMouse || recordCard.recDelayMenuOpen) ? Theme.fgSoft : Theme.subtextDim
+                                    rotation: recordCard.recDelayMenuOpen ? 180 : 0
+                                    Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                }
+                            }
+
+                            MouseArea {
+                                id: delayButtonMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    const next = !recordCard.recDelayMenuOpen;
+                                    captureTabRoot.closeDropdownMenus();
+                                    recordCard.recDelayMenuOpen = next;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // SAVE row
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Math.round(Theme.spaceSM * captureTabRoot.unit)
+                    enabled: !ControlCenterService.isRecording
+                    opacity: enabled ? 1.0 : 0.45
+
+                    Text {
+                        Layout.preferredWidth: captureTabRoot.labelWidth
+                        Layout.alignment: Qt.AlignVCenter
+                        text: "SAVE"
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: captureTabRoot.captionPx
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: recordCard.rowHeight
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                        color: formatButtonMouse.containsMouse || recordCard.formatMenuOpen
-                            ? Theme.cardBgHover
-                            : Theme.cardInset
+                        color: Theme.cardInset
+                        border.width: 0
+
+                        Text {
+                            anchors.fill: parent
+                            anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                            anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                            verticalAlignment: Text.AlignVCenter
+                            text: captureTabRoot.recordDirLabel()
+                            color: Theme.fgSoft
+                            font.family: Theme.fontFamily
+                            font.pixelSize: captureTabRoot.captionPx
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideLeft
+                        }
+                    }
+
+                    Rectangle {
+                        id: recordPickDirButton
+                        Layout.preferredWidth: Math.round(62 * Theme.uiScale)
+                        Layout.preferredHeight: recordCard.rowHeight
+                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                        color: recordPickDirMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset
                         border.width: 0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
 
-                        RowLayout {
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰉋 Dir"
+                            color: Theme.fgSoft
+                            font.family: Theme.fontFamily
+                            font.pixelSize: captureTabRoot.captionPx
+                            font.weight: Font.DemiBold
+                        }
+
+                        MouseArea {
+                            id: recordPickDirMouse
                             anchors.fill: parent
-                            anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                            anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
-                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ControlCenterService.pickRecordOutputDir()
+                        }
+                    }
+                }
+
+                // Error feedback
+                Text {
+                    Layout.fillWidth: true
+                    visible: ControlCenterService.recordStatusError !== "" && !ControlCenterService.isRecording
+                    text: ControlCenterService.recordStatusError
+                    color: Theme.tempHot
+                    font.family: Theme.fontFamily
+                    font.pixelSize: captureTabRoot.captionPx
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+
+                // Last recording quick-action strip
+                Rectangle {
+                    visible: ControlCenterService.lastRecordPath !== ""
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: recordCard.rowHeight
+                    radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                    color: Theme.cardInset
+                    border.width: 0
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                        anchors.rightMargin: Math.round(Theme.spaceXS * Theme.uiScale)
+                        spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                        Text {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: captureTabRoot.recordBasename(ControlCenterService.lastRecordPath)
+                            color: Theme.subtextDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: captureTabRoot.captionPx
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideMiddle
+                        }
+
+                        Rectangle {
+                            id: lastOpenButton
+                            Layout.preferredWidth: lastOpenLabel.implicitWidth + Math.round(12 * Theme.uiScale)
+                            Layout.preferredHeight: Math.round(22 * Theme.uiScale)
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: captureTabRoot.segmentRadius
+                            color: lastOpenMouse.containsMouse ? Theme.cardBgHover : "transparent"
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
 
                             Text {
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                text: ControlCenterService.recordFormat.toUpperCase()
+                                id: lastOpenLabel
+                                anchors.centerIn: parent
+                                text: "Open"
                                 color: Theme.fgSoft
                                 font.family: Theme.fontFamily
                                 font.pixelSize: captureTabRoot.captionPx
                                 font.weight: Font.DemiBold
-                                elide: Text.ElideRight
                             }
 
-                            Text {
-                                Layout.alignment: Qt.AlignVCenter
-                                text: "󰅀"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.max(14, Math.round(16 * Theme.uiScale))
-                                color: (formatButtonMouse.containsMouse || recordCard.formatMenuOpen) ? Theme.fgSoft : Theme.subtextDim
-                                rotation: recordCard.formatMenuOpen ? 180 : 0
-                                Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                            MouseArea {
+                                id: lastOpenMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ControlCenterService.openLastRecord()
                             }
                         }
 
-                        MouseArea {
-                            id: formatButtonMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                const next = !recordCard.formatMenuOpen;
-                                captureTabRoot.closeDropdownMenus();
-                                recordCard.formatMenuOpen = next;
+                        Rectangle {
+                            id: lastDirButton
+                            Layout.preferredWidth: lastDirLabel.implicitWidth + Math.round(12 * Theme.uiScale)
+                            Layout.preferredHeight: Math.round(22 * Theme.uiScale)
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: captureTabRoot.segmentRadius
+                            color: lastDirMouse.containsMouse ? Theme.cardBgHover : "transparent"
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                id: lastDirLabel
+                                anchors.centerIn: parent
+                                text: "Dir"
+                                color: Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: captureTabRoot.captionPx
+                                font.weight: Font.DemiBold
+                            }
+
+                            MouseArea {
+                                id: lastDirMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ControlCenterService.openLastRecordFolder()
+                            }
+                        }
+
+                        Rectangle {
+                            id: lastCopyButton
+                            Layout.preferredWidth: lastCopyLabel.implicitWidth + Math.round(12 * Theme.uiScale)
+                            Layout.preferredHeight: Math.round(22 * Theme.uiScale)
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: captureTabRoot.segmentRadius
+                            color: lastCopyMouse.containsMouse ? Theme.cardBgHover : "transparent"
+                            border.width: 0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                id: lastCopyLabel
+                                anchors.centerIn: parent
+                                text: recordCard.lastCopied ? "Copied" : "Copy"
+                                color: recordCard.lastCopied ? Theme.accent : Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: captureTabRoot.captionPx
+                                font.weight: Font.DemiBold
+                            }
+
+                            MouseArea {
+                                id: lastCopyMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    ControlCenterService.copyLastRecordPath();
+                                    recordCard.lastCopied = true;
+                                    recCopiedTimer.restart();
+                                }
                             }
                         }
                     }
@@ -772,7 +1292,7 @@ Item {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.round(Theme.space3XL * Theme.uiScale)
+                    Layout.preferredHeight: Math.round(32 * Theme.uiScale)
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: ControlCenterService.isRecording
                         ? (recToggleMouse.containsMouse
@@ -789,7 +1309,7 @@ Item {
 
                     Text {
                         anchors.centerIn: parent
-                        text: ControlCenterService.isRecording ? "󰓛 Stop" : "󰑊 Record"
+                        text: ControlCenterService.isRecording ? "󰓛 Stop Recording" : "󰑊 Start Recording"
                         color: ControlCenterService.isRecording
                             ? captureTabRoot.ctaInk(Theme.urgent)
                             : captureTabRoot.ctaInk(Theme.accent)
@@ -1149,7 +1669,9 @@ Item {
     // Outside-click catcher for all Capture dropdowns.
     MouseArea {
         anchors.fill: parent
-        visible: recordCard.formatMenuOpen || recordCard.fpsMenuOpen
+        visible: recordCard.recModeMenuOpen || recordCard.recMonitorMenuOpen
+            || recordCard.recWindowMenuOpen || recordCard.fpsMenuOpen
+            || recordCard.formatMenuOpen || recordCard.recDelayMenuOpen
             || shotCard.shotModeMenuOpen || shotCard.shotWindowMenuOpen
         z: 10
         onClicked: captureTabRoot.closeDropdownMenus()
@@ -1345,16 +1867,392 @@ Item {
         }
     }
 
+    // Floating borderless Record mode dropdown menu.
+    Rectangle {
+        id: recModeMenu
+
+        readonly property point anchorPoint: {
+            const buttonH = recModeButton.height;
+            return recModeButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
+        }
+
+        visible: recordCard.recModeMenuOpen
+        z: 20
+        x: recModeMenu.anchorPoint.x
+        y: recModeMenu.anchorPoint.y
+        width: recModeButton.width
+        height: captureTabRoot.recordModeOptions.length * recordCard.rowHeight
+            + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
+        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+        color: Theme.panelBg
+        border.width: 0
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Math.round(Theme.spaceXS * Theme.uiScale)
+            spacing: 0
+
+            Repeater {
+                model: captureTabRoot.recordModeOptions
+                delegate: Rectangle {
+                    id: recModeOption
+                    required property var modelData
+                    readonly property bool selected: ControlCenterService.recordMode === recModeOption.modelData.value
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: recordCard.rowHeight
+                    radius: captureTabRoot.segmentRadius
+                    color: recModeOption.selected
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, recModeOptionMouse.containsMouse ? 0.30 : 0.22)
+                        : (recModeOptionMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                    border.width: 0
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: recModeOption.modelData.label
+                        color: recModeOption.selected ? Theme.fgSoft : Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: captureTabRoot.captionPx
+                        font.weight: Font.DemiBold
+                    }
+
+                    MouseArea {
+                        id: recModeOptionMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            ControlCenterService.recordMode = recModeOption.modelData.value;
+                            if (recModeOption.modelData.value === "monitor"
+                                || recModeOption.modelData.value === "window")
+                                ControlCenterService.refreshShotWindows();
+                            recordCard.recModeMenuOpen = false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Floating borderless Record monitor dropdown menu.
+    Rectangle {
+        id: recMonitorMenu
+
+        readonly property int maxListHeight: Math.round(168 * Theme.uiScale)
+        readonly property int monitorCount: {
+            const list = ControlCenterService.recordMonitors;
+            return list ? list.length : 0;
+        }
+        readonly property int listHeight: Math.min(maxListHeight,
+            (monitorCount + 1) * recordCard.rowHeight)
+        readonly property point anchorPoint: {
+            const buttonH = recMonitorButton.height;
+            return recMonitorButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
+        }
+
+        visible: recordCard.recMonitorMenuOpen && ControlCenterService.recordMode === "monitor"
+        z: 20
+        x: recMonitorMenu.anchorPoint.x
+        y: recMonitorMenu.anchorPoint.y
+        width: recMonitorButton.width
+        height: recMonitorMenu.listHeight + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
+        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+        color: Theme.panelBg
+        border.width: 0
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Math.round(Theme.spaceXS * Theme.uiScale)
+            spacing: 0
+
+            Rectangle {
+                id: recMonitorDefaultOption
+                readonly property bool selected: ControlCenterService.recordMonitor === ""
+                Layout.fillWidth: true
+                Layout.preferredHeight: recordCard.rowHeight
+                radius: captureTabRoot.segmentRadius
+                color: recMonitorDefaultOption.selected
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, recMonitorDefaultMouse.containsMouse ? 0.30 : 0.22)
+                    : (recMonitorDefaultMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                border.width: 0
+
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                Text {
+                    anchors.fill: parent
+                    anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                    anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                    verticalAlignment: Text.AlignVCenter
+                    text: "Default"
+                    color: recMonitorDefaultOption.selected ? Theme.fgSoft : Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: captureTabRoot.captionPx
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+
+                MouseArea {
+                    id: recMonitorDefaultMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        ControlCenterService.recordMonitor = "";
+                        recordCard.recMonitorMenuOpen = false;
+                    }
+                }
+            }
+
+            ListView {
+                id: recMonitorList
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.max(0, recMonitorMenu.listHeight - recordCard.rowHeight)
+                visible: recMonitorMenu.listHeight > recordCard.rowHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                spacing: 0
+                model: ControlCenterService.recordMonitors
+
+                delegate: Rectangle {
+                    id: recMonitorOption
+                    required property var modelData
+                    readonly property bool selected: ControlCenterService.recordMonitor === recMonitorOption.modelData.name
+
+                    width: ListView.view ? ListView.view.width : 0
+                    height: recordCard.rowHeight
+                    radius: captureTabRoot.segmentRadius
+                    color: recMonitorOption.selected
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, recMonitorOptionMouse.containsMouse ? 0.30 : 0.22)
+                        : (recMonitorOptionMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                    border.width: 0
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Text {
+                        anchors.fill: parent
+                        anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                        anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                        verticalAlignment: Text.AlignVCenter
+                        text: recMonitorOption.modelData.label || recMonitorOption.modelData.name
+                        color: recMonitorOption.selected ? Theme.fgSoft : Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: captureTabRoot.captionPx
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+
+                    MouseArea {
+                        id: recMonitorOptionMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            ControlCenterService.recordMonitor = recMonitorOption.modelData.name;
+                            recordCard.recMonitorMenuOpen = false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Floating borderless Record window target dropdown menu.
+    Rectangle {
+        id: recWindowMenu
+
+        readonly property int maxListHeight: Math.round(168 * Theme.uiScale)
+        readonly property int windowCount: {
+            const list = ControlCenterService.shotWindows;
+            return list ? list.length : 0;
+        }
+        readonly property int listHeight: Math.min(maxListHeight,
+            (windowCount + 1) * recordCard.rowHeight)
+        readonly property point anchorPoint: {
+            const buttonH = recWindowButton.height;
+            return recWindowButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
+        }
+
+        visible: recordCard.recWindowMenuOpen && ControlCenterService.recordMode === "window"
+        z: 20
+        x: recWindowMenu.anchorPoint.x
+        y: recWindowMenu.anchorPoint.y
+        width: recWindowButton.width
+        height: recWindowMenu.listHeight + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
+        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+        color: Theme.panelBg
+        border.width: 0
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Math.round(Theme.spaceXS * Theme.uiScale)
+            spacing: 0
+
+            Rectangle {
+                id: recWindowActiveOption
+                readonly property bool selected: ControlCenterService.recordWindowAddress === ""
+                Layout.fillWidth: true
+                Layout.preferredHeight: recordCard.rowHeight
+                radius: captureTabRoot.segmentRadius
+                color: recWindowActiveOption.selected
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, recWindowActiveMouse.containsMouse ? 0.30 : 0.22)
+                    : (recWindowActiveMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                border.width: 0
+
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                Text {
+                    anchors.fill: parent
+                    anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                    anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                    verticalAlignment: Text.AlignVCenter
+                    text: "Active window"
+                    color: recWindowActiveOption.selected ? Theme.fgSoft : Theme.subtextDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: captureTabRoot.captionPx
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+
+                MouseArea {
+                    id: recWindowActiveMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        ControlCenterService.recordWindowAddress = "";
+                        recordCard.recWindowMenuOpen = false;
+                    }
+                }
+            }
+
+            ListView {
+                id: recWindowList
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.max(0, recWindowMenu.listHeight - recordCard.rowHeight)
+                visible: recWindowMenu.listHeight > recordCard.rowHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                spacing: 0
+                model: ControlCenterService.shotWindows
+
+                delegate: Rectangle {
+                    id: recWindowOption
+                    required property var modelData
+                    readonly property bool selected: ControlCenterService.recordWindowAddress === recWindowOption.modelData.address
+
+                    width: ListView.view ? ListView.view.width : 0
+                    height: recordCard.rowHeight
+                    radius: captureTabRoot.segmentRadius
+                    color: recWindowOption.selected
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, recWindowOptionMouse.containsMouse ? 0.30 : 0.22)
+                        : (recWindowOptionMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                    border.width: 0
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Text {
+                        anchors.fill: parent
+                        anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                        anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
+                        verticalAlignment: Text.AlignVCenter
+                        text: recWindowOption.modelData.label
+                        color: recWindowOption.selected ? Theme.fgSoft : Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: captureTabRoot.captionPx
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+
+                    MouseArea {
+                        id: recWindowOptionMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            ControlCenterService.recordWindowAddress = recWindowOption.modelData.address;
+                            recordCard.recWindowMenuOpen = false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Floating borderless FPS dropdown menu.
+    Rectangle {
+        id: fpsMenu
+
+        readonly property point anchorPoint: {
+            const buttonH = fpsButton.height;
+            return fpsButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
+        }
+
+        visible: recordCard.fpsMenuOpen
+        z: 20
+        x: fpsMenu.anchorPoint.x
+        y: fpsMenu.anchorPoint.y
+        width: fpsButton.width
+        height: captureTabRoot.recordFpsOptions.length * recordCard.rowHeight
+            + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
+        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+        color: Theme.panelBg
+        border.width: 0
+
+        ColumnLayout {
+            id: fpsMenuColumn
+            anchors.fill: parent
+            anchors.margins: Math.round(Theme.spaceXS * Theme.uiScale)
+            spacing: 0
+
+            Repeater {
+                model: captureTabRoot.recordFpsOptions
+                delegate: Rectangle {
+                    id: fpsOption
+                    required property var modelData
+                    readonly property bool selected: Number(ControlCenterService.recordFps) === fpsOption.modelData.value
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: recordCard.rowHeight
+                    radius: captureTabRoot.segmentRadius
+                    color: fpsOption.selected
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, fpsOptionMouse.containsMouse ? 0.30 : 0.22)
+                        : (fpsOptionMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                    border.width: 0
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: fpsOption.modelData.label
+                        color: fpsOption.selected ? Theme.fgSoft : Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: captureTabRoot.captionPx
+                        font.weight: Font.DemiBold
+                    }
+
+                    MouseArea {
+                        id: fpsOptionMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            ControlCenterService.recordFps = fpsOption.modelData.value;
+                            recordCard.fpsMenuOpen = false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // Floating borderless format dropdown menu.
     Rectangle {
         id: formatMenu
 
         readonly property point anchorPoint: {
-            const rootW = captureTabRoot.width;
-            const rootH = captureTabRoot.height;
-            const buttonW = formatButton.width;
             const buttonH = formatButton.height;
-            void rootW; void rootH; void buttonW;
             return formatButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
         }
 
@@ -1363,7 +2261,7 @@ Item {
         x: formatMenu.anchorPoint.x
         y: formatMenu.anchorPoint.y
         width: formatButton.width
-        height: captureTabRoot.recordFormatOptions.length * captureTabRoot.controlHeight
+        height: captureTabRoot.recordFormatOptions.length * recordCard.rowHeight
             + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
         color: Theme.panelBg
@@ -1383,7 +2281,7 @@ Item {
                     readonly property bool selected: ControlCenterService.recordFormat === formatOption.modelData.value
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: captureTabRoot.controlHeight
+                    Layout.preferredHeight: recordCard.rowHeight
                     radius: captureTabRoot.segmentRadius
                     color: formatOption.selected
                         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, formatOptionMouse.containsMouse ? 0.30 : 0.22)
@@ -1416,68 +2314,65 @@ Item {
         }
     }
 
-    // Floating borderless FPS dropdown menu.
+    // Floating borderless Record delay dropdown menu.
     Rectangle {
-        id: fpsMenu
+        id: recDelayMenu
 
         readonly property point anchorPoint: {
-            const buttonW = fpsButton.width;
-            const buttonH = fpsButton.height;
-            void buttonW;
-            return fpsButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
+            const buttonH = delayButton.height;
+            return delayButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
         }
 
-        visible: recordCard.fpsMenuOpen
+        visible: recordCard.recDelayMenuOpen
         z: 20
-        x: fpsMenu.anchorPoint.x
-        y: fpsMenu.anchorPoint.y
-        width: fpsButton.width
-        height: captureTabRoot.recordFpsOptions.length * captureTabRoot.controlHeight
+        x: recDelayMenu.anchorPoint.x
+        y: recDelayMenu.anchorPoint.y
+        width: delayButton.width
+        height: captureTabRoot.recordDelayOptions.length * recordCard.rowHeight
             + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
         color: Theme.panelBg
         border.width: 0
 
         ColumnLayout {
-            id: fpsMenuColumn
             anchors.fill: parent
             anchors.margins: Math.round(Theme.spaceXS * Theme.uiScale)
             spacing: 0
 
             Repeater {
-                model: captureTabRoot.recordFpsOptions
+                model: captureTabRoot.recordDelayOptions
                 delegate: Rectangle {
-                    id: fpsOption
+                    id: recDelayOption
                     required property var modelData
-                    readonly property bool selected: Number(ControlCenterService.recordFps) === fpsOption.modelData.value
+                    readonly property bool selected: Number(ControlCenterService.recordDelay) === recDelayOption.modelData.value
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: captureTabRoot.controlHeight
+                    Layout.preferredHeight: recordCard.rowHeight
                     radius: captureTabRoot.segmentRadius
-                    color: fpsOption.selected
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, fpsOptionMouse.containsMouse ? 0.30 : 0.22)
-                        : (fpsOptionMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                    color: recDelayOption.selected
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, recDelayOptionMouse.containsMouse ? 0.30 : 0.22)
+                        : (recDelayOptionMouse.containsMouse ? Theme.cardBgHover : "transparent")
                     border.width: 0
 
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     Text {
                         anchors.centerIn: parent
-                        text: fpsOption.modelData.label
-                        color: fpsOption.selected ? Theme.fgSoft : Theme.subtextDim
+                        text: recDelayOption.modelData.label
+                        color: recDelayOption.selected ? Theme.fgSoft : Theme.subtextDim
                         font.family: Theme.fontFamily
                         font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
                     MouseArea {
-                        id: fpsOptionMouse
+                        id: recDelayOptionMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            ControlCenterService.recordFps = fpsOption.modelData.value;
-                            recordCard.fpsMenuOpen = false;
+                            ControlCenterService.recordDelay = recDelayOption.modelData.value;
+                            recordCard.recDelayMenuOpen = false;
                         }
                     }
                 }
