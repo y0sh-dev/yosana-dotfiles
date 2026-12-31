@@ -85,6 +85,21 @@ Item {
         shotCard.shotWindowMenuOpen = false;
     }
 
+    function positionMenu(menu, button) {
+        if (!menu || !button) return;
+        const gap = Math.round(Theme.spaceXS * Theme.uiScale);
+        const pt = button.mapToItem(captureTabRoot, 0, button.height + gap);
+        const maxX = Math.max(0, captureTabRoot.width - menu.width);
+        let posX = Math.max(0, Math.min(pt.x, maxX));
+        let posY = pt.y;
+        if (posY + menu.height > captureTabRoot.height) {
+            const above = pt.y - button.height - gap * 2 - menu.height;
+            posY = above >= 0 ? above : Math.max(0, captureTabRoot.height - menu.height);
+        }
+        menu.x = Math.round(posX);
+        menu.y = Math.round(posY);
+    }
+
     property bool active: false
     property var captureItems: []
     property int cardGap: 0
@@ -263,6 +278,7 @@ Item {
                                 const next = !shotCard.shotModeMenuOpen;
                                 captureTabRoot.closeDropdownMenus();
                                 shotCard.shotModeMenuOpen = next;
+                                if (next) captureTabRoot.positionMenu(shotModeMenu, shotModeButton);
                             }
                         }
                     }
@@ -330,7 +346,10 @@ Item {
                                 const next = !shotCard.shotWindowMenuOpen;
                                 captureTabRoot.closeDropdownMenus();
                                 shotCard.shotWindowMenuOpen = next;
-                                if (next) ControlCenterService.refreshShotWindows();
+                                if (next) {
+                                    captureTabRoot.positionMenu(shotWindowMenu, shotWindowButton);
+                                    ControlCenterService.refreshShotWindows();
+                                }
                             }
                         }
                     }
@@ -655,9 +674,12 @@ Item {
                                 const next = !recordCard.recModeMenuOpen;
                                 captureTabRoot.closeDropdownMenus();
                                 recordCard.recModeMenuOpen = next;
-                                if (next && (ControlCenterService.recordMode === "monitor"
-                                             || ControlCenterService.recordMode === "window"))
-                                    ControlCenterService.refreshShotWindows();
+                                if (next) {
+                                    captureTabRoot.positionMenu(recModeMenu, recModeButton);
+                                    if (ControlCenterService.recordMode === "monitor"
+                                        || ControlCenterService.recordMode === "window")
+                                        ControlCenterService.refreshShotWindows();
+                                }
                             }
                         }
                     }
@@ -725,7 +747,10 @@ Item {
                                 const next = !recordCard.recMonitorMenuOpen;
                                 captureTabRoot.closeDropdownMenus();
                                 recordCard.recMonitorMenuOpen = next;
-                                if (next) ControlCenterService.refreshShotWindows();
+                                if (next) {
+                                    captureTabRoot.positionMenu(recMonitorMenu, recMonitorButton);
+                                    ControlCenterService.refreshShotWindows();
+                                }
                             }
                         }
                     }
@@ -793,7 +818,10 @@ Item {
                                 const next = !recordCard.recWindowMenuOpen;
                                 captureTabRoot.closeDropdownMenus();
                                 recordCard.recWindowMenuOpen = next;
-                                if (next) ControlCenterService.refreshShotWindows();
+                                if (next) {
+                                    captureTabRoot.positionMenu(recWindowMenu, recWindowButton);
+                                    ControlCenterService.refreshShotWindows();
+                                }
                             }
                         }
                     }
@@ -941,6 +969,7 @@ Item {
                                     const next = !recordCard.fpsMenuOpen;
                                     captureTabRoot.closeDropdownMenus();
                                     recordCard.fpsMenuOpen = next;
+                                    if (next) captureTabRoot.positionMenu(fpsMenu, fpsButton);
                                 }
                             }
                         }
@@ -1010,6 +1039,7 @@ Item {
                                     const next = !recordCard.formatMenuOpen;
                                     captureTabRoot.closeDropdownMenus();
                                     recordCard.formatMenuOpen = next;
+                                    if (next) captureTabRoot.positionMenu(formatMenu, formatButton);
                                 }
                             }
                         }
@@ -1079,6 +1109,7 @@ Item {
                                     const next = !recordCard.recDelayMenuOpen;
                                     captureTabRoot.closeDropdownMenus();
                                     recordCard.recDelayMenuOpen = next;
+                                    if (next) captureTabRoot.positionMenu(recDelayMenu, delayButton);
                                 }
                             }
                         }
@@ -1681,15 +1712,10 @@ Item {
     Rectangle {
         id: shotModeMenu
 
-        readonly property point anchorPoint: {
-            const buttonH = shotModeButton.height;
-            return shotModeButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
-        }
-
         visible: shotCard.shotModeMenuOpen
         z: 20
-        x: shotModeMenu.anchorPoint.x
-        y: shotModeMenu.anchorPoint.y
+        x: 0
+        y: 0
         width: shotModeButton.width
         height: captureTabRoot.shotModeOptions.length * captureTabRoot.controlHeight
             + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
@@ -1755,15 +1781,13 @@ Item {
             return list ? list.length : 0;
         }
         readonly property int listHeight: Math.min(maxListHeight, windowCount * captureTabRoot.controlHeight)
-        readonly property point anchorPoint: {
-            const buttonH = shotWindowButton.height;
-            return shotWindowButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
-        }
 
         visible: shotCard.shotWindowMenuOpen && ControlCenterService.shotMode === "window"
         z: 20
-        x: shotWindowMenu.anchorPoint.x
-        y: shotWindowMenu.anchorPoint.y
+        x: 0
+        y: 0
+        onHeightChanged: if (visible) captureTabRoot.positionMenu(shotWindowMenu, shotWindowButton)
+        onVisibleChanged: if (visible) captureTabRoot.positionMenu(shotWindowMenu, shotWindowButton)
         width: shotWindowButton.width
         height: captureTabRoot.controlHeight + listHeight
             + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
@@ -1871,15 +1895,10 @@ Item {
     Rectangle {
         id: recModeMenu
 
-        readonly property point anchorPoint: {
-            const buttonH = recModeButton.height;
-            return recModeButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
-        }
-
         visible: recordCard.recModeMenuOpen
         z: 20
-        x: recModeMenu.anchorPoint.x
-        y: recModeMenu.anchorPoint.y
+        x: 0
+        y: 0
         width: recModeButton.width
         height: captureTabRoot.recordModeOptions.length * recordCard.rowHeight
             + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
@@ -1947,15 +1966,13 @@ Item {
         }
         readonly property int listHeight: Math.min(maxListHeight,
             (monitorCount + 1) * recordCard.rowHeight)
-        readonly property point anchorPoint: {
-            const buttonH = recMonitorButton.height;
-            return recMonitorButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
-        }
 
         visible: recordCard.recMonitorMenuOpen && ControlCenterService.recordMode === "monitor"
         z: 20
-        x: recMonitorMenu.anchorPoint.x
-        y: recMonitorMenu.anchorPoint.y
+        x: 0
+        y: 0
+        onHeightChanged: if (visible) captureTabRoot.positionMenu(recMonitorMenu, recMonitorButton)
+        onVisibleChanged: if (visible) captureTabRoot.positionMenu(recMonitorMenu, recMonitorButton)
         width: recMonitorButton.width
         height: recMonitorMenu.listHeight + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
@@ -2069,15 +2086,13 @@ Item {
         }
         readonly property int listHeight: Math.min(maxListHeight,
             (windowCount + 1) * recordCard.rowHeight)
-        readonly property point anchorPoint: {
-            const buttonH = recWindowButton.height;
-            return recWindowButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
-        }
 
         visible: recordCard.recWindowMenuOpen && ControlCenterService.recordMode === "window"
         z: 20
-        x: recWindowMenu.anchorPoint.x
-        y: recWindowMenu.anchorPoint.y
+        x: 0
+        y: 0
+        onHeightChanged: if (visible) captureTabRoot.positionMenu(recWindowMenu, recWindowButton)
+        onVisibleChanged: if (visible) captureTabRoot.positionMenu(recWindowMenu, recWindowButton)
         width: recWindowButton.width
         height: recWindowMenu.listHeight + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
@@ -2184,15 +2199,10 @@ Item {
     Rectangle {
         id: fpsMenu
 
-        readonly property point anchorPoint: {
-            const buttonH = fpsButton.height;
-            return fpsButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
-        }
-
         visible: recordCard.fpsMenuOpen
         z: 20
-        x: fpsMenu.anchorPoint.x
-        y: fpsMenu.anchorPoint.y
+        x: 0
+        y: 0
         width: fpsButton.width
         height: captureTabRoot.recordFpsOptions.length * recordCard.rowHeight
             + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
@@ -2251,15 +2261,10 @@ Item {
     Rectangle {
         id: formatMenu
 
-        readonly property point anchorPoint: {
-            const buttonH = formatButton.height;
-            return formatButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
-        }
-
         visible: recordCard.formatMenuOpen
         z: 20
-        x: formatMenu.anchorPoint.x
-        y: formatMenu.anchorPoint.y
+        x: 0
+        y: 0
         width: formatButton.width
         height: captureTabRoot.recordFormatOptions.length * recordCard.rowHeight
             + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
@@ -2318,15 +2323,10 @@ Item {
     Rectangle {
         id: recDelayMenu
 
-        readonly property point anchorPoint: {
-            const buttonH = delayButton.height;
-            return delayButton.mapToItem(captureTabRoot, 0, buttonH + Math.round(Theme.spaceXS * Theme.uiScale));
-        }
-
         visible: recordCard.recDelayMenuOpen
         z: 20
-        x: recDelayMenu.anchorPoint.x
-        y: recDelayMenu.anchorPoint.y
+        x: 0
+        y: 0
         width: delayButton.width
         height: captureTabRoot.recordDelayOptions.length * recordCard.rowHeight
             + Math.round(Theme.spaceXS * 2 * Theme.uiScale)
