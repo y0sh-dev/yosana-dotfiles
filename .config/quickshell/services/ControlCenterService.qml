@@ -55,6 +55,7 @@ QtObject {
     property int shotDelay: 0
     property string shotOutput: "edit"
     property string shotWindowAddress: ""
+    property string shotMonitor: ""
     property var shotWindows: []
 
     // Capture studio states (C2-4 Record)
@@ -262,7 +263,7 @@ QtObject {
     function runScreenshot() {
         closeRequested();
         const winAddr = Scripts.normalizeWindowAddress(shotWindowAddress);
-        Quickshell.execDetached(["sh", "-c", Scripts.screenshotScript(), "_", shotMode, String(shotDelay), shotOutput, winAddr]);
+        Quickshell.execDetached(["sh", "-c", Scripts.screenshotScript(), "_", shotMode, String(shotDelay), shotOutput, winAddr, shotMonitor]);
     }
 
     function refreshShotWindows() {
@@ -271,6 +272,10 @@ QtObject {
 
     function setShotWindowAddress(address) {
         shotWindowAddress = Scripts.normalizeWindowAddress(address);
+    }
+
+    function setShotMonitor(name) {
+        shotMonitor = String(name || "").trim();
     }
 
     property var windowListProc: Process {
@@ -288,6 +293,11 @@ QtObject {
                         return m.name === ctrl.recordMonitor;
                     })) {
                         ctrl.recordMonitor = "";
+                    }
+                    if (ctrl.shotMonitor !== "" && !mons.some(function(m) {
+                        return m.name === ctrl.shotMonitor;
+                    })) {
+                        ctrl.shotMonitor = "";
                     }
                 }
                 if (ctrl.shotWindowAddress !== "" && !list.some(function(w) {
