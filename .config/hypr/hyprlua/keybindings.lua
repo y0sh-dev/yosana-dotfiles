@@ -12,8 +12,8 @@ local menu = "qs ipc call launcher toggle"
 local fileManager = "thunar"
 local browser = "vivaldi"
 
-local fscreenshot = [[zsh -c "GSK_RENDERER=nglimages grim - | satty --filename -"]]
-local sscreenshot = [[zsh -c "GSK_RENDERER=nglimages grim -g '$(slurp)' - | satty --filename -"]]
+local fscreenshot = [[zsh -c "GSK_RENDERER=ngl grim - | satty --filename -"]]
+local sscreenshot = [[zsh -c "GSK_RENDERER=ngl grim -g '$(slurp)' - | satty --filename -"]]
 
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("skwd-wall-v2"))
