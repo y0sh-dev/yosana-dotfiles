@@ -351,7 +351,7 @@ QtObject {
 
     function runScreenshot() {
         const script = [
-            "sleep 0.25",
+            "sleep 0.5",
             "mode=\"$1\"; delay=\"$2\"; output=\"$3\"; win_addr=\"$4\"",
             "mkdir -p \"$HOME/Pictures/Screenshots\" || exit 1",
             "geo=\"\"",
@@ -404,7 +404,32 @@ QtObject {
     }
 
     property var windowListProc: Process {
-        command: ["hyprctl", "clients", "-j"]
+        command: ["python3", "-c", [
+            "import json, subprocess",
+            "def q(args):",
+            "    try:",
+            "        return json.loads(subprocess.check_output(['hyprctl'] + args, stderr=subprocess.DEVNULL, text=True))",
+            "    except Exception:",
+            "        return []",
+            "clients = q(['clients', '-j'])",
+            "monitors = q(['monitors', '-j'])",
+            "visible = []",
+            "for m in monitors:",
+            "    if not isinstance(m, dict):",
+            "        continue",
+            "    ws = (m.get('activeWorkspace') or {}).get('name', '')",
+            "    sws = (m.get('specialWorkspace') or {}).get('name', '') or ''",
+            "    target = sws if sws else ws",
+            "    for c in clients:",
+            "        if not isinstance(c, dict):",
+            "            continue",
+            "        if c.get('monitor') != m.get('id'):",
+            "            continue",
+            "        if (c.get('workspace') or {}).get('name', '') != target:",
+            "            continue",
+            "        visible.append(c)",
+            "print(json.dumps(visible))"
+        ].join("\n")]
         stdout: StdioCollector {
             waitForEnd: true
             onStreamFinished: {
