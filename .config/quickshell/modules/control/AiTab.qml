@@ -22,6 +22,9 @@ Item {
     readonly property int segmentPad: Math.round(Theme.spaceXS * 0.75 * Theme.uiScale)
     readonly property int segmentRadius: Math.max(0, Math.round(Theme.radiusSmall * Theme.uiScale))
     readonly property int topGap: Math.round(Theme.spaceMD * Theme.uiScale)
+    readonly property int captionPx: Math.max(12, Math.round((Theme.fontCaption + 1) * Theme.uiScale))
+    readonly property int bodyPx: Math.max(12, Math.round((Theme.fontBody + 1) * Theme.uiScale))
+    readonly property int subtitlePx: Math.max(12, Math.round((Theme.fontSubtitle + 1) * Theme.uiScale))
 
     readonly property int statusBarHeight: Math.round(42 * Theme.uiScale)
     readonly property int controlCardHeight: Math.round(58 * Theme.uiScale)
@@ -55,7 +58,9 @@ Item {
     }
 
     readonly property bool showBusy: AiLensService.busy || AiLensService.capturing
-    readonly property bool showError: !AiLensService.busy && AiLensService.errorText.length > 0
+    readonly property bool showError: !AiLensService.busy
+        && !AiLensService.capturing
+        && AiLensService.errorText.length > 0
     readonly property bool hasTurns: AiLensService.turns.length > 0
     readonly property bool showIdle: !AiLensService.busy
         && !AiLensService.capturing
@@ -198,6 +203,22 @@ Item {
         promptInput.text = "";
     }
 
+    function positionScanMenu() {
+        if (!scanMenuCard) return;
+        const gap = Math.round(Theme.spaceXS * Theme.uiScale);
+        const pt = askSplitControl.mapToItem(aiTabRoot, 0, askSplitControl.height + gap);
+        const maxX = Math.max(0, aiTabRoot.width - scanMenuCard.width);
+        let posX = aiTabRoot.width - aiTabRoot.pad - scanMenuCard.width;
+        posX = Math.max(0, Math.min(posX, maxX));
+        let posY = pt.y;
+        if (posY + scanMenuCard.height > aiTabRoot.height) {
+            const above = pt.y - askSplitControl.height - gap * 2 - scanMenuCard.height;
+            posY = above >= 0 ? above : Math.max(0, aiTabRoot.height - scanMenuCard.height);
+        }
+        scanMenuCard.x = Math.round(posX);
+        scanMenuCard.y = Math.round(posY);
+    }
+
     visible: active
 
     onActiveChanged: {
@@ -206,6 +227,10 @@ Item {
         } else {
             scanMenuOpen = false;
         }
+    }
+
+    onScanMenuOpenChanged: {
+        if (scanMenuOpen) Qt.callLater(aiTabRoot.positionScanMenu);
     }
 
     Component.onCompleted: {
@@ -235,7 +260,15 @@ Item {
             }
         }
         function onBusyChanged() {
-            resultFlick.contentY = 0;
+            if (aiTabRoot.hasTurns) {
+                Qt.callLater(function() {
+                    if (resultFlick) {
+                        resultFlick.contentY = Math.max(0, resultFlick.contentHeight - resultFlick.height);
+                    }
+                });
+            } else {
+                resultFlick.contentY = 0;
+            }
             if (!AiLensService.busy && AiLensService.sessionActive) {
                 AiLensService.checkHealth();
             }
@@ -267,7 +300,7 @@ Item {
                     radius: width / 2
                     color: AiLensService.serverChecking
                         ? Theme.warning
-                        : (AiLensService.serverOnline ? Theme.accent : Theme.urgent)
+                        : (AiLensService.serverOnline ? Theme.accent : Theme.tempHot)
                 }
 
                 Text {
@@ -275,7 +308,7 @@ Item {
                     text: aiTabRoot.serverLabel
                     color: AiLensService.serverOnline ? Theme.fgSoft : Theme.subtext
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                    font.pixelSize: aiTabRoot.captionPx
                     font.weight: Font.DemiBold
                     font.letterSpacing: 0.8
                 }
@@ -286,7 +319,7 @@ Item {
                     text: AiLensService.endpoint
                     color: Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                    font.pixelSize: aiTabRoot.captionPx
                     elide: Text.ElideMiddle
                     horizontalAlignment: Text.AlignRight
                 }
@@ -312,7 +345,7 @@ Item {
                             ? Theme.accent
                             : Theme.subtext
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: aiTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
@@ -352,7 +385,7 @@ Item {
                     opacity: serverToggleButton.toggleDisabled ? 0.5 : 1.0
 
                     Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
-                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.hoverDuration } }
 
                     Text {
                         id: serverToggleLabel
@@ -361,12 +394,12 @@ Item {
                         color: {
                             if (serverToggleButton.toggleDisabled) return Theme.subtextDim;
                             if (AiLensService.serverOnline) {
-                                return serverToggleMouse.containsMouse ? Theme.urgent : Theme.subtext;
+                                return serverToggleMouse.containsMouse ? Theme.tempHot : Theme.subtext;
                             }
                             return Theme.accent;
                         }
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: aiTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
@@ -430,19 +463,21 @@ Item {
                                         Theme.accent.r,
                                         Theme.accent.g,
                                         Theme.accent.b,
-                                        modeMouse.containsMouse ? 0.30 : 0.22
+                                        modeMouse.containsMouse && !aiTabRoot.showBusy ? 0.30 : 0.22
                                     )
-                                    : (modeMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                                    : (modeMouse.containsMouse && !aiTabRoot.showBusy
+                                        ? Theme.cardBgHover
+                                        : "transparent")
                                 border.width: 0
 
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: modeSeg.modelData.label
                                     color: modeSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    font.pixelSize: aiTabRoot.captionPx
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -451,7 +486,8 @@ Item {
                                     id: modeMouse
                                     anchors.fill: parent
                                     hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
+                                    enabled: !aiTabRoot.showBusy
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                     onClicked: AiLensService.setMode(modeSeg.modelData.value)
                                 }
                             }
@@ -479,7 +515,7 @@ Item {
                         text: aiTabRoot.inputPlaceholder
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                        font.pixelSize: aiTabRoot.bodyPx
                         elide: Text.ElideRight
                     }
 
@@ -506,7 +542,7 @@ Item {
                             selectionColor: Theme.accent
                             selectedTextColor: Theme.fgSoft
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                            font.pixelSize: aiTabRoot.bodyPx
                             selectByMouse: true
                             topPadding: 0
                             bottomPadding: 0
@@ -562,7 +598,7 @@ Item {
                         text: "New"
                         color: newMouse.containsMouse ? Theme.accent : Theme.subtext
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: aiTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
@@ -605,7 +641,7 @@ Item {
                                 ? Theme.fgSoft
                                 : Theme.subtextDim)
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: aiTabRoot.captionPx
                         font.weight: AiLensService.thinking ? Font.Bold : Font.Medium
                     }
 
@@ -629,6 +665,7 @@ Item {
                         : (webMouse.pressed
                             ? Theme.cardBgPressed
                             : (webMouse.containsMouse && !aiTabRoot.inputBlocked
+                                && AiLensService.mode === "ask"
                                 ? Theme.panelBgSoft
                                 : "transparent"))
                     border.width: 0
@@ -644,10 +681,11 @@ Item {
                         color: AiLensService.webSearch
                             ? aiTabRoot.ctaInk(Theme.accent)
                             : (webMouse.containsMouse && !aiTabRoot.inputBlocked
+                                && AiLensService.mode === "ask"
                                 ? Theme.fgSoft
                                 : Theme.subtextDim)
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: aiTabRoot.captionPx
                         font.weight: AiLensService.webSearch ? Font.Bold : Font.Medium
                     }
 
@@ -655,7 +693,7 @@ Item {
                         id: webMouse
                         anchors.fill: parent
                         hoverEnabled: true
-                        enabled: !aiTabRoot.inputBlocked
+                        enabled: !aiTabRoot.inputBlocked && AiLensService.mode === "ask"
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                         onClicked: AiLensService.toggleWebSearch()
                     }
@@ -689,15 +727,15 @@ Item {
                             border.width: 0
                             scale: splitMainMouse.pressed && !splitMainButton.disabled ? 0.985 : 1.0
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                            Behavior on scale { NumberAnimation { duration: 80 } }
+                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
+                            Behavior on scale { NumberAnimation { duration: Theme.pressDuration } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: splitMainButton.isText ? "Ask" : "Scan"
                                 color: aiTabRoot.ctaInk(Theme.accent)
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                font.pixelSize: aiTabRoot.bodyPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -726,7 +764,7 @@ Item {
                                     : Theme.cardInset)
                             border.width: 0
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -735,7 +773,7 @@ Item {
                                     ? Theme.fgSoft
                                     : Theme.subtext
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: aiTabRoot.captionPx
                             }
 
                             MouseArea {
@@ -763,15 +801,15 @@ Item {
                     border.width: 0
                     scale: scanMouse.pressed && !aiTabRoot.inputBlocked ? 0.985 : 1.0
 
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on scale { NumberAnimation { duration: 80 } }
+                    Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
+                    Behavior on scale { NumberAnimation { duration: Theme.pressDuration } }
 
                     Text {
                         anchors.centerIn: parent
                         text: aiTabRoot.primaryLabel
                         color: aiTabRoot.ctaInk(Theme.accent)
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                        font.pixelSize: aiTabRoot.bodyPx
                         font.weight: Font.DemiBold
                     }
 
@@ -810,7 +848,7 @@ Item {
                         text: "󰚩  AI LENS"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                        font.pixelSize: aiTabRoot.bodyPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.8
                     }
@@ -864,7 +902,7 @@ Item {
                                             : "Server offline - start llama-server, then press Check"
                                         color: Theme.subtextDim
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                        font.pixelSize: aiTabRoot.bodyPx
                                         horizontalAlignment: Text.AlignHCenter
                                         wrapMode: Text.Wrap
                                     }
@@ -896,7 +934,7 @@ Item {
                                             : "Analyzing region..."
                                         color: Theme.subtext
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                        font.pixelSize: aiTabRoot.bodyPx
                                     }
                                 }
                             }
@@ -914,7 +952,7 @@ Item {
                                     Text {
                                         Layout.alignment: Qt.AlignHCenter
                                         text: "󰅛"
-                                        color: Theme.urgent
+                                        color: Theme.tempHot
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Math.round(Theme.fontTitle * Theme.uiScale)
                                     }
@@ -923,9 +961,9 @@ Item {
                                         Layout.alignment: Qt.AlignHCenter
                                         Layout.maximumWidth: Math.round(440 * Theme.uiScale)
                                         text: AiLensService.errorText
-                                        color: Theme.urgent
+                                        color: Theme.tempHot
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                        font.pixelSize: aiTabRoot.bodyPx
                                         horizontalAlignment: Text.AlignHCenter
                                         wrapMode: Text.Wrap
                                     }
@@ -949,9 +987,9 @@ Item {
                                     anchors.top: parent.top
                                     anchors.margins: Math.round(Theme.spaceMD * Theme.uiScale)
                                     text: AiLensService.errorText
-                                    color: Theme.urgent
+                                    color: Theme.tempHot
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    font.pixelSize: aiTabRoot.captionPx
                                     wrapMode: Text.Wrap
                                 }
                             }
@@ -1003,7 +1041,7 @@ Item {
                                                     text: (turnBlock.index + 1) + "/" + AiLensService.maxTurns
                                                     color: Theme.accent
                                                     font.family: Theme.fontFamily
-                                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                                    font.pixelSize: aiTabRoot.captionPx
                                                     font.weight: Font.DemiBold
                                                 }
                                             }
@@ -1015,7 +1053,7 @@ Item {
                                                 text: String(turnBlock.modelData.userPrompt || "")
                                                 color: Theme.subtext
                                                 font.family: Theme.fontFamily
-                                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                                font.pixelSize: aiTabRoot.captionPx
                                                 elide: Text.ElideRight
                                             }
                                         }
@@ -1034,7 +1072,7 @@ Item {
                                                     text: sectionBlock.modelData.title
                                                     color: Theme.subtextDim
                                                     font.family: Theme.fontFamily
-                                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                                    font.pixelSize: aiTabRoot.captionPx
                                                     font.weight: Font.DemiBold
                                                     font.letterSpacing: 0.8
                                                 }
@@ -1043,7 +1081,7 @@ Item {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: Math.max(
                                                         contentHeight,
-                                                        Math.round(Theme.fontBody * 1.4 * Theme.uiScale)
+                                                        Math.round(aiTabRoot.bodyPx * 1.4)
                                                     )
                                                     text: sectionBlock.modelData.body
                                                     readOnly: true
@@ -1055,7 +1093,7 @@ Item {
                                                     selectionColor: Theme.accent
                                                     selectedTextColor: Theme.panelBg
                                                     font.family: Theme.fontFamily
-                                                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                                    font.pixelSize: aiTabRoot.bodyPx
                                                     padding: 0
 
                                                     Keys.onEscapePressed: aiTabRoot.endSession()
@@ -1082,7 +1120,7 @@ Item {
                                                 text: "SOURCES"
                                                 color: Theme.subtextDim
                                                 font.family: Theme.fontFamily
-                                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                                font.pixelSize: aiTabRoot.captionPx
                                                 font.weight: Font.DemiBold
                                                 font.letterSpacing: 0.8
                                             }
@@ -1120,7 +1158,7 @@ Item {
                                                                 ? Theme.accent
                                                                 : Theme.fgSoft
                                                             font.family: Theme.fontFamily
-                                                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                                            font.pixelSize: aiTabRoot.captionPx
                                                             font.weight: Font.Medium
                                                             elide: Text.ElideRight
                                                         }
@@ -1131,7 +1169,7 @@ Item {
                                                             text: aiTabRoot.sourceDomain(sourceRow.modelData.url)
                                                             color: Theme.subtextDim
                                                             font.family: Theme.fontFamily
-                                                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                                            font.pixelSize: aiTabRoot.captionPx
                                                             elide: Text.ElideRight
                                                         }
                                                     }
@@ -1170,9 +1208,35 @@ Item {
                                     text: "Analyzing follow-up..."
                                     color: Theme.subtext
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    font.pixelSize: aiTabRoot.captionPx
                                 }
                             }
+                        }
+                    }
+
+                    // Slim scrollbar indicator for the conversation
+                    Item {
+                        visible: resultFlick.contentHeight > resultFlick.height
+                        anchors.right: parent.right
+                        anchors.rightMargin: Math.round(1 * Theme.uiScale)
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: Math.max(3, Math.round(3 * Theme.uiScale))
+
+                        Rectangle {
+                            width: parent.width
+                            radius: width / 2
+                            color: Theme.subtextDim
+                            opacity: 0.55
+                            height: resultFlick.contentHeight > resultFlick.height
+                                ? Math.max(Math.round(12 * Theme.uiScale),
+                                    resultFlick.height * (resultFlick.height / resultFlick.contentHeight))
+                                : 0
+                            y: resultFlick.contentHeight > resultFlick.height
+                                ? (resultFlick.height - height) * Math.max(0, Math.min(1,
+                                    resultFlick.contentY
+                                        / (resultFlick.contentHeight - resultFlick.height)))
+                                : 0
                         }
                     }
                 }
@@ -1189,7 +1253,7 @@ Item {
                         text: aiTabRoot.metadataText
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: aiTabRoot.captionPx
                         elide: Text.ElideRight
                     }
 
@@ -1212,7 +1276,7 @@ Item {
                             text: "󰖟 Search"
                             color: searchMouse.containsMouse ? Theme.accent : Theme.subtext
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: aiTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
 
@@ -1236,8 +1300,11 @@ Item {
                         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                         color: clearMouse.pressed
                             ? Theme.cardBgPressed
-                            : (clearMouse.containsMouse ? Theme.cardBgHover : "transparent")
+                            : (clearMouse.containsMouse && !aiTabRoot.showBusy
+                                ? Theme.cardBgHover
+                                : "transparent")
                         border.width: 0
+                        opacity: aiTabRoot.showBusy ? 0.5 : 1.0
 
                         Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
 
@@ -1245,9 +1312,9 @@ Item {
                             id: clearLabel
                             anchors.centerIn: parent
                             text: "󰃢 Clear"
-                            color: clearMouse.containsMouse ? Theme.urgent : Theme.subtext
+                            color: clearMouse.containsMouse && !aiTabRoot.showBusy ? Theme.tempHot : Theme.subtext
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: aiTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
 
@@ -1255,7 +1322,8 @@ Item {
                             id: clearMouse
                             anchors.fill: parent
                             hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
+                            enabled: !aiTabRoot.showBusy
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onClicked: aiTabRoot.endSession()
                         }
                     }
@@ -1281,11 +1349,13 @@ Item {
         radius: Math.round(Theme.radiusSmall * Theme.uiScale)
         color: Theme.panelBg
         border.width: 0
-        x: aiTabRoot.width - aiTabRoot.pad - width
-        y: {
-            const origin = askSplitControl.mapToItem(aiTabRoot, 0, 0);
-            return origin.y + askSplitControl.height
-                + Math.round(Theme.spaceXS * Theme.uiScale);
+        x: 0
+        y: 0
+        onVisibleChanged: {
+            if (visible) Qt.callLater(aiTabRoot.positionScanMenu);
+        }
+        onHeightChanged: {
+            if (visible) aiTabRoot.positionScanMenu();
         }
 
         Rectangle {
@@ -1317,7 +1387,7 @@ Item {
                         ? Theme.cardBgHover
                         : "transparent")
                 border.width: 0
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                 Text {
                     anchors.left: parent.left
@@ -1328,7 +1398,7 @@ Item {
                         ? Theme.fgSoft
                         : Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                    font.pixelSize: aiTabRoot.bodyPx
                     font.weight: scanRegionItem.active ? Font.Bold : Font.Normal
                 }
 
@@ -1356,7 +1426,7 @@ Item {
                         ? Theme.cardBgHover
                         : "transparent")
                 border.width: 0
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.hoverDuration } }
 
                 Text {
                     anchors.left: parent.left
@@ -1367,7 +1437,7 @@ Item {
                         ? Theme.fgSoft
                         : Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                    font.pixelSize: aiTabRoot.bodyPx
                     font.weight: textOnlyItem.active ? Font.Bold : Font.Normal
                 }
 
