@@ -132,7 +132,6 @@ QtObject {
     readonly property int space3XL: 32
 
     // Typography Scale (Baseline: 1440p; scale by uiScale in popup panels)
-    readonly property int fontMicro: 10
     readonly property int fontCaption: 12
     readonly property int fontBody: 14
     readonly property int fontSubtitle: 16

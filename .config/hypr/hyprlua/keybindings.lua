@@ -12,8 +12,8 @@ local menu = "qs ipc call launcher toggle"
 local fileManager = "thunar"
 local browser = "vivaldi"
 
-local fscreenshot = [[zsh -c "GSK_RENDERER=nglimages grim - | satty --filename -"]]
-local sscreenshot = [[zsh -c "GSK_RENDERER=nglimages grim -g '$(slurp)' - | satty --filename -"]]
+local fscreenshot = [[zsh -c "GSK_RENDERER=ngl grim - | satty --filename -"]]
+local sscreenshot = [[zsh -c "GSK_RENDERER=ngl grim -g '$(slurp)' - | satty --filename -"]]
 
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("skwd-wall-v2"))
@@ -100,3 +100,11 @@ hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("quickshell ipc call media next"),    
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("quickshell ipc call media playPause"), { locked = true })
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("quickshell ipc call media playPause"), { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("quickshell ipc call media previous"),  { locked = true })
+
+-- Quickshell panel IPC toggles
+hl.bind(mainMod .. " + X", hl.dsp.exec_cmd("quickshell ipc call power toggle"))
+hl.bind(mainMod .. " + ALT + C", hl.dsp.exec_cmd("quickshell ipc call controlCenter toggle"))
+hl.bind(mainMod .. " + ALT + D", hl.dsp.exec_cmd("quickshell ipc call calendar toggle"))
+hl.bind(mainMod .. " + ALT + A", hl.dsp.exec_cmd("quickshell ipc call audio toggle"))
+hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd("quickshell ipc call network toggle"))
+hl.bind(mainMod .. " + ALT + T", hl.dsp.exec_cmd("quickshell ipc call telemetry toggle"))

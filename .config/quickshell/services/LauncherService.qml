@@ -51,6 +51,70 @@ QtObject {
             subtext: "Open skwd-wall-v2 picker  (>wall)",
             badge: "APP",
             autocomplete: ""
+        },
+        {
+            provider: "action",
+            identifier: "power",
+            text: "Power Menu",
+            subtext: "Open power menu  (>power )",
+            badge: "CMD",
+            autocomplete: ">power "
+        },
+        {
+            provider: "action",
+            identifier: "control",
+            text: "Control Center",
+            subtext: "Open control center  (>control )",
+            badge: "CMD",
+            autocomplete: ">control "
+        },
+        {
+            provider: "action",
+            identifier: "calendar",
+            text: "Calendar",
+            subtext: "Open calendar  (>calendar )",
+            badge: "CMD",
+            autocomplete: ">calendar "
+        },
+        {
+            provider: "action",
+            identifier: "audio",
+            text: "Audio Panel",
+            subtext: "Open audio panel  (>audio )",
+            badge: "CMD",
+            autocomplete: ">audio "
+        },
+        {
+            provider: "action",
+            identifier: "network",
+            text: "Network & Bluetooth",
+            subtext: "Open network and bluetooth panel  (>network )",
+            badge: "CMD",
+            autocomplete: ">network "
+        },
+        {
+            provider: "action",
+            identifier: "telemetry",
+            text: "System Telemetry",
+            subtext: "Open system telemetry  (>telemetry )",
+            badge: "CMD",
+            autocomplete: ">telemetry "
+        },
+        {
+            provider: "action",
+            identifier: "notifications",
+            text: "Notification Center",
+            subtext: "Open notification center  (>notifications )",
+            badge: "CMD",
+            autocomplete: ">notifications "
+        },
+        {
+            provider: "action",
+            identifier: "lock",
+            text: "Lock Screen",
+            subtext: "Lock the session  (>lock )",
+            badge: "CMD",
+            autocomplete: ">lock "
         }
     ]
 
@@ -133,6 +197,7 @@ QtObject {
             var a = root.actions[i];
             if (!a) continue;
             if (needle.length === 0
+                || String(a.identifier || "").toLowerCase().indexOf(needle) !== -1
                 || String(a.text || "").toLowerCase().indexOf(needle) !== -1
                 || String(a.subtext || "").toLowerCase().indexOf(needle) !== -1) {
                 out.push(a);
