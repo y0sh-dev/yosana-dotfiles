@@ -171,17 +171,33 @@ Item {
 
                         Behavior on color { ColorAnimation { duration: 120 } }
 
-                        Text {
+                        RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                            anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                            verticalAlignment: Text.AlignVCenter
-                            text: captureTabRoot.currentShotModeLabel() + " ▾"
-                            color: Theme.fgSoft
-                            font.family: Theme.fontFamily
-                            font.pixelSize: captureTabRoot.captionPx
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
+                            anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: captureTabRoot.currentShotModeLabel()
+                                color: Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: captureTabRoot.captionPx
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "󰅀"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.max(14, Math.round(16 * Theme.uiScale))
+                                color: (shotModeButtonMouse.containsMouse || shotCard.shotModeMenuOpen) ? Theme.fgSoft : Theme.subtextDim
+                                rotation: shotCard.shotModeMenuOpen ? 180 : 0
+                                Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                            }
                         }
 
                         MouseArea {
@@ -210,17 +226,51 @@ Item {
 
                         Behavior on color { ColorAnimation { duration: 120 } }
 
-                        Text {
+                        RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                            anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                            verticalAlignment: Text.AlignVCenter
-                            text: captureTabRoot.currentShotWindowLabel() + " ▾"
-                            color: Theme.fgSoft
-                            font.family: Theme.fontFamily
-                            font.pixelSize: captureTabRoot.captionPx
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
+                            anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "󰖯"
+                                color: Theme.subtextDim
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.max(12, Math.round(14 * Theme.uiScale))
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "WIN"
+                                color: Theme.subtextDim
+                                font.family: Theme.fontFamily
+                                font.pixelSize: captureTabRoot.captionPx
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: 0.8
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: captureTabRoot.currentShotWindowLabel()
+                                color: Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: captureTabRoot.captionPx
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "󰅀"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.max(14, Math.round(16 * Theme.uiScale))
+                                color: (shotWindowButtonMouse.containsMouse || shotCard.shotWindowMenuOpen) ? Theme.fgSoft : Theme.subtextDim
+                                rotation: shotCard.shotWindowMenuOpen ? 180 : 0
+                                Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                            }
                         }
 
                         MouseArea {
@@ -627,17 +677,33 @@ Item {
 
                         Behavior on color { ColorAnimation { duration: 120 } }
 
-                        Text {
+                        RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                            anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                            verticalAlignment: Text.AlignVCenter
-                            text: Number(ControlCenterService.recordFps) + " fps ▾"
-                            color: Theme.fgSoft
-                            font.family: Theme.fontFamily
-                            font.pixelSize: captureTabRoot.captionPx
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
+                            anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: Number(ControlCenterService.recordFps) + " fps"
+                                color: Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: captureTabRoot.captionPx
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "󰅀"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.max(14, Math.round(16 * Theme.uiScale))
+                                color: (fpsButtonMouse.containsMouse || recordCard.fpsMenuOpen) ? Theme.fgSoft : Theme.subtextDim
+                                rotation: recordCard.fpsMenuOpen ? 180 : 0
+                                Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                            }
                         }
 
                         MouseArea {
@@ -665,17 +731,33 @@ Item {
 
                         Behavior on color { ColorAnimation { duration: 120 } }
 
-                        Text {
+                        RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                            anchors.rightMargin: Math.round(Theme.spaceMD * Theme.uiScale)
-                            verticalAlignment: Text.AlignVCenter
-                            text: ControlCenterService.recordFormat.toUpperCase() + " ▾"
-                            color: Theme.fgSoft
-                            font.family: Theme.fontFamily
-                            font.pixelSize: captureTabRoot.captionPx
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
+                            anchors.rightMargin: Math.round(Theme.spaceSM * Theme.uiScale)
+                            spacing: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: ControlCenterService.recordFormat.toUpperCase()
+                                color: Theme.fgSoft
+                                font.family: Theme.fontFamily
+                                font.pixelSize: captureTabRoot.captionPx
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "󰅀"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.max(14, Math.round(16 * Theme.uiScale))
+                                color: (formatButtonMouse.containsMouse || recordCard.formatMenuOpen) ? Theme.fgSoft : Theme.subtextDim
+                                rotation: recordCard.formatMenuOpen ? 180 : 0
+                                Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                            }
                         }
 
                         MouseArea {
