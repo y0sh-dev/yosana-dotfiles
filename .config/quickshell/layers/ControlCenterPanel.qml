@@ -405,8 +405,8 @@ PanelWindow {
         || focusModesSummary.length > 0
 
     // Fixed deck metrics (all scale with uiScale)
-    readonly property int panelWidth: Math.round(1000 * Theme.uiScale)
-    readonly property int mainContainerHeight: Math.round(560 * Theme.uiScale)
+    readonly property int panelWidth: Math.round(1120 * Theme.uiScale)
+    readonly property int mainContainerHeight: Math.round(640 * Theme.uiScale)
     readonly property int contentPadding: Math.round(22 * Theme.uiScale)
     readonly property int cardPadding: Math.round(18 * Theme.uiScale)
     readonly property int cardGap: Math.round(Theme.spaceXL * Theme.uiScale)
@@ -546,7 +546,7 @@ PanelWindow {
                                 ? Theme.fgSoft
                                 : (tabMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim)
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                            font.pixelSize: Math.max(12, Math.round(Theme.fontBody * Theme.uiScale))
                             font.weight: tabBlock.active ? Font.Bold : Font.DemiBold
                             font.letterSpacing: 1.1
                         }
@@ -606,7 +606,7 @@ PanelWindow {
                     : "TIMER " + controlRoot.formatTimer(controlRoot.timerRemaining)
                 color: ControlCenterService.isRecording ? Theme.urgent : Theme.accent
                 font.family: Theme.fontFamily
-                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * Theme.uiScale))
                 font.weight: Font.Bold
                 font.letterSpacing: 0.9
             }
@@ -635,7 +635,7 @@ PanelWindow {
                         ? Theme.accent
                         : Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                    font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * Theme.uiScale))
                     font.weight: Font.Bold
                     font.letterSpacing: 0.9
                 }
