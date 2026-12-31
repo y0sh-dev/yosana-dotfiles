@@ -148,6 +148,14 @@ Item {
         return mm + ":" + ss + "." + cc;
     }
 
+    function formatStopwatchMain(ms) {
+        return formatStopwatchMs(ms).slice(0, -3);
+    }
+
+    function formatStopwatchFraction(ms) {
+        return formatStopwatchMs(ms).slice(-3);
+    }
+
     function formatStopwatch(seconds) {
         return formatStopwatchMs(Number(seconds) * 1000);
     }
@@ -381,25 +389,36 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.round(92 * Theme.uiScale)
 
-                Text {
+                RowLayout {
                     anchors.centerIn: parent
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    text: toolsTabRoot.timeMode === "timer"
-                        ? toolsTabRoot.timerText
-                        : (toolsTabRoot.timeMode === "pomodoro"
-                            ? toolsTabRoot.formatTimerSeconds(toolsTabRoot.pomodoroRemaining)
-                            : toolsTabRoot.formatStopwatchMs(toolsTabRoot.stopwatchElapsedMs))
-                    color: toolsTabRoot.timeActiveRunning ? Theme.accent : Theme.fgSoft
-                    font.family: Theme.fontFamily
-                    font.pixelSize: toolsTabRoot.timeMode === "stopwatch"
-                        ? Math.round(62 * Theme.uiScale)
-                        : Math.round(76 * Theme.uiScale)
-                    minimumPixelSize: Math.round(36 * Theme.uiScale)
-                    fontSizeMode: Text.HorizontalFit
-                    font.weight: Font.Bold
-                    font.letterSpacing: Math.round(2 * Theme.uiScale)
+                    spacing: Math.round(2 * Theme.uiScale)
+
+                    Text {
+                        id: heroMainText
+                        Layout.alignment: Qt.AlignBaseline
+                        text: toolsTabRoot.timeMode === "timer"
+                            ? toolsTabRoot.timerText
+                            : (toolsTabRoot.timeMode === "pomodoro"
+                                ? toolsTabRoot.formatTimerSeconds(toolsTabRoot.pomodoroRemaining)
+                                : toolsTabRoot.formatStopwatchMain(toolsTabRoot.stopwatchElapsedMs))
+                        color: toolsTabRoot.timeActiveRunning ? Theme.accent : Theme.fgSoft
+                        font.family: Theme.fontFamily
+                        font.pixelSize: toolsTabRoot.timeMode === "stopwatch"
+                            ? Math.round(78 * Theme.uiScale)
+                            : Math.round(76 * Theme.uiScale)
+                        font.weight: Font.Bold
+                        font.letterSpacing: Math.round(2 * Theme.uiScale)
+                    }
+
+                    Text {
+                        Layout.alignment: Qt.AlignBaseline
+                        visible: toolsTabRoot.timeMode === "stopwatch"
+                        text: toolsTabRoot.formatStopwatchFraction(toolsTabRoot.stopwatchElapsedMs)
+                        color: Theme.subtextDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(42 * Theme.uiScale)
+                        font.weight: Font.DemiBold
+                    }
                 }
             }
 
