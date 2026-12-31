@@ -20,11 +20,14 @@ Item {
         : Math.round(Theme.spaceXL * Theme.uiScale)
     readonly property int pad: Math.round(18 * Theme.uiScale)
     readonly property real unit: Theme.uiScale
-    readonly property int controlHeight: Math.round((Theme.space2XL + Theme.spaceXS) * Theme.uiScale)
+    readonly property int controlHeight: Math.round(30 * Theme.uiScale)
     readonly property int labelWidth: Math.round((Theme.space3XL + Theme.spaceLG) * Theme.uiScale)
     readonly property int segmentPad: Math.round(Theme.spaceXS * 0.75 * Theme.uiScale)
     readonly property int segmentRadius: Math.max(0, Math.round(Theme.radiusSmall * Theme.uiScale))
-    readonly property int headerHeight: Math.round(Theme.space2XL * Theme.uiScale)
+    readonly property int headerHeight: Math.round(26 * Theme.uiScale)
+    readonly property int captionPx: Math.max(12, Math.round((Theme.fontCaption + 1) * Theme.uiScale))
+    readonly property int bodyPx: Math.max(12, Math.round((Theme.fontBody + 1) * Theme.uiScale))
+    readonly property int subtitlePx: Math.max(12, Math.round((Theme.fontSubtitle + 1) * Theme.uiScale))
 
     readonly property var shotModeOptions: [
         { value: "region", label: "󰩭 Region" },
@@ -97,7 +100,7 @@ Item {
                         text: "󰄀"
                         color: Theme.accent
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.subtitlePx
                     }
 
                     Text {
@@ -106,7 +109,7 @@ Item {
                         text: "SCREENSHOT"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                     }
@@ -122,7 +125,7 @@ Item {
                         text: "MODE"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.8
                     }
@@ -162,7 +165,7 @@ Item {
                                         text: shotModeSeg.modelData.label
                                         color: shotModeSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                        font.pixelSize: captureTabRoot.captionPx
                                         font.weight: Font.DemiBold
                                         elide: Text.ElideRight
                                     }
@@ -190,7 +193,7 @@ Item {
                         text: "DELAY"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.8
                     }
@@ -230,7 +233,7 @@ Item {
                                         text: shotDelaySeg.modelData.label
                                         color: shotDelaySeg.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                        font.pixelSize: captureTabRoot.captionPx
                                         font.weight: Font.DemiBold
                                         elide: Text.ElideRight
                                     }
@@ -258,7 +261,7 @@ Item {
                         text: "OUTPUT"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.8
                     }
@@ -298,7 +301,7 @@ Item {
                                         text: shotOutputSeg.modelData.label
                                         color: shotOutputSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                        font.pixelSize: captureTabRoot.captionPx
                                         font.weight: Font.DemiBold
                                         elide: Text.ElideRight
                                     }
@@ -336,7 +339,7 @@ Item {
                         text: "󰄀 Capture"
                         color: captureTabRoot.ctaInk(Theme.accent)
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
@@ -382,7 +385,7 @@ Item {
                         text: "󰑊"
                         color: Theme.accent
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.subtitlePx
                     }
 
                     Text {
@@ -391,7 +394,7 @@ Item {
                         text: "RECORD"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                     }
@@ -411,7 +414,7 @@ Item {
                             text: "REC " + ControlCenterService.formatDuration(ControlCenterService.recordElapsedSeconds)
                             color: Theme.urgent
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: captureTabRoot.captionPx
                             font.weight: Font.Bold
                         }
                     }
@@ -427,7 +430,7 @@ Item {
                         text: "MODE"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.8
                     }
@@ -467,7 +470,7 @@ Item {
                                         text: recModeSeg.modelData.label
                                         color: recModeSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                        font.pixelSize: captureTabRoot.captionPx
                                         font.weight: Font.DemiBold
                                         elide: Text.ElideRight
                                     }
@@ -495,7 +498,7 @@ Item {
                         text: "AUDIO"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.8
                     }
@@ -535,7 +538,7 @@ Item {
                                         text: recAudioSeg.modelData.label
                                         color: recAudioSeg.selected ? Theme.fgSoft : Theme.subtextDim
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                        font.pixelSize: captureTabRoot.captionPx
                                         font.weight: Font.DemiBold
                                         elide: Text.ElideRight
                                     }
@@ -577,7 +580,7 @@ Item {
                             text: Number(ControlCenterService.recordFps) + " fps ▾"
                             color: Theme.fgSoft
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: captureTabRoot.captionPx
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
                         }
@@ -615,7 +618,7 @@ Item {
                             text: ControlCenterService.recordFormat.toUpperCase() + " ▾"
                             color: Theme.fgSoft
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: captureTabRoot.captionPx
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
                         }
@@ -660,7 +663,7 @@ Item {
                             ? captureTabRoot.ctaInk(Theme.urgent)
                             : captureTabRoot.ctaInk(Theme.accent)
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
@@ -703,7 +706,7 @@ Item {
                         text: "󰴱"
                         color: Theme.accent
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.subtitlePx
                     }
 
                     Text {
@@ -712,7 +715,7 @@ Item {
                         text: "COLOR PICKER"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                     }
@@ -737,33 +740,51 @@ Item {
                                     ? ("" + ControlCenterService.colorHistory[swatchSlot.index])
                                     : ""
                                 readonly property bool filled: swatchSlot.hex.length > 0
+                                property bool copied: false
 
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: Math.round(Theme.space3XL * 3 * Theme.uiScale)
+                                Layout.preferredHeight: Math.round(104 * Theme.uiScale)
 
                                 Rectangle {
-                                    id: swatchBox
+                                    id: swatchRim
                                     anchors.top: parent.top
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    width: Math.round(Theme.space3XL * 2 * Theme.uiScale)
+                                    width: Math.round(76 * Theme.uiScale)
                                     height: width
                                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                                    color: swatchSlot.filled ? swatchSlot.hex : Theme.cardInset
+                                    color: swatchSlot.filled ? "#d8dde3" : "transparent"
+                                    opacity: swatchSlot.filled ? 0.28 : 0.0
                                     border.width: 0
                                     scale: swatchMouse.containsMouse && swatchSlot.filled ? 1.06 : 1.0
 
                                     Behavior on scale { NumberAnimation { duration: 120 } }
+
+                                    Rectangle {
+                                        id: swatchBox
+                                        anchors.centerIn: parent
+                                        width: Math.round(72 * Theme.uiScale)
+                                        height: width
+                                        radius: Math.round(Theme.radiusSmall * Theme.uiScale)
+                                        color: swatchSlot.filled ? swatchSlot.hex : Theme.cardInset
+                                        border.width: 0
+                                    }
                                 }
 
                                 Text {
-                                    anchors.top: swatchBox.bottom
+                                    anchors.top: swatchRim.bottom
                                     anchors.topMargin: Math.round(Theme.spaceXS * Theme.uiScale)
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: swatchSlot.filled ? swatchSlot.hex : ""
-                                    color: swatchMouse.containsMouse ? Theme.accent : Theme.subtextDim
+                                    text: swatchSlot.copied ? "Copied" : (swatchSlot.filled ? swatchSlot.hex : "")
+                                    color: swatchSlot.copied || swatchMouse.containsMouse ? Theme.accent : Theme.subtextDim
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    font.pixelSize: captureTabRoot.captionPx
                                     font.weight: Font.DemiBold
+                                }
+
+                                Timer {
+                                    id: swatchCopiedTimer
+                                    interval: 1200
+                                    onTriggered: swatchSlot.copied = false
                                 }
 
                                 MouseArea {
@@ -772,7 +793,11 @@ Item {
                                     hoverEnabled: true
                                     enabled: swatchSlot.filled
                                     cursorShape: swatchSlot.filled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                    onClicked: ControlCenterService.copyColor(swatchSlot.hex)
+                                    onClicked: {
+                                        ControlCenterService.copyColor(swatchSlot.hex);
+                                        swatchSlot.copied = true;
+                                        swatchCopiedTimer.restart();
+                                    }
                                 }
                             }
                         }
@@ -789,7 +814,7 @@ Item {
                         text: ControlCenterService.colorHistory.length > 0 ? ControlCenterService.colorHistory[0] : ""
                         color: Theme.fgSoft
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.subtitlePx
                         font.weight: Font.DemiBold
                     }
 
@@ -815,7 +840,7 @@ Item {
                             text: "󰴱 Pick Color"
                             color: captureTabRoot.ctaInk(Theme.accent)
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: captureTabRoot.captionPx
                             font.weight: Font.DemiBold
                         }
 
@@ -834,6 +859,8 @@ Item {
         // ── Bottom-Right: C6 QR Scan ──
         Rectangle {
             id: scanCard
+
+            property bool scanCopied: false
 
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -859,7 +886,7 @@ Item {
                         text: "󰐲"
                         color: Theme.accent
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.subtitlePx
                     }
 
                     Text {
@@ -868,7 +895,7 @@ Item {
                         text: "QR SCAN"
                         color: Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                     }
@@ -879,11 +906,9 @@ Item {
                     text: "Select a region containing a QR code"
                     color: Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                    font.pixelSize: captureTabRoot.bodyPx
                     elide: Text.ElideRight
                 }
-
-                Item { Layout.fillHeight: true }
 
                 Rectangle {
                     Layout.fillWidth: true
@@ -903,7 +928,7 @@ Item {
                         text: "󰐲 Scan QR"
                         color: captureTabRoot.ctaInk(Theme.accent)
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
@@ -918,7 +943,9 @@ Item {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.round((Theme.space3XL + Theme.space2XL) * Theme.uiScale)
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: Math.round(88 * Theme.uiScale)
+                    Layout.maximumHeight: Math.round(132 * Theme.uiScale)
                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                     color: Theme.cardInset
                     border.width: 0
@@ -936,17 +963,17 @@ Item {
                                 : "No scan yet"
                             color: ControlCenterService.lastScanText.length > 0 ? Theme.fgSoft : Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                            font.pixelSize: captureTabRoot.bodyPx
                             wrapMode: Text.Wrap
-                            maximumLineCount: 2
+                            maximumLineCount: 4
                             elide: Text.ElideRight
                             verticalAlignment: Text.AlignVCenter
                         }
 
                         Rectangle {
-                            visible: ControlCenterService.lastScanText.length > 0
+                            visible: ControlCenterService.lastScanFullText.length > 0
                             Layout.preferredWidth: scanCopyLabel.implicitWidth + Math.round(Theme.spaceMD * 2 * Theme.uiScale)
-                            Layout.preferredHeight: Math.round(Theme.spaceXL * Theme.uiScale)
+                            Layout.preferredHeight: Math.round(26 * Theme.uiScale)
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: scanCopyMouse.pressed ? Theme.cardBgPressed : (scanCopyMouse.containsMouse ? Theme.cardBgHover : Theme.cardInset)
@@ -957,19 +984,30 @@ Item {
                             Text {
                                 id: scanCopyLabel
                                 anchors.centerIn: parent
-                                text: "󰆏 Copy"
-                                color: scanCopyMouse.containsMouse ? Theme.accent : Theme.subtextDim
+                                text: scanCard.scanCopied ? "Copied" : "󰆏 Copy"
+                                color: scanCard.scanCopied || scanCopyMouse.containsMouse ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: captureTabRoot.captionPx
                                 font.weight: Font.DemiBold
+                            }
+
+                            Timer {
+                                id: scanCopiedTimer
+                                interval: 1200
+                                onTriggered: scanCard.scanCopied = false
                             }
 
                             MouseArea {
                                 id: scanCopyMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
+                                enabled: ControlCenterService.lastScanFullText.length > 0
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: ControlCenterService.copyScanText()
+                                onClicked: {
+                                    ControlCenterService.copyScanText();
+                                    scanCard.scanCopied = true;
+                                    scanCopiedTimer.restart();
+                                }
                             }
                         }
                     }
@@ -1041,7 +1079,7 @@ Item {
                         text: formatOption.modelData.label
                         color: formatOption.selected ? Theme.fgSoft : Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
@@ -1110,7 +1148,7 @@ Item {
                         text: fpsOption.modelData.label
                         color: fpsOption.selected ? Theme.fgSoft : Theme.subtextDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                        font.pixelSize: captureTabRoot.captionPx
                         font.weight: Font.DemiBold
                     }
 
