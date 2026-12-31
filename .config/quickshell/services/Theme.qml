@@ -60,7 +60,7 @@ QtObject {
     readonly property color fg: isGridDip ? dipFg : targetFg
     readonly property color fgSoft: isGridDip ? dipFg : "#c2cbd6" // Gentle, eye-friendly soft off-white (prevents glare in dark rooms)
     readonly property color subtext: isGridDip ? dipSubtext : targetSubtext
-    readonly property color subtextDim: isGridDip ? dipSubtext : "#788796" // Calm uniform secondary tone
+    readonly property color subtextDim: isGridDip ? dipSubtext : "#94a0ad" // Calm uniform secondary tone
     readonly property color accent: isGridDip ? dipAccent : targetAccent
     readonly property color border: isGridDip ? dipBorder : targetBorder
     readonly property color urgent: isGridDip ? dipUrgent : targetUrgent
