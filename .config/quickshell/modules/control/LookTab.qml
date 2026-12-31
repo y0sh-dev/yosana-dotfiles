@@ -554,8 +554,9 @@ Item {
                                 anchors.bottom: parent.bottom
                                 anchors.topMargin: toggleTile.radius
                                 anchors.bottomMargin: toggleTile.radius
-                                width: Math.max(2, Math.round(3 * Theme.uiScale))
-                                radius: 0
+                                anchors.leftMargin: Math.round(4 * Theme.uiScale)
+                                width: Math.max(3, Math.round(3 * Theme.uiScale))
+                                radius: width / 2
                                 color: Theme.fgSoft
                                 border.width: 0
                                 opacity: toggleTile.on ? 1.0 : 0.0
@@ -818,8 +819,9 @@ Item {
                                 anchors.bottom: parent.bottom
                                 anchors.topMargin: macroButton.radius
                                 anchors.bottomMargin: macroButton.radius
-                                width: Math.max(2, Math.round(3 * Theme.uiScale))
-                                radius: 0
+                                anchors.leftMargin: Math.round(4 * Theme.uiScale)
+                                width: Math.max(3, Math.round(3 * Theme.uiScale))
+                                radius: width / 2
                                 color: Theme.fgSoft
                                 border.width: 0
                                 opacity: macroButton.selected ? 1.0 : 0.0

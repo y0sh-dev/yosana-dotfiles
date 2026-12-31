@@ -185,8 +185,9 @@ Item {
                             anchors.bottom: parent.bottom
                             anchors.topMargin: focusTile.radius
                             anchors.bottomMargin: focusTile.radius
-                            width: Math.max(2, Math.round(3 * Theme.uiScale))
-                            radius: 0
+                            anchors.leftMargin: Math.round(4 * Theme.uiScale)
+                            width: Math.max(3, Math.round(3 * Theme.uiScale))
+                            radius: width / 2
                             color: Theme.fgSoft
                             border.width: 0
                             opacity: focusTile.active ? 1.0 : 0.0
@@ -302,8 +303,9 @@ Item {
                             anchors.bottom: parent.bottom
                             anchors.topMargin: jumpCard.radius
                             anchors.bottomMargin: jumpCard.radius
-                            width: Math.max(2, Math.round(3 * Theme.uiScale))
-                            radius: 0
+                            anchors.leftMargin: Math.round(4 * Theme.uiScale)
+                            width: Math.max(3, Math.round(3 * Theme.uiScale))
+                            radius: width / 2
                             color: Theme.tempHot
                             border.width: 0
                             opacity: jumpCard.alert ? 1.0 : 0.0
