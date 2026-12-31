@@ -752,8 +752,7 @@ Item {
                                     width: Math.round(76 * Theme.uiScale)
                                     height: width
                                     radius: Math.round(Theme.radiusSmall * Theme.uiScale)
-                                    color: swatchSlot.filled ? "#d8dde3" : "transparent"
-                                    opacity: swatchSlot.filled ? 0.28 : 0.0
+                                    color: swatchSlot.filled ? Qt.rgba(0.85, 0.87, 0.89, 0.28) : "transparent"
                                     border.width: 0
                                     scale: swatchMouse.containsMouse && swatchSlot.filled ? 1.06 : 1.0
 
