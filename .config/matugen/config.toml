@@ -44,6 +44,3 @@ input_path = '~/.config/matugen/templates/cava.theme'
 output_path = '~/.config/cava/themes/matugen'
 post_hook = 'pkill -SIGUSR2 -x cava || true'
 
-[templates.hyprlock]
-input_path = '~/.config/matugen/templates/hyprlock-colors.conf'
-output_path = '~/.cache/wal/matugen-hyprlock.conf'
