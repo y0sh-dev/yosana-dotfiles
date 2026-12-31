@@ -18,6 +18,9 @@ Item {
         ? mainTabRoot.cardGap
         : Math.round(Theme.spaceXL * Theme.uiScale)
     readonly property int pad: Math.round(18 * Theme.uiScale)
+    readonly property int captionPx: Math.max(12, Math.round((Theme.fontCaption + 1) * Theme.uiScale))
+    readonly property int bodyPx: Math.max(12, Math.round((Theme.fontBody + 1) * Theme.uiScale))
+    readonly property int subtitlePx: Math.max(12, Math.round((Theme.fontSubtitle + 1) * Theme.uiScale))
 
     readonly property string captureSummary: {
         if (ControlCenterService.isRecording) {
@@ -111,7 +114,7 @@ Item {
                 text: "FOCUS"
                 color: Theme.subtextDim
                 font.family: Theme.fontFamily
-                font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * Theme.uiScale))
+                font.pixelSize: mainTabRoot.captionPx
                 font.weight: Font.DemiBold
                 font.letterSpacing: 1.2
             }
@@ -177,7 +180,7 @@ Item {
                                     text: focusTile.modelData.icon
                                     color: focusTile.active ? Theme.accent : (focusMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim)
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.max(12, Math.round(Theme.fontSubtitle * Theme.uiScale))
+                                    font.pixelSize: mainTabRoot.subtitlePx
                                 }
 
                                 Text {
@@ -186,7 +189,7 @@ Item {
                                     text: focusTile.modelData.title
                                     color: Theme.fgSoft
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.max(12, Math.round(Theme.fontBody * Theme.uiScale))
+                                    font.pixelSize: mainTabRoot.bodyPx
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -199,7 +202,7 @@ Item {
                                 text: focusTile.status
                                 color: focusTile.active ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * Theme.uiScale))
+                                font.pixelSize: mainTabRoot.captionPx
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
@@ -282,7 +285,7 @@ Item {
                                 text: jumpCard.modelData.icon
                                 color: jumpCard.alert ? Theme.tempHot : (jumpMouse.containsMouse ? Theme.accent : Theme.subtextDim)
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.max(12, Math.round(Theme.fontSubtitle * Theme.uiScale))
+                                font.pixelSize: mainTabRoot.subtitlePx
                             }
 
                             ColumnLayout {
@@ -295,7 +298,7 @@ Item {
                                     text: jumpCard.modelData.title
                                     color: Theme.fgSoft
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.max(12, Math.round(Theme.fontSubtitle * Theme.uiScale))
+                                    font.pixelSize: mainTabRoot.subtitlePx
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -305,7 +308,7 @@ Item {
                                     text: jumpCard.summary
                                     color: jumpCard.alert ? Theme.tempHot : Theme.subtextDim
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * Theme.uiScale))
+                                    font.pixelSize: mainTabRoot.captionPx
                                     font.weight: jumpCard.alert ? Font.DemiBold : Font.Normal
                                     elide: Text.ElideRight
                                 }
@@ -316,7 +319,7 @@ Item {
                                 text: "↗"
                                 color: jumpMouse.containsMouse ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.max(12, Math.round(Theme.fontBody * Theme.uiScale))
+                                font.pixelSize: mainTabRoot.bodyPx
                             }
                         }
 
@@ -356,7 +359,7 @@ Item {
                             text: "󰠮 Memo"
                             color: Theme.fgSoft
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.max(12, Math.round(Theme.fontSubtitle * Theme.uiScale))
+                            font.pixelSize: mainTabRoot.subtitlePx
                             font.weight: Font.DemiBold
                             font.letterSpacing: 0.8
                         }
@@ -377,7 +380,7 @@ Item {
                                 text: "󰆏 Copy"
                                 color: copyMemoMouse.containsMouse ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * Theme.uiScale))
+                                font.pixelSize: mainTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -405,7 +408,7 @@ Item {
                                 text: "󰏫 Edit ↗"
                                 color: editMemoMouse.containsMouse ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * Theme.uiScale))
+                                font.pixelSize: mainTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -443,7 +446,7 @@ Item {
                                 text: ControlCenterService.memoText
                                 color: Theme.fgSoft
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.max(12, Math.round(Theme.fontBody * Theme.uiScale))
+                                font.pixelSize: mainTabRoot.bodyPx
                                 wrapMode: Text.Wrap
                                 lineHeight: 1.25
                             }
@@ -458,7 +461,7 @@ Item {
                             text: "No memo yet. Write one in TOOLS."
                             color: Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.max(12, Math.round(Theme.fontBody * Theme.uiScale))
+                            font.pixelSize: mainTabRoot.bodyPx
                             wrapMode: Text.Wrap
                         }
                     }
