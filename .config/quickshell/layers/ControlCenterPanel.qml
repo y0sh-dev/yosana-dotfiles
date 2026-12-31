@@ -41,11 +41,14 @@ PanelWindow {
         || pomodoroRound > 1
 
     // Shared Stopwatch state
-    property int stopwatchSeconds: 0
+    property int stopwatchElapsedMs: 0
+    property int stopwatchBaseMs: 0
+    property double stopwatchStartedAt: 0
+    readonly property int stopwatchSeconds: Math.floor(stopwatchElapsedMs / 1000)
     property bool stopwatchRunning: false
     property var stopwatchLaps: []
     property int stopwatchLapCounter: 0
-    readonly property bool stopwatchVisible: stopwatchRunning || stopwatchSeconds > 0
+    readonly property bool stopwatchVisible: stopwatchRunning || stopwatchElapsedMs > 0
 
     function formatTimer(seconds) {
         var s = Math.max(0, Math.round(seconds));
@@ -54,15 +57,22 @@ PanelWindow {
         return (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
     }
 
-    function formatStopwatch(seconds) {
-        var s = Math.max(0, Math.round(seconds));
+    function formatStopwatchMs(ms) {
+        var total = Math.max(0, Math.round(Number(ms) || 0));
+        var centis = Math.floor(total / 10) % 100;
+        var s = Math.floor(total / 1000);
         var h = Math.floor(s / 3600);
         var m = Math.floor((s % 3600) / 60);
         var sec = s % 60;
         var mm = (m < 10 ? "0" : "") + m;
         var ss = (sec < 10 ? "0" : "") + sec;
-        if (h > 0) return (h < 10 ? "0" : "") + h + ":" + mm + ":" + ss;
-        return mm + ":" + ss;
+        var cc = (centis < 10 ? "0" : "") + centis;
+        if (h > 0) return (h < 10 ? "0" : "") + h + ":" + mm + ":" + ss + "." + cc;
+        return mm + ":" + ss + "." + cc;
+    }
+
+    function formatStopwatch(seconds) {
+        return formatStopwatchMs(Number(seconds) * 1000);
     }
 
     readonly property bool timerVisible: (timerRunning || timerStarted) && timerRemaining > 0
@@ -71,7 +81,7 @@ PanelWindow {
         var parts = [];
         if (timerVisible) parts.push("Timer " + formatTimer(timerRemaining));
         if (pomodoroVisible) parts.push("Pomo " + pomodoroPhase.toUpperCase() + " " + formatTimer(pomodoroRemaining));
-        if (stopwatchVisible) parts.push("SW " + formatStopwatch(stopwatchSeconds));
+        if (stopwatchVisible) parts.push("SW " + formatStopwatchMs(stopwatchElapsedMs));
         return parts.length > 0 ? parts.join(" · ") : "Timer " + formatTimer(timerRemaining);
     }
 
@@ -177,21 +187,35 @@ PanelWindow {
     }
 
     function toggleStopwatch() {
-        controlRoot.stopwatchRunning = !controlRoot.stopwatchRunning;
+        if (controlRoot.stopwatchRunning) {
+            controlRoot.stopwatchElapsedMs = controlRoot.stopwatchBaseMs
+                + Math.max(0, Date.now() - controlRoot.stopwatchStartedAt);
+            controlRoot.stopwatchBaseMs = controlRoot.stopwatchElapsedMs;
+            controlRoot.stopwatchRunning = false;
+            return;
+        }
+        controlRoot.stopwatchStartedAt = Date.now();
+        controlRoot.stopwatchRunning = true;
     }
 
     function lapStopwatch() {
-        if (controlRoot.stopwatchSeconds <= 0) return;
+        if (controlRoot.stopwatchElapsedMs <= 0) return;
+        if (controlRoot.stopwatchRunning) {
+            controlRoot.stopwatchElapsedMs = controlRoot.stopwatchBaseMs
+                + Math.max(0, Date.now() - controlRoot.stopwatchStartedAt);
+        }
         controlRoot.stopwatchLapCounter += 1;
         var next = controlRoot.stopwatchLaps.slice();
-        next.unshift(controlRoot.stopwatchLapCounter + "   " + controlRoot.formatStopwatch(controlRoot.stopwatchSeconds));
-        if (next.length > 6) next.pop();
+        next.unshift(controlRoot.stopwatchLapCounter + "   " + controlRoot.formatStopwatchMs(controlRoot.stopwatchElapsedMs));
+        if (next.length > 25) next.pop();
         controlRoot.stopwatchLaps = next;
     }
 
     function resetStopwatch() {
         controlRoot.stopwatchRunning = false;
-        controlRoot.stopwatchSeconds = 0;
+        controlRoot.stopwatchElapsedMs = 0;
+        controlRoot.stopwatchBaseMs = 0;
+        controlRoot.stopwatchStartedAt = 0;
         controlRoot.stopwatchLaps = [];
         controlRoot.stopwatchLapCounter = 0;
     }
@@ -231,11 +255,12 @@ PanelWindow {
 
     Timer {
         id: stopwatchTimer
-        interval: 1000
+        interval: 33
         repeat: true
         running: controlRoot.stopwatchRunning
         onTriggered: {
-            controlRoot.stopwatchSeconds += 1;
+            controlRoot.stopwatchElapsedMs = controlRoot.stopwatchBaseMs
+                + Math.max(0, Date.now() - controlRoot.stopwatchStartedAt);
         }
     }
 
@@ -405,8 +430,8 @@ PanelWindow {
         || focusModesSummary.length > 0
 
     // Fixed deck metrics (all scale with uiScale)
-    readonly property int panelWidth: Math.round(1000 * Theme.uiScale)
-    readonly property int mainContainerHeight: Math.round(560 * Theme.uiScale)
+    readonly property int panelWidth: Math.round(1120 * Theme.uiScale)
+    readonly property int mainContainerHeight: Math.round(640 * Theme.uiScale)
     readonly property int contentPadding: Math.round(22 * Theme.uiScale)
     readonly property int cardPadding: Math.round(18 * Theme.uiScale)
     readonly property int cardGap: Math.round(Theme.spaceXL * Theme.uiScale)
@@ -510,6 +535,7 @@ PanelWindow {
             border.width: 0
 
             RowLayout {
+                id: tabsRow
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
                 height: controlRoot.tabHeight
@@ -545,21 +571,9 @@ PanelWindow {
                                 ? Theme.fgSoft
                                 : (tabMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim)
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                            font.pixelSize: Math.max(12, Math.round(Theme.fontBody * Theme.uiScale))
                             font.weight: tabBlock.active ? Font.Bold : Font.DemiBold
                             font.letterSpacing: 1.1
-                        }
-
-                        Rectangle {
-                            visible: tabBlock.active
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: Math.round(Theme.spaceXS * Theme.uiScale)
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: Math.round(22 * Theme.uiScale)
-                            height: Math.max(2, Math.round(2 * Theme.uiScale))
-                            radius: 0
-                            color: Theme.accent
-                            border.width: 0
                         }
 
                         MouseArea {
@@ -578,6 +592,34 @@ PanelWindow {
                 }
             }
 
+            // Sliding orthogonal underline tracking the active tab block
+            Rectangle {
+                id: tabIndicator
+                readonly property int activeIndex: {
+                    const tabs = ["MAIN", "CAPTURE", "LOOK", "TOOLS", "AI"];
+                    const idx = tabs.indexOf(controlRoot.activeTab);
+                    return idx < 0 ? 0 : idx;
+                }
+                width: Math.round(22 * Theme.uiScale)
+                height: Math.max(2, Math.round(2 * Theme.uiScale))
+                radius: 0
+                color: Theme.accent
+                border.width: 0
+                x: tabsRow.x
+                    + tabIndicator.activeIndex * (controlRoot.tabBlockWidth + controlRoot.tabGap)
+                    + Math.round((controlRoot.tabBlockWidth - tabIndicator.width) / 2)
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: Math.round(Theme.spaceXS * Theme.uiScale)
+
+                Behavior on x {
+                    NumberAnimation {
+                        duration: 200
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.railSlideCurve
+                    }
+                }
+            }
+
             // Quiet live status badge (only while a live timer / recording is active)
             Text {
                 anchors.left: parent.left
@@ -589,7 +631,7 @@ PanelWindow {
                     : "TIMER " + controlRoot.formatTimer(controlRoot.timerRemaining)
                 color: ControlCenterService.isRecording ? Theme.urgent : Theme.accent
                 font.family: Theme.fontFamily
-                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * Theme.uiScale))
                 font.weight: Font.Bold
                 font.letterSpacing: 0.9
             }
@@ -618,7 +660,7 @@ PanelWindow {
                         ? Theme.accent
                         : Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                    font.pixelSize: Math.max(12, Math.round(Theme.fontCaption * Theme.uiScale))
                     font.weight: Font.Bold
                     font.letterSpacing: 0.9
                 }
@@ -710,6 +752,7 @@ PanelWindow {
                         pomodoroBreakMinutes: controlRoot.pomodoroBreakMinutes
                         pomodoroRemaining: controlRoot.pomodoroRemaining
                         pomodoroRunning: controlRoot.pomodoroRunning
+                        stopwatchElapsedMs: controlRoot.stopwatchElapsedMs
                         stopwatchSeconds: controlRoot.stopwatchSeconds
                         stopwatchRunning: controlRoot.stopwatchRunning
                         stopwatchLaps: controlRoot.stopwatchLaps
@@ -748,6 +791,7 @@ PanelWindow {
                     }
                 }
             }
+
         }
     }
 }

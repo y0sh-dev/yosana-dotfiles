@@ -12,6 +12,9 @@ RowLayout {
     property int cardPadding: 0
     property int editRowHeight: 0
     readonly property int pad: Math.round(18 * Theme.uiScale)
+    readonly property int captionPx: Math.max(12, Math.round((Theme.fontCaption + 1) * Theme.uiScale))
+    readonly property int bodyPx: Math.max(12, Math.round((Theme.fontBody + 1) * Theme.uiScale))
+    readonly property int subtitlePx: Math.max(12, Math.round((Theme.fontSubtitle + 1) * Theme.uiScale))
 
     visible: active
     spacing: editViewRoot.cardGap
@@ -33,13 +36,14 @@ RowLayout {
                 anchors.fill: parent
                 anchors.margins: editViewRoot.cardPadding > 0 ? editViewRoot.cardPadding : editViewRoot.pad
                 spacing: Math.round(Theme.spaceMD * Theme.uiScale)
+                clip: true
 
                 Text {
                     Layout.fillWidth: true
                     text: editCard.modelData.title
                     color: Theme.subtextDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                    font.pixelSize: editViewRoot.captionPx
                     font.weight: Font.DemiBold
                     font.letterSpacing: 1.2
                 }
@@ -59,7 +63,7 @@ RowLayout {
                             : (editMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.055) : "transparent")
                         border.width: 0
 
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
 
                         RowLayout {
                             anchors.fill: parent
@@ -80,7 +84,7 @@ RowLayout {
                                 text: editRow.modelData.icon
                                 color: editRow.checked ? Theme.fgSoft : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                font.pixelSize: editViewRoot.bodyPx
                                 Layout.alignment: Qt.AlignVCenter
                             }
 
@@ -88,9 +92,9 @@ RowLayout {
                                 Layout.fillWidth: true
                                 Layout.alignment: Qt.AlignVCenter
                                 text: editRow.modelData.title
-                                color: editRow.checked ? Theme.fgSoft : Theme.subtext
+                                color: editRow.checked ? Theme.fgSoft : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: editViewRoot.captionPx
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }

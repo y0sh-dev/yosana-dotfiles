@@ -18,6 +18,16 @@ Item {
         ? mainTabRoot.cardGap
         : Math.round(Theme.spaceXL * Theme.uiScale)
     readonly property int pad: Math.round(18 * Theme.uiScale)
+    readonly property int captionPx: Math.max(12, Math.round((Theme.fontCaption + 1) * Theme.uiScale))
+    readonly property int bodyPx: Math.max(12, Math.round((Theme.fontBody + 1) * Theme.uiScale))
+    readonly property int subtitlePx: Math.max(12, Math.round((Theme.fontSubtitle + 1) * Theme.uiScale))
+    readonly property int focusIconPx: Math.max(12, Math.round(20 * Theme.uiScale))
+    readonly property int focusTitlePx: Math.max(12, Math.round(16 * Theme.uiScale))
+    readonly property int focusStatusPx: Math.max(12, Math.round(14 * Theme.uiScale))
+    readonly property int jumpIconPx: Math.max(12, Math.round(20 * Theme.uiScale))
+    readonly property int jumpTitlePx: Math.max(12, Math.round(19 * Theme.uiScale))
+    readonly property int jumpSummaryPx: Math.max(12, Math.round(14 * Theme.uiScale))
+    readonly property int jumpArrowPx: Math.max(12, Math.round(16 * Theme.uiScale))
 
     readonly property string captureSummary: {
         if (ControlCenterService.isRecording) {
@@ -45,6 +55,26 @@ Item {
                 + " · AUR " + ControlCenterService.aurUpdateCount;
         }
         return summary;
+    }
+
+    readonly property string aiSummary: {
+        if (AiLensService.busy || AiLensService.capturing) {
+            const mode = String(AiLensService.mode || "");
+            return mode.length > 0 ? "Running · " + mode : "Running…";
+        }
+        if (AiLensService.errorText !== "") return "Error";
+        switch (AiLensService.serverStatusText) {
+        case "ONLINE":
+            if (AiLensService.turnCount > 0) {
+                return "Online · " + AiLensService.mode + " · " + AiLensService.turnCount + " turns";
+            }
+            return "Online · " + AiLensService.mode;
+        case "OFFLINE": return "Offline";
+        case "STARTING": return "Starting…";
+        case "STOPPING": return "Stopping…";
+        case "CHECKING": return "Checking…";
+        default: return "Standby · " + AiLensService.mode;
+        }
     }
 
     function titleCase(value) {
@@ -111,7 +141,7 @@ Item {
                 text: "FOCUS"
                 color: Theme.subtextDim
                 font.family: Theme.fontFamily
-                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                font.pixelSize: mainTabRoot.captionPx
                 font.weight: Font.DemiBold
                 font.letterSpacing: 1.2
             }
@@ -145,8 +175,24 @@ Item {
                         border.width: 0
                         scale: focusMouse.pressed ? 0.985 : 1.0
 
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on scale { NumberAnimation { duration: 80 } }
+                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+
+                        // Orthogonal active rail
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            anchors.topMargin: focusTile.radius
+                            anchors.bottomMargin: focusTile.radius
+                            anchors.leftMargin: Math.round(4 * Theme.uiScale)
+                            width: Math.max(3, Math.round(3 * Theme.uiScale))
+                            radius: width / 2
+                            color: Theme.fgSoft
+                            border.width: 0
+                            opacity: focusTile.active ? 1.0 : 0.0
+                            Behavior on opacity { NumberAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+                        }
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -162,16 +208,16 @@ Item {
                                     text: focusTile.modelData.icon
                                     color: focusTile.active ? Theme.accent : (focusMouse.containsMouse ? Theme.fgSoft : Theme.subtextDim)
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                                    font.pixelSize: mainTabRoot.focusIconPx
                                 }
 
                                 Text {
                                     Layout.fillWidth: true
                                     Layout.alignment: Qt.AlignVCenter
                                     text: focusTile.modelData.title
-                                    color: focusTile.active ? Theme.fgSoft : Theme.subtextDim
+                                    color: Theme.fgSoft
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                    font.pixelSize: mainTabRoot.focusTitlePx
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -184,7 +230,7 @@ Item {
                                 text: focusTile.status
                                 color: focusTile.active ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: mainTabRoot.focusStatusPx
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
@@ -219,15 +265,23 @@ Item {
                     model: [
                         { tabId: "CAPTURE", icon: "󰄀", title: "Capture" },
                         { tabId: "LOOK", icon: "󰃟", title: "Look" },
-                        { tabId: "TOOLS", icon: "󰒓", title: "Tools" }
+                        { tabId: "TOOLS", icon: "󰒓", title: "Tools" },
+                        { tabId: "AI", icon: "󰚩", title: "AI" }
                     ]
                     delegate: Rectangle {
                         id: jumpCard
                         required property var modelData
-                        readonly property bool alert: jumpCard.modelData.tabId === "CAPTURE" && ControlCenterService.isRecording
-                        readonly property string summary: jumpCard.modelData.tabId === "CAPTURE"
-                            ? mainTabRoot.captureSummary
-                            : (jumpCard.modelData.tabId === "LOOK" ? mainTabRoot.lookSummary : mainTabRoot.toolsSummary)
+                        readonly property bool alert: (jumpCard.modelData.tabId === "CAPTURE" && ControlCenterService.isRecording)
+                            || (jumpCard.modelData.tabId === "AI" && AiLensService.errorText !== "")
+                        readonly property string summary: {
+                            switch (jumpCard.modelData.tabId) {
+                            case "CAPTURE": return mainTabRoot.captureSummary;
+                            case "LOOK": return mainTabRoot.lookSummary;
+                            case "TOOLS": return mainTabRoot.toolsSummary;
+                            case "AI": return mainTabRoot.aiSummary;
+                            }
+                            return "";
+                        }
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -239,8 +293,24 @@ Item {
                         border.width: 0
                         scale: jumpMouse.pressed ? 0.985 : 1.0
 
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on scale { NumberAnimation { duration: 80 } }
+                        Behavior on color { ColorAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+
+                        // Orthogonal alert rail
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            anchors.topMargin: jumpCard.radius
+                            anchors.bottomMargin: jumpCard.radius
+                            anchors.leftMargin: Math.round(4 * Theme.uiScale)
+                            width: Math.max(3, Math.round(3 * Theme.uiScale))
+                            radius: width / 2
+                            color: Theme.tempHot
+                            border.width: 0
+                            opacity: jumpCard.alert ? 1.0 : 0.0
+                            Behavior on opacity { NumberAnimation { duration: Theme.hoverDuration; easing.type: Easing.OutCubic } }
+                        }
 
                         RowLayout {
                             anchors.fill: parent
@@ -250,9 +320,9 @@ Item {
                             Text {
                                 Layout.alignment: Qt.AlignVCenter
                                 text: jumpCard.modelData.icon
-                                color: jumpCard.alert ? Theme.urgent : (jumpMouse.containsMouse ? Theme.accent : Theme.subtextDim)
+                                color: jumpCard.alert ? Theme.tempHot : (jumpMouse.containsMouse ? Theme.accent : Theme.subtextDim)
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                                font.pixelSize: mainTabRoot.jumpIconPx
                             }
 
                             ColumnLayout {
@@ -265,7 +335,7 @@ Item {
                                     text: jumpCard.modelData.title
                                     color: Theme.fgSoft
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                                    font.pixelSize: mainTabRoot.jumpTitlePx
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -273,9 +343,9 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: jumpCard.summary
-                                    color: jumpCard.alert ? Theme.urgent : Theme.subtextDim
+                                    color: jumpCard.alert ? Theme.tempHot : Theme.subtextDim
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                    font.pixelSize: mainTabRoot.jumpSummaryPx
                                     font.weight: jumpCard.alert ? Font.DemiBold : Font.Normal
                                     elide: Text.ElideRight
                                 }
@@ -286,7 +356,7 @@ Item {
                                 text: "↗"
                                 color: jumpMouse.containsMouse ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                font.pixelSize: mainTabRoot.jumpArrowPx
                             }
                         }
 
@@ -326,15 +396,15 @@ Item {
                             text: "󰠮 Memo"
                             color: Theme.fgSoft
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontSubtitle * Theme.uiScale)
+                            font.pixelSize: mainTabRoot.subtitlePx
                             font.weight: Font.DemiBold
                             font.letterSpacing: 0.8
                         }
 
                         Rectangle {
                             visible: ControlCenterService.memoText.length > 0
-                            Layout.preferredWidth: copyMemoLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
-                            Layout.preferredHeight: Math.round(26 * Theme.uiScale)
+                            Layout.preferredWidth: copyMemoLabel.implicitWidth + Math.round(12 * Theme.uiScale) * 2
+                            Layout.preferredHeight: Math.round(32 * Theme.uiScale)
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: copyMemoMouse.pressed ? Theme.cardBgPressed : (copyMemoMouse.containsMouse ? Theme.cardBgHover : "transparent")
@@ -347,7 +417,7 @@ Item {
                                 text: "󰆏 Copy"
                                 color: copyMemoMouse.containsMouse ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: mainTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -361,8 +431,8 @@ Item {
                         }
 
                         Rectangle {
-                            Layout.preferredWidth: editMemoLabel.implicitWidth + Math.round(Theme.spaceSM * 2 * Theme.uiScale)
-                            Layout.preferredHeight: Math.round(26 * Theme.uiScale)
+                            Layout.preferredWidth: editMemoLabel.implicitWidth + Math.round(12 * Theme.uiScale) * 2
+                            Layout.preferredHeight: Math.round(32 * Theme.uiScale)
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(Theme.radiusSmall * Theme.uiScale)
                             color: editMemoMouse.pressed ? Theme.cardBgPressed : (editMemoMouse.containsMouse ? Theme.cardBgHover : "transparent")
@@ -375,7 +445,7 @@ Item {
                                 text: "󰏫 Edit ↗"
                                 color: editMemoMouse.containsMouse ? Theme.accent : Theme.subtextDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontCaption * Theme.uiScale)
+                                font.pixelSize: mainTabRoot.captionPx
                                 font.weight: Font.DemiBold
                             }
 
@@ -413,7 +483,7 @@ Item {
                                 text: ControlCenterService.memoText
                                 color: Theme.fgSoft
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                                font.pixelSize: mainTabRoot.bodyPx
                                 wrapMode: Text.Wrap
                                 lineHeight: 1.25
                             }
@@ -428,7 +498,7 @@ Item {
                             text: "No memo yet. Write one in TOOLS."
                             color: Theme.subtextDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: Math.round(Theme.fontBody * Theme.uiScale)
+                            font.pixelSize: mainTabRoot.bodyPx
                             wrapMode: Text.Wrap
                         }
                     }
