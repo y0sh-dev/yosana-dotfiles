@@ -7,6 +7,11 @@ import "../services"
 PanelWindow {
     id: root
     property bool isOpen: false
+    signal panelRequested(string target)
+    readonly property var panelActionIds: [
+        "power", "control", "calendar", "audio",
+        "network", "telemetry", "notifications", "lock"
+    ]
     property int currentIndex: 0
     property bool hoverArmed: false
     property real lastPointerX: -1
@@ -218,6 +223,11 @@ PanelWindow {
     function activateItem(item) {
         if (!item) return;
         if (item.provider === "action") {
+            if (root.panelActionIds.indexOf(item.identifier) !== -1) {
+                root.isOpen = false;
+                root.panelRequested(item.identifier);
+                return;
+            }
             if (item.identifier === "icons") {
                 LauncherService.toggleIcons();
                 if (root.isOpen) searchInput.forceActiveFocus();

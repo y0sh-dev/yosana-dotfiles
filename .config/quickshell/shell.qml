@@ -72,13 +72,7 @@ ShellRoot {
         onClockClicked: root.toggleCalendar()
         onVolumeClicked: root.toggleAudio()
         onNetworkClicked: root.toggleNetwork()
-        onNotificationClicked: {
-            notificationCenterPanel.isOpen = !notificationCenterPanel.isOpen
-            if (notificationCenterPanel.isOpen) {
-                audioPanel.isOpen = false
-                powerMenu.isOpen = false
-            }
-        }
+        onNotificationClicked: root.toggleNotificationCenter()
         onPowerClicked: root.togglePowerMenu()
     }
 
@@ -95,6 +89,16 @@ ShellRoot {
     LauncherPanel {
         id: launcherPanel
         screen: root.focusedScreen
+        onPanelRequested: (target) => {
+            if (target === "power") root.setPowerMenuOpen(true);
+            else if (target === "control") root.setControlCenterOpen(true);
+            else if (target === "calendar") root.setCalendarOpen(true);
+            else if (target === "audio") root.setAudioOpen(true);
+            else if (target === "network") root.setNetworkOpen(true);
+            else if (target === "telemetry") root.setTelemetryOpen(true);
+            else if (target === "notifications") root.setNotificationCenterOpen(true);
+            else if (target === "lock") LockService.requestLock();
+        }
     }
 
     NotificationPopupLayer {
@@ -152,6 +156,16 @@ ShellRoot {
     }
     function toggleAudio() {
         root.setAudioOpen(!audioPanel.isOpen);
+    }
+    function setNotificationCenterOpen(open) {
+        notificationCenterPanel.isOpen = open;
+        if (open) {
+            audioPanel.isOpen = false;
+            powerMenu.isOpen = false;
+        }
+    }
+    function toggleNotificationCenter() {
+        root.setNotificationCenterOpen(!notificationCenterPanel.isOpen);
     }
     function setNetworkOpen(open) {
         networkPanel.isOpen = open;
