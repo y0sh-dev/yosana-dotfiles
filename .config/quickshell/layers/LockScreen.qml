@@ -302,7 +302,11 @@ WlSessionLock {
                             }
                             Rectangle {
                                 anchors.fill: parent
-                                color: Qt.rgba(17 / 255, 17 / 255, 17 / 255, 0.36)
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: Qt.rgba(17 / 255, 17 / 255, 17 / 255, 0.56) }
+                                    GradientStop { position: 0.55; color: Qt.rgba(17 / 255, 17 / 255, 17 / 255, 0.40) }
+                                    GradientStop { position: 1.0; color: Qt.rgba(17 / 255, 17 / 255, 17 / 255, 0.34) }
+                                }
                             }
                         }
 

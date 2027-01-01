@@ -25,7 +25,7 @@ Item {
     property real plateWidth: Math.round(440 * s)
     property real plateHeight: Math.round(60 * s)
     property real plateRadius: plateHeight / 2
-    property real errorSlotHeight: Math.max(24, Math.round(24 * s))
+    property real errorSlotHeight: Math.max(20, Math.round(20 * s))
     property real errorPx: Math.max(12, Math.round(14 * s))
     property real dotSize: Math.round(12 * s)
     property real dotSpacing: Math.round(10 * s)
@@ -42,7 +42,7 @@ Item {
     Column {
         id: authColumn
         width: parent.width
-        spacing: Math.round(14 * root.s)
+        spacing: Math.round(8 * root.s)
 
         // Date label + two-tone Hero Clock
         Column {
@@ -104,7 +104,7 @@ Item {
         // Avatar plate (extra bottom pad opens breathing room above password)
         Item {
             width: parent.width
-            height: avatarBox.height + Math.round(16 * root.s)
+            height: avatarBox.height + Math.round(24 * root.s)
 
             Rectangle {
                 id: avatarBox
@@ -179,7 +179,7 @@ Item {
         // Password plate + state slot
         Column {
             width: parent.width
-            spacing: Math.round(10 * root.s)
+            spacing: Math.round(6 * root.s)
 
             Rectangle {
                 id: passwordPlate
