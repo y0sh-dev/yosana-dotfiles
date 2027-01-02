@@ -372,13 +372,6 @@ hl.layer_rule({
     no_anim      = true,
 })
 
--- 3. Rofi Launcher (Independent transit animation)
-hl.layer_rule({
-    name      = "rofi-transit",
-    match     = { namespace = "^(rofi)$" },
-    animation = "slidefade 10%",
-})
-
 -- 4. Notifications & System Dialogs (Slide in smoothly from right edge)
 hl.layer_rule({
     name         = "notifications-and-dialogs-blur",
