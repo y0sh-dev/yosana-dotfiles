@@ -277,7 +277,7 @@ PanelWindow {
             editMode = false;
             timerExpanded = false;
             if (!panelShown) {
-                popGroup.scale = 0.72;
+                popGroup.scale = 0.86;
                 popGroup.opacity = 0.0;
                 panelShown = true;
                 openRequestSeq += 1;
@@ -442,7 +442,7 @@ PanelWindow {
     readonly property int timerExpandedHeight: Math.round(96 * Theme.uiScale)
     readonly property int editRowHeight: Math.round(48 * Theme.uiScale)
 
-    // Resting deck size plus overshoot padding so the 1.06 pop scale never clips.
+    // Resting deck size plus a small margin around the deck.
     readonly property int popGroupHeight: controlRoot.tabHeight + controlRoot.tabGap + controlRoot.mainContainerHeight
 
     // Constant expression of Theme.uiScale only — never tracks content height
@@ -467,7 +467,7 @@ PanelWindow {
         height: controlRoot.popGroupHeight
         transformOrigin: Item.Center
 
-        scale: 0.72
+        scale: 0.86
         opacity: 0.0
 
         ParallelAnimation {
@@ -476,15 +476,15 @@ PanelWindow {
                 target: popGroup
                 property: "scale"
                 to: 1.0
-                duration: Theme.panelPopDuration
-                easing.type: Easing.OutBack
-                easing.overshoot: 0.45
+                duration: Theme.panelArriveDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelArriveCurve
             }
             NumberAnimation {
                 target: popGroup
                 property: "opacity"
                 to: 1.0
-                duration: 260
+                duration: Theme.panelFadeInDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelFadeInCurve
             }
@@ -500,7 +500,7 @@ PanelWindow {
             NumberAnimation {
                 target: popGroup
                 property: "scale"
-                to: 0.72
+                to: 0.86
                 duration: Theme.panelDepartDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelDepartCurve
@@ -509,7 +509,7 @@ PanelWindow {
                 target: popGroup
                 property: "opacity"
                 to: 0.0
-                duration: Theme.panelDepartDuration
+                duration: Theme.panelFadeOutDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelFadeOutCurve
             }
@@ -517,7 +517,7 @@ PanelWindow {
                 if (!controlRoot.isOpen) {
                     controlRoot.panelShown = false;
                     AiLensService.notifyPanelHidden();
-                    popGroup.scale = 0.72;
+                    popGroup.scale = 0.86;
                     popGroup.opacity = 0.0;
                 }
             }
