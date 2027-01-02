@@ -259,15 +259,14 @@ PanelWindow {
         color: Theme.panelBgSoft // Pure matte obsidian matching Calendar Monolith
         border.width: 0 // Zero harsh white border lines
 
+        transformOrigin: Item.Center
+        scale: powerMenuRoot.isOpen ? 1.0 : 0.86
         opacity: powerMenuRoot.isOpen ? 1.0 : 0.0
-        transform: Translate {
-            y: powerMenuRoot.isOpen ? 0 : Theme.panelSlideMargin
-            Behavior on y {
-                NumberAnimation {
-                    duration: powerMenuRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: powerMenuRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
-                }
+        Behavior on scale {
+            NumberAnimation {
+                duration: powerMenuRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: powerMenuRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
             }
         }
         Behavior on opacity {
