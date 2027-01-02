@@ -42,7 +42,7 @@ Item {
     Column {
         id: authColumn
         width: parent.width
-        spacing: Math.round(8 * root.s)
+        spacing: Math.round(6 * root.s)
 
         // Date label + two-tone Hero Clock
         Column {
@@ -63,7 +63,7 @@ Item {
 
             Item {
                 width: parent.width
-                height: clockRow.implicitHeight
+                height: Math.max(0, clockRow.implicitHeight - Math.round(14 * root.s))
 
                 Row {
                     id: clockRow
@@ -104,7 +104,7 @@ Item {
         // Avatar plate (extra bottom pad opens breathing room above password)
         Item {
             width: parent.width
-            height: avatarBox.height + Math.round(24 * root.s)
+            height: avatarBox.height + Math.round(38 * root.s)
 
             Rectangle {
                 id: avatarBox
