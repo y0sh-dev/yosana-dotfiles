@@ -179,8 +179,8 @@ TrapCard {
         anchors.bottomMargin: root.cardPad
         elide: Text.ElideRight
         text: NotificationService.unreadCount > 0
-            ? "Unlock to view"
-            : "All clear"
+            ? "󰌿  Unlock to view"
+            : "󰄬  All clear"
         color: Theme.subtextDim
         font.family: Theme.fontFamily
         font.pixelSize: root.notifFooterPx
