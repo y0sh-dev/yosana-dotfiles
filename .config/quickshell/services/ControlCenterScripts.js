@@ -630,7 +630,7 @@ function subtitleFor(id, isRecording, isNightLight, isDnd, isCaffeine,
     case "updates":
         if (checkingUpdates) return "Checking...";
         return updateCount >= 0 ? (updateCount + " pending") : "Check / Upgrade";
-    case "clipboard":         return "y4p-rofi";
+    case "clipboard":         return "quickshell ipc call launcher clipboard";
     case "hypr_reload":       return "hyprctl reload";
     default:                  return "";
     }
@@ -703,7 +703,7 @@ function delayedCommand(id) {
     case "updates":
         return ["kitty", "-e", "sh", "-c", "yay -Syu; echo 'Press Enter to close...'; read -r _"];
     case "clipboard":
-        return ["y4p-rofi"];
+        return ["quickshell", "ipc", "call", "launcher", "clipboard"];
     default:
         return null;
     }
