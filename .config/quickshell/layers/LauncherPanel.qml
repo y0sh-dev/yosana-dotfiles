@@ -331,11 +331,7 @@ PanelWindow {
         radius: Math.round(Theme.radiusPanel * root.s)
         border.width: 0
         transformOrigin: Item.Center
-        transform: Translate {
-            id: cardLift
-            y: Math.round(28 * root.s)
-        }
-        scale: 0.95
+        scale: 0.86
         opacity: 0.0
         visible: root.isOpen || closeAnim.running || opacity > 0
 
@@ -345,14 +341,6 @@ PanelWindow {
                 target: card
                 property: "scale"
                 to: 1.0
-                duration: Theme.panelArriveDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.panelArriveCurve
-            }
-            NumberAnimation {
-                target: cardLift
-                property: "y"
-                to: 0
                 duration: Theme.panelArriveDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelArriveCurve
@@ -372,15 +360,7 @@ PanelWindow {
             NumberAnimation {
                 target: card
                 property: "scale"
-                to: 0.95
-                duration: Theme.panelDepartDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.panelDepartCurve
-            }
-            NumberAnimation {
-                target: cardLift
-                property: "y"
-                to: Math.round(28 * root.s)
+                to: 0.86
                 duration: Theme.panelDepartDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelDepartCurve
@@ -395,8 +375,7 @@ PanelWindow {
             }
             onFinished: {
                 if (!root.isOpen) {
-                    card.scale = 0.95;
-                    cardLift.y = Math.round(28 * root.s);
+                    card.scale = 0.86;
                     card.opacity = 0.0;
                 }
             }
@@ -419,7 +398,6 @@ PanelWindow {
         Component.onCompleted: {
             if (root.isOpen) {
                 card.scale = 1.0;
-                cardLift.y = 0;
                 card.opacity = 1.0;
             }
         }

@@ -277,7 +277,7 @@ PanelWindow {
             editMode = false;
             timerExpanded = false;
             if (!panelShown) {
-                popGroup.scale = 0.95;
+                popGroup.scale = 0.86;
                 popGroup.opacity = 0.0;
                 panelShown = true;
                 openRequestSeq += 1;
@@ -306,7 +306,6 @@ PanelWindow {
         if (controlRoot.isOpen) {
             panelShown = true;
             popGroup.scale = 1.0;
-            popLift.y = 0;
             popGroup.opacity = 1.0;
         }
     }
@@ -467,12 +466,8 @@ PanelWindow {
         width: controlRoot.panelWidth
         height: controlRoot.popGroupHeight
         transformOrigin: Item.Center
-        transform: Translate {
-            id: popLift
-            y: Math.round(28 * Theme.uiScale)
-        }
 
-        scale: 0.95
+        scale: 0.86
         opacity: 0.0
 
         ParallelAnimation {
@@ -481,14 +476,6 @@ PanelWindow {
                 target: popGroup
                 property: "scale"
                 to: 1.0
-                duration: Theme.panelArriveDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.panelArriveCurve
-            }
-            NumberAnimation {
-                target: popLift
-                property: "y"
-                to: 0
                 duration: Theme.panelArriveDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelArriveCurve
@@ -513,15 +500,7 @@ PanelWindow {
             NumberAnimation {
                 target: popGroup
                 property: "scale"
-                to: 0.95
-                duration: Theme.panelDepartDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.panelDepartCurve
-            }
-            NumberAnimation {
-                target: popLift
-                property: "y"
-                to: Math.round(28 * Theme.uiScale)
+                to: 0.86
                 duration: Theme.panelDepartDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelDepartCurve
@@ -538,8 +517,7 @@ PanelWindow {
                 if (!controlRoot.isOpen) {
                     controlRoot.panelShown = false;
                     AiLensService.notifyPanelHidden();
-                    popGroup.scale = 0.95;
-                    popLift.y = Math.round(28 * Theme.uiScale);
+                    popGroup.scale = 0.86;
                     popGroup.opacity = 0.0;
                 }
             }
