@@ -277,7 +277,7 @@ PanelWindow {
             editMode = false;
             timerExpanded = false;
             if (!panelShown) {
-                popGroup.scale = 0.72;
+                popGroup.scale = 0.95;
                 popGroup.opacity = 0.0;
                 panelShown = true;
                 openRequestSeq += 1;
@@ -306,6 +306,7 @@ PanelWindow {
         if (controlRoot.isOpen) {
             panelShown = true;
             popGroup.scale = 1.0;
+            popLift.y = 0;
             popGroup.opacity = 1.0;
         }
     }
@@ -442,7 +443,7 @@ PanelWindow {
     readonly property int timerExpandedHeight: Math.round(96 * Theme.uiScale)
     readonly property int editRowHeight: Math.round(48 * Theme.uiScale)
 
-    // Resting deck size plus overshoot padding so the 1.06 pop scale never clips.
+    // Resting deck size plus a small margin around the deck.
     readonly property int popGroupHeight: controlRoot.tabHeight + controlRoot.tabGap + controlRoot.mainContainerHeight
 
     // Constant expression of Theme.uiScale only — never tracks content height
@@ -466,8 +467,12 @@ PanelWindow {
         width: controlRoot.panelWidth
         height: controlRoot.popGroupHeight
         transformOrigin: Item.Center
+        transform: Translate {
+            id: popLift
+            y: Math.round(28 * Theme.uiScale)
+        }
 
-        scale: 0.72
+        scale: 0.95
         opacity: 0.0
 
         ParallelAnimation {
@@ -476,15 +481,23 @@ PanelWindow {
                 target: popGroup
                 property: "scale"
                 to: 1.0
-                duration: Theme.panelPopDuration
-                easing.type: Easing.OutBack
-                easing.overshoot: 0.45
+                duration: Theme.panelArriveDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelArriveCurve
+            }
+            NumberAnimation {
+                target: popLift
+                property: "y"
+                to: 0
+                duration: Theme.panelArriveDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelArriveCurve
             }
             NumberAnimation {
                 target: popGroup
                 property: "opacity"
                 to: 1.0
-                duration: 260
+                duration: Theme.panelFadeInDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelFadeInCurve
             }
@@ -500,7 +513,15 @@ PanelWindow {
             NumberAnimation {
                 target: popGroup
                 property: "scale"
-                to: 0.72
+                to: 0.95
+                duration: Theme.panelDepartDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelDepartCurve
+            }
+            NumberAnimation {
+                target: popLift
+                property: "y"
+                to: Math.round(28 * Theme.uiScale)
                 duration: Theme.panelDepartDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelDepartCurve
@@ -509,7 +530,7 @@ PanelWindow {
                 target: popGroup
                 property: "opacity"
                 to: 0.0
-                duration: Theme.panelDepartDuration
+                duration: Theme.panelFadeOutDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelFadeOutCurve
             }
@@ -517,7 +538,8 @@ PanelWindow {
                 if (!controlRoot.isOpen) {
                     controlRoot.panelShown = false;
                     AiLensService.notifyPanelHidden();
-                    popGroup.scale = 0.72;
+                    popGroup.scale = 0.95;
+                    popLift.y = Math.round(28 * Theme.uiScale);
                     popGroup.opacity = 0.0;
                 }
             }

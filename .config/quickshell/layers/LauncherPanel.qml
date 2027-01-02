@@ -331,7 +331,11 @@ PanelWindow {
         radius: Math.round(Theme.radiusPanel * root.s)
         border.width: 0
         transformOrigin: Item.Center
-        scale: 0.72
+        transform: Translate {
+            id: cardLift
+            y: Math.round(28 * root.s)
+        }
+        scale: 0.95
         opacity: 0.0
         visible: root.isOpen || closeAnim.running || opacity > 0
 
@@ -341,15 +345,23 @@ PanelWindow {
                 target: card
                 property: "scale"
                 to: 1.0
-                duration: Theme.panelPopDuration
-                easing.type: Easing.OutBack
-                easing.overshoot: 0.45
+                duration: Theme.panelArriveDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelArriveCurve
+            }
+            NumberAnimation {
+                target: cardLift
+                property: "y"
+                to: 0
+                duration: Theme.panelArriveDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelArriveCurve
             }
             NumberAnimation {
                 target: card
                 property: "opacity"
                 to: 1.0
-                duration: 260
+                duration: Theme.panelFadeInDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelFadeInCurve
             }
@@ -360,7 +372,15 @@ PanelWindow {
             NumberAnimation {
                 target: card
                 property: "scale"
-                to: 0.72
+                to: 0.95
+                duration: Theme.panelDepartDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.panelDepartCurve
+            }
+            NumberAnimation {
+                target: cardLift
+                property: "y"
+                to: Math.round(28 * root.s)
                 duration: Theme.panelDepartDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelDepartCurve
@@ -369,13 +389,14 @@ PanelWindow {
                 target: card
                 property: "opacity"
                 to: 0.0
-                duration: Theme.panelDepartDuration
+                duration: Theme.panelFadeOutDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.panelFadeOutCurve
             }
             onFinished: {
                 if (!root.isOpen) {
-                    card.scale = 0.72;
+                    card.scale = 0.95;
+                    cardLift.y = Math.round(28 * root.s);
                     card.opacity = 0.0;
                 }
             }
@@ -398,6 +419,7 @@ PanelWindow {
         Component.onCompleted: {
             if (root.isOpen) {
                 card.scale = 1.0;
+                cardLift.y = 0;
                 card.opacity = 1.0;
             }
         }
