@@ -9,6 +9,8 @@ import "../modules/powermenu"
 PanelWindow {
     id: powerMenuRoot
     property bool isOpen: false
+    property bool panelShown: false
+    property int openRequestSeq: 0
     // screen is bound by shell.qml to the Hyprland-focused monitor (focusedScreen)
 
     // Navigation & confirmation state
@@ -77,6 +79,28 @@ PanelWindow {
         if (isOpen) {
             viewState = "grid";
             pendingAction = null;
+            openRequestSeq += 1;
+            const seq = openRequestSeq;
+            if (!panelShown) {
+                bgDim.opacity = 0.0;
+                modal.opacity = 0.0;
+                modal.scale = 0.86;
+                panelShown = true;
+                Qt.callLater(function() {
+                    if (powerMenuRoot.isOpen && powerMenuRoot.openRequestSeq === seq) {
+                        openAnim.restart();
+                    }
+                });
+            } else {
+                closeAnim.stop();
+                openAnim.restart();
+            }
+        } else {
+            openRequestSeq += 1;
+            openAnim.stop();
+            if (panelShown) {
+                closeAnim.restart();
+            }
         }
     }
 
@@ -93,7 +117,7 @@ PanelWindow {
     }
 
     color: "transparent"
-    visible: isOpen || bgDim.opacity > 0
+    visible: powerMenuRoot.panelShown
 
     // ─── Keyboard Shortcuts ───
     // Escape: Return to grid if in confirm; close modal if in grid
@@ -227,14 +251,7 @@ PanelWindow {
         id: bgDim
         anchors.fill: parent
         color: "#000000"
-        opacity: powerMenuRoot.isOpen ? 0.45 : 0.0
-        Behavior on opacity {
-            NumberAnimation {
-                duration: powerMenuRoot.isOpen ? Theme.panelFadeInDuration : Theme.panelFadeOutDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: powerMenuRoot.isOpen ? Theme.panelFadeInCurve : Theme.panelFadeOutCurve
-            }
-        }
+        opacity: 0.0
 
         MouseArea {
             anchors.fill: parent
@@ -260,22 +277,8 @@ PanelWindow {
         border.width: 0 // Zero harsh white border lines
 
         transformOrigin: Item.Center
-        scale: powerMenuRoot.isOpen ? 1.0 : 0.86
-        opacity: powerMenuRoot.isOpen ? 1.0 : 0.0
-        Behavior on scale {
-            NumberAnimation {
-                duration: powerMenuRoot.isOpen ? Theme.panelArriveDuration : Theme.panelDepartDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: powerMenuRoot.isOpen ? Theme.panelArriveCurve : Theme.panelDepartCurve
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: powerMenuRoot.isOpen ? Theme.panelFadeInDuration : Theme.panelFadeOutDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: powerMenuRoot.isOpen ? Theme.panelFadeInCurve : Theme.panelFadeOutCurve
-            }
-        }
+        scale: 0.86
+        opacity: 0.0
 
         // ====================================================================
         // VIEW 1: Grid Action View (Prominent Icons First, Text Second)
@@ -307,6 +310,70 @@ PanelWindow {
             pendingAction: powerMenuRoot.pendingAction
             onConfirmed: powerMenuRoot.executePending()
             onCancelled: powerMenuRoot.cancelConfirm()
+        }
+    }
+
+    ParallelAnimation {
+        id: openAnim
+        NumberAnimation {
+            target: bgDim
+            property: "opacity"
+            to: 0.45
+            duration: Theme.panelFadeInDuration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.panelFadeInCurve
+        }
+        NumberAnimation {
+            target: modal
+            property: "opacity"
+            to: 1.0
+            duration: Theme.panelFadeInDuration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.panelFadeInCurve
+        }
+        NumberAnimation {
+            target: modal
+            property: "scale"
+            to: 1.0
+            duration: Theme.panelArriveDuration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.panelArriveCurve
+        }
+    }
+
+    ParallelAnimation {
+        id: closeAnim
+        NumberAnimation {
+            target: bgDim
+            property: "opacity"
+            to: 0.0
+            duration: Theme.panelFadeOutDuration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.panelFadeOutCurve
+        }
+        NumberAnimation {
+            target: modal
+            property: "opacity"
+            to: 0.0
+            duration: Theme.panelFadeOutDuration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.panelFadeOutCurve
+        }
+        NumberAnimation {
+            target: modal
+            property: "scale"
+            to: 0.86
+            duration: Theme.panelDepartDuration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.panelDepartCurve
+        }
+        onFinished: {
+            if (!powerMenuRoot.isOpen) {
+                powerMenuRoot.panelShown = false;
+                bgDim.opacity = 0.0;
+                modal.opacity = 0.0;
+                modal.scale = 0.86;
+            }
         }
     }
 }
