@@ -23,10 +23,6 @@ output_path = '~/.config/yazi/theme.toml'
 input_path = '~/.config/skwd-wall-v2/matugen/templates/vesktop.css'
 output_path = '~/.config/vesktop/themes/matugen.css'
 
-[templates.rofi]
-input_path = '~/.config/skwd-wall-v2/matugen/templates/rofi.rasi'
-output_path = '~/.cache/wal/matugen-rofi.rasi'
-
 [templates.hyprland]
 input_path = '~/.config/matugen/templates/hyprland-colors.lua'
 output_path = '~/.cache/wal/matugen-hyprland.lua'
