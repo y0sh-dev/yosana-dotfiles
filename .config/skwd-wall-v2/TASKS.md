@@ -28,7 +28,7 @@ Live `~/.config/skwd-wall-v2/config.json` stays untracked (mode `0600`) because 
   - [x] `hex`
   - [ ] `wall` (skipped for now)
   - [ ] `collection` (skipped for now)
-- [ ] **Motion polish**: Revisit `motion.{fastMs,standardMs,slowMs}`, `filterSwapSpeed`, and `sand` transition preset (`durationMs >= 4000`).
+- [x] **Motion polish**: Revisit `motion.{fastMs,standardMs,slowMs}`, `filterSwapSpeed`, and `sand` transition preset (`durationMs >= 4000`). Crisp preset: `fastMs: 165`, `standardMs: 220`, `slowMs: 320`, `filterSwapSpeed: fast`, `launchSpeed: fast`.
 - [ ] **Online sources & Steam Workshop**:
   - [x] Tested `wallhaven` (`showApplyButton: true`), `bing`, and `skwd-lens` semantic search (downloads via Ctrl+D work; semantic index updated by daemon)
   - [x] Choose Wallpaper Engine backend: `steamcmd` + Steam Web API key (recommended) vs `skwd-deck-steamworks` + Steam Client (using `steamcmd`; credentials stay in untracked `config.json`)

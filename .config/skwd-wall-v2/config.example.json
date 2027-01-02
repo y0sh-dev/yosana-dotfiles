@@ -197,8 +197,11 @@
     ]
   },
   "motion": {
-    "filterSwapSpeed": "standard",
-    "launchSpeed": "standard"
+    "filterSwapSpeed": "fast",
+    "launchSpeed": "fast",
+    "fastMs": 165,
+    "standardMs": 220,
+    "slowMs": 320
   },
   "paper": {
     "idlePauseSeconds": 360
